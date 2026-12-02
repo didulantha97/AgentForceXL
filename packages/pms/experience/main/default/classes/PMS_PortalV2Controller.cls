@@ -211,6 +211,16 @@ public without sharing class PMS_PortalV2Controller {
     }
   }
 
+  /** Documents only (no projects or check-ins): same account scoping as getHome. */
+  @AuraEnabled(cacheable=false)
+  public static List<DocRow> getDocuments() {
+    try {
+      return documents(ctx().accountId);
+    } catch (Exception e) {
+      throw handled(e);
+    }
+  }
+
   // ------------------------------------------------------------------ documents
 
   private static List<DocRow> documents(Id accountId) {

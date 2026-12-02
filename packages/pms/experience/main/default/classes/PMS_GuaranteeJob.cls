@@ -64,8 +64,7 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
     );
     Set<Id> ids = new Map<Id, PMS_Booking__c>(bookings).keySet();
     Map<Id, Decimal> credit = PMS_PolicyService.unappliedCredit(ids);
-    Map<Id, Decimal> owed = new Map<Id, Decimal>();
-    Map<Id, Id> owedInvoice = new Map<Id, Id>();
+    Map<Id, List<PMS_Invoice__c>> openInvoices = new Map<Id, List<PMS_Invoice__c>>();
     Set<Id> uninvoiced = new Set<Id>();
     for (PMS_Invoice__c inv : [
       SELECT Id, Booking__c, Balance__c
@@ -76,14 +75,10 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
         AND Status__c NOT IN ('Void', 'Credited', 'Draft')
       ORDER BY Balance__c DESC
     ]) {
-      owed.put(
-        inv.Booking__c,
-        (owed.containsKey(inv.Booking__c) ? owed.get(inv.Booking__c) : 0) +
-        inv.Balance__c
-      );
-      if (!owedInvoice.containsKey(inv.Booking__c)) {
-        owedInvoice.put(inv.Booking__c, inv.Id);
+      if (!openInvoices.containsKey(inv.Booking__c)) {
+        openInvoices.put(inv.Booking__c, new List<PMS_Invoice__c>());
       }
+      openInvoices.get(inv.Booking__c).add(inv); // largest balance first
     }
     for (PMS_Charge__c c : [
       SELECT Booking__c
@@ -95,7 +90,7 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
 
     PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
     for (PMS_Booking__c b : bookings) {
-      if (Limits.getCallouts() > Limits.getLimitCallouts() - 4) {
+      if (!hasHeadroom()) {
         break; // the rest wait for the next run
       }
       try {
@@ -104,8 +99,7 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
           policies.get(b.Id),
           now,
           credit.get(b.Id),
-          owed.get(b.Id),
-          owedInvoice.get(b.Id),
+          openInvoices.get(b.Id),
           uninvoiced.contains(b.Id),
           w
         );
@@ -124,8 +118,7 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
     PMS_Payment_Policy__c p,
     Datetime now,
     Decimal credit,
-    Decimal owed,
-    Id owedInvoiceId,
+    List<PMS_Invoice__c> openInvoices,
     Boolean hasUninvoiced,
     PMS_GuaranteeService.Work w
   ) {
@@ -154,7 +147,11 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
           w.booking(b.Id)
             .Guarantee_Message__c = 'Checked out with charges not invoiced yet; the hold is settled once the folio is invoiced.';
         } else {
-          PMS_GuaranteeService.settleHold(b, owed, owedInvoiceId, w);
+          PMS_GuaranteeService.settleHold(
+            b,
+            openInvoices == null ? new List<PMS_Invoice__c>() : openInvoices,
+            w
+          );
         }
       }
       return;
@@ -200,13 +197,37 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
 
   // ---------------------------------------------------------------- used by PMS_GuaranteeActionJob
 
-  public static void sendLinks(Set<Id> ids) {
+  /** Callouts one booking can need (customer, session, capture, charge) plus a spare. */
+  @TestVisible
+  private static Integer calloutReserve = 4;
+  /** DML statements and queries a booking batch needs to commit its work, plus a spare. */
+  @TestVisible
+  private static Integer dmlReserve = 10;
+  @TestVisible
+  private static Integer queryReserve = 10;
+
+  /** True when another booking can be started in this transaction without risking a limit. */
+  @TestVisible
+  private static Boolean hasHeadroom() {
+    return Limits.getCallouts() <= Limits.getLimitCallouts() - calloutReserve &&
+      Limits.getDmlStatements() <=
+      Limits.getLimitDmlStatements() - dmlReserve &&
+      Limits.getQueries() <= Limits.getLimitQueries() - queryReserve;
+  }
+
+  /** Returns the ids it had no room for in this transaction; the caller re-enqueues them. */
+  public static Set<Id> sendLinks(Set<Id> ids) {
+    Set<Id> deferred = new Set<Id>();
     List<PMS_Booking__c> bookings = PMS_PolicyService.load(ids);
     Map<Id, PMS_Payment_Policy__c> policies = PMS_PolicyService.policiesFor(
       bookings
     );
     PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
     for (PMS_Booking__c b : bookings) {
+      if (!hasHeadroom()) {
+        deferred.add(b.Id);
+        continue;
+      }
       PMS_Payment_Policy__c p = policies.get(b.Id);
       if (shouldAutoSend(b, p)) {
         sendLink(b, p, w);
@@ -219,9 +240,16 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
       }
     }
     w.commitWork();
+    return deferred;
   }
 
-  public static void applyPolicies(Set<Id> ids) {
+  /**
+   * Applies pending cancellation / no-show policies in bulk: set-based queries up front, Stripe
+   * calls per booking, then one commit (one DML per object). Returns the ids it had no room for
+   * (callout, DML or query limits); their policy stays pending and the caller re-enqueues them.
+   */
+  public static Set<Id> applyPolicies(Set<Id> ids) {
+    Set<Id> deferred = new Set<Id>();
     List<PMS_Booking__c> bookings = PMS_PolicyService.load(ids);
     Map<Id, PMS_Payment_Policy__c> policies = PMS_PolicyService.policiesFor(
       bookings
@@ -230,6 +258,10 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
     PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
     for (PMS_Booking__c b : bookings) {
       if (b.Policy_Pending__c != true || b.Policy_Fee_Charged__c == true) {
+        continue;
+      }
+      if (!hasHeadroom()) {
+        deferred.add(b.Id);
         continue;
       }
       try {
@@ -247,6 +279,7 @@ public without sharing class PMS_GuaranteeJob implements Schedulable {
       }
     }
     w.commitWork();
+    return deferred;
   }
 
   public static Boolean shouldAutoSend(

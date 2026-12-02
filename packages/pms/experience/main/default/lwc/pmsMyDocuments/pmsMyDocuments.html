@@ -1,0 +1,172 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={actionError}>
+        <c-pms-error-panel message={actionError}></c-pms-error-panel>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="d">
+            <li key={d.id} class="pms-item pms-doc">
+              <div class="pms-doc-head">
+                <div class="pms-item-main">
+                  <span class="pms-item-title">{d.title}</span>
+                  <template lwc:if={d.message}>
+                    <span class="pms-muted pms-small pms-extra"
+                      >{d.message}</span
+                    >
+                  </template>
+                  <template lwc:if={d.infoLabel}>
+                    <span class="pms-muted pms-small">{d.infoLabel}</span>
+                  </template>
+                </div>
+                <div class="pms-item-side">
+                  <c-pms-status-badge status={d.status}></c-pms-status-badge>
+                </div>
+              </div>
+
+              <template lwc:if={d.idle}>
+                <div class="pms-item-actions">
+                  <template lwc:if={d.canView}>
+                    <lightning-button
+                      label={labels.docView}
+                      data-id={d.id}
+                      onclick={openDocument}
+                      disabled={busy}
+                    ></lightning-button>
+                  </template>
+                  <template lwc:if={d.canSign}>
+                    <lightning-button
+                      variant="brand"
+                      label={labels.docSign}
+                      data-id={d.id}
+                      onclick={startSigning}
+                      disabled={busy}
+                    ></lightning-button>
+                  </template>
+                  <template lwc:if={d.canDecline}>
+                    <lightning-button
+                      variant="destructive-text"
+                      label={labels.docDecline}
+                      data-id={d.id}
+                      onclick={startDecline}
+                      disabled={busy}
+                    ></lightning-button>
+                  </template>
+                  <template lwc:if={d.canDownloadSigned}>
+                    <lightning-button
+                      label={labels.docSignedCopy}
+                      data-id={d.id}
+                      onclick={openSigned}
+                      disabled={busy}
+                    ></lightning-button>
+                  </template>
+                </div>
+              </template>
+
+              <template lwc:if={d.signing}>
+                <div class="pms-form">
+                  <lightning-input
+                    label={labels.docName}
+                    value={signerName}
+                    onchange={handleSignerName}
+                    autocomplete="name"
+                    required
+                  ></lightning-input>
+                  <canvas
+                    class="pms-pad"
+                    role="img"
+                    aria-label={padLabel}
+                    tabindex="0"
+                    onpointerdown={padDown}
+                    onpointermove={padMove}
+                    onpointerup={padUp}
+                    onpointerleave={padUp}
+                  ></canvas>
+                  <div class="pms-muted pms-small">{labels.docSignature}</div>
+                  <div class="pms-muted pms-small">{labels.docTypedHelp}</div>
+                  <div class="pms-item-actions">
+                    <lightning-button
+                      label={labels.docTypedSignature}
+                      onclick={useTypedSignature}
+                      disabled={typedDisabled}
+                    ></lightning-button>
+                  </div>
+                  <lightning-input
+                    type="checkbox"
+                    label={labels.docConsent}
+                    checked={consent}
+                    onchange={handleConsent}
+                  ></lightning-input>
+                  <div class="pms-item-actions">
+                    <lightning-button
+                      variant="brand"
+                      label={labels.docConfirmSign}
+                      onclick={sign}
+                      disabled={signDisabled}
+                    ></lightning-button>
+                    <lightning-button
+                      label={labels.docClear}
+                      onclick={clearPad}
+                      disabled={busy}
+                    ></lightning-button>
+                    <lightning-button
+                      label={labels.cancel}
+                      onclick={cancelAction}
+                      disabled={busy}
+                    ></lightning-button>
+                  </div>
+                </div>
+              </template>
+
+              <template lwc:if={d.declining}>
+                <div class="pms-form">
+                  <lightning-textarea
+                    label={labels.docReason}
+                    value={declineReason}
+                    onchange={handleDeclineReason}
+                    required
+                  ></lightning-textarea>
+                  <div class="pms-item-actions">
+                    <lightning-button
+                      variant="destructive"
+                      label={labels.docSendDecline}
+                      onclick={sendDecline}
+                      disabled={declineDisabled}
+                    ></lightning-button>
+                    <lightning-button
+                      label={labels.cancel}
+                      onclick={cancelAction}
+                      disabled={busy}
+                    ></lightning-button>
+                  </div>
+                </div>
+              </template>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

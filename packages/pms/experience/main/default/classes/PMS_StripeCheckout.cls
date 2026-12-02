@@ -34,6 +34,10 @@ public with sharing class PMS_StripeCheckout {
   /** Stripe accepts an expiry between 30 minutes and 24 hours after creation. */
   public static final Integer MIN_EXPIRY_MINUTES = 30;
   public static final Integer MAX_EXPIRY_MINUTES = 1440;
+  // Same invoice + balance + expiry inside one window returns the same Checkout Session (double click, two tabs).
+  public static final Integer IDEMPOTENCY_WINDOW_MINUTES = 15;
+  @TestVisible
+  private static Long testNowMillis;
 
   public class Result {
     @AuraEnabled
@@ -51,7 +55,9 @@ public with sharing class PMS_StripeCheckout {
   @AuraEnabled
   public static Result createInvoiceLink(Id invoiceId) {
     try {
-      return createForInvoice(invoiceId);
+      Result r = createForInvoice(invoiceId);
+      PMS_CheckoutSessions.flush();
+      return r;
     } catch (Exception e) {
       AuraHandledException ex = new AuraHandledException(e.getMessage());
       ex.setMessage(e.getMessage());
@@ -66,8 +72,12 @@ public with sharing class PMS_StripeCheckout {
   )
   public static List<String> createLinks(List<Id> invoiceIds) {
     List<String> urls = new List<String>();
-    for (Id invoiceId : invoiceIds) {
-      urls.add(createForInvoice(invoiceId).url);
+    try {
+      for (Id invoiceId : invoiceIds) {
+        urls.add(createForInvoice(invoiceId).url);
+      }
+    } finally {
+      PMS_CheckoutSessions.flush(); // after the last callout, one job for all sessions
     }
     return urls;
   }
@@ -177,20 +187,37 @@ public with sharing class PMS_StripeCheckout {
       (returnUrl.contains('?') ? '&' : '?') +
       'status=cancelled'
     };
+    Long windowMillis = IDEMPOTENCY_WINDOW_MINUTES * 60L * 1000L;
+    Long nowMillis = testNowMillis == null
+      ? Datetime.now().getTime()
+      : testNowMillis;
+    Long bucket = nowMillis / windowMillis;
+    Integer minutes = 0;
     if (expiresInMinutes != null) {
-      Integer minutes = Math.max(
+      minutes = Math.max(
         MIN_EXPIRY_MINUTES,
         Math.min(MAX_EXPIRY_MINUTES, expiresInMinutes)
       );
+      // Anchored to the window start so retries in the same window send identical parameters (Stripe
+      // rejects a reused idempotency key with different parameters). The extra window keeps it >= 30 min
+      // from now; the cap keeps it within Stripe's 24 hour maximum.
+      Integer anchored = Math.min(
+        MAX_EXPIRY_MINUTES,
+        minutes + IDEMPOTENCY_WINDOW_MINUTES
+      );
       params.put(
         'expires_at',
-        String.valueOf(Datetime.now().addMinutes(minutes).getTime() / 1000)
+        String.valueOf(bucket * windowMillis / 1000 + anchored * 60)
       );
     }
     HttpRequest req = new HttpRequest();
     req.setEndpoint('callout:Stripe_API/v1/checkout/sessions');
     req.setMethod('POST');
     req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
+    req.setHeader(
+      'Idempotency-Key',
+      idempotencyKey(inv.Id, toMinor(inv.Balance__c, cur), bucket, minutes)
+    );
     req.setTimeout(20000);
     req.setBody(formEncode(params));
     HttpResponse res = new Http().send(req);
@@ -214,6 +241,7 @@ public with sharing class PMS_StripeCheckout {
           : String.valueOf(err.get('message')))
       );
     }
+    PMS_CheckoutSessions.remember(inv.Id, (String) body.get('id'));
     Result r = new Result();
     r.url = (String) body.get('url');
     r.amount = inv.Balance__c;
@@ -224,6 +252,23 @@ public with sharing class PMS_StripeCheckout {
       ? null
       : Datetime.newInstance(Long.valueOf(String.valueOf(expires)) * 1000);
     return r;
+  }
+
+  @TestVisible
+  private static String idempotencyKey(
+    Id invoiceId,
+    Long balanceMinor,
+    Long bucket,
+    Integer expiryMinutes
+  ) {
+    return 'pms-co-' +
+      invoiceId +
+      '-' +
+      balanceMinor +
+      '-' +
+      bucket +
+      '-' +
+      expiryMinutes;
   }
 
   private static String returnUrl() {

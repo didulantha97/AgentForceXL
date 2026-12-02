@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Checkout_Session_Ids__c</fullName>
+    <label>Open Checkout Session Ids</label>
+    <description
+  >Comma-separated Stripe Checkout Session ids created for this invoice (newest last, at most 10). Written by the system; the sessions are expired in Stripe when the invoice is voided or credited.</description>
+    <type>LongTextArea</type>
+    <length>2000</length>
+    <visibleLines>3</visibleLines>
+    <trackHistory>false</trackHistory>
+</CustomField>

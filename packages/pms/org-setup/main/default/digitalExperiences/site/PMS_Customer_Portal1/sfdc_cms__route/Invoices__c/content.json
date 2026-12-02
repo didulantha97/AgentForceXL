@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "My invoices",
+  "contentBody": {
+    "activeViewId": "invoices",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-invoices",
+    "urlPrefix": "invoices"
+  },
+  "urlName": "invoices"
+}

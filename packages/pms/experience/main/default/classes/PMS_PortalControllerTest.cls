@@ -197,6 +197,52 @@ private class PMS_PortalControllerTest {
   }
 
   @isTest
+  static void duplicateRequestWithinAMinuteReturnsTheSameCase() {
+    User u = portalUser();
+    System.runAs(u) {
+      String first = PMS_PortalController.createRequest(
+        'Broken lock',
+        'Front door',
+        null,
+        false
+      );
+      String again = PMS_PortalController.createRequest(
+        '  Broken lock ',
+        'Front door',
+        null,
+        false
+      );
+      Assert.areEqual(first, again, 'same case returned');
+      Assert.areEqual(
+        1,
+        [SELECT COUNT() FROM Case WHERE Subject = 'Broken lock']
+      );
+      String other = PMS_PortalController.createRequest(
+        'Broken window',
+        null,
+        null,
+        false
+      );
+      Assert.areNotEqual(first, other, 'different subject is a new case');
+    }
+  }
+
+  @isTest
+  static void bookingRowsCarryACurrencyCode() {
+    User u = portalUser();
+    System.runAs(u) {
+      for (
+        PMS_PortalController.BookingRow r : PMS_PortalController.getBookings()
+      ) {
+        Assert.isFalse(
+          String.isBlank(r.currencyCode),
+          'currency falls back to the org default'
+        );
+      }
+    }
+  }
+
+  @isTest
   static void createsRequestLinkedToBooking() {
     User u = portalUser();
     Id bookingId = [SELECT Id FROM PMS_Booking__c LIMIT 1].Id;

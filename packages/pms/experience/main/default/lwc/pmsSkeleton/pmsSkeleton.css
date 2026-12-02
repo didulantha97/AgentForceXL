@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+.skeleton {
+  display: grid;
+  gap: 0.625rem;
+}
+.bar {
+  height: 3rem;
+  border-radius: var(--pms-radius, 0.5rem);
+  background: var(--pms-soft, #f4f6f9);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--pms-border, #dde1e6),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}

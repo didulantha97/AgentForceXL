@@ -23,6 +23,39 @@
         label="Intro text"
         default="Rooms, appointments and homes to rent. Pay securely by card."
       />
+            <property
+        name="variant"
+        type="String"
+        label="Result layout"
+        datasource="card,list,compact"
+        default="card"
+      />
+            <property
+        name="showPhotos"
+        type="Boolean"
+        label="Show photos"
+        default="false"
+        description="Requires photo URLs on the results (not available yet). Has no effect until they exist."
+      />
+            <property
+        name="showPriceBreakdown"
+        type="Boolean"
+        label="Show price breakdown (net and tax)"
+        default="false"
+      />
+            <property
+        name="showExtras"
+        type="Boolean"
+        label="Offer extras before payment"
+        default="true"
+        description="Shows the hotel's extras (breakfast, parking...) after the guest details and before payment. Only extras set as bookable at booking are shown."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this component."
+      />
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>

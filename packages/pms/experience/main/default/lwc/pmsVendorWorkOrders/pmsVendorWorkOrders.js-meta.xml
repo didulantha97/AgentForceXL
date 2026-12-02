@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Vendor Work Orders</masterLabel>
+    <description
+  >Vendors: work orders with accept, quote, start, complete, invoice and photo upload.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: Work orders"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="maxItems"
+        type="Integer"
+        label="Max items (0 = all)"
+        default="10"
+      />
+            <property
+        name="columns"
+        type="String"
+        label="Columns (card variant)"
+        datasource="1,2,3,4"
+        default="2"
+      />
+            <property
+        name="emptyText"
+        type="String"
+        label="Empty-state text"
+        description="Leave blank for the default: There are no work orders to show."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+            <property
+        name="defaultFilter"
+        type="String"
+        label="List shown first"
+        datasource="open,done,all"
+        default="open"
+      />
+            <property
+        name="showFilters"
+        type="Boolean"
+        label="Show Open/Done/All filter"
+        default="true"
+      />
+            <property
+        name="showFinancials"
+        type="Boolean"
+        label="Show quotes and invoices"
+        default="true"
+      />
+            <property
+        name="showFiles"
+        type="Boolean"
+        label="Show files"
+        default="true"
+      />
+            <property
+        name="allowActions"
+        type="Boolean"
+        label="Allow vendor actions"
+        default="true"
+        description="Hides the action buttons only; Display only; not a security control. The server decides what a vendor may do."
+      />
+            <property
+        name="hideIfNotVendor"
+        type="Boolean"
+        label="Hide for users who are not vendors"
+        default="true"
+        description="Hides the section for non-vendors; Display only; not a security control."
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

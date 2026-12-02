@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS My Bookings</masterLabel>
+    <description
+  >The signed-in customer's bookings as cards, a list or a compact list.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: My bookings"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="maxItems"
+        type="Integer"
+        label="Max items (0 = all)"
+        default="10"
+      />
+            <property
+        name="columns"
+        type="String"
+        label="Columns (card variant)"
+        datasource="1,2,3,4"
+        default="2"
+      />
+            <property
+        name="emptyText"
+        type="String"
+        label="Empty-state text"
+        description="Leave blank for the default: You have no bookings yet."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+            <property
+        name="showStatus"
+        type="Boolean"
+        label="Show status"
+        default="true"
+      />
+            <property
+        name="showDates"
+        type="Boolean"
+        label="Show dates"
+        default="true"
+      />
+            <property
+        name="showBalance"
+        type="Boolean"
+        label="Show balance"
+        default="true"
+      />
+            <property
+        name="upcomingOnly"
+        type="Boolean"
+        label="Only current and upcoming"
+        default="false"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

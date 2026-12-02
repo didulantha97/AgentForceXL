@@ -872,6 +872,9 @@ public with sharing class PMS_HomeController {
       if (idx < 0 || idx > 5) {
         continue;
       }
+      if (p.Payment_Type__c == 'Refund Due') {
+        continue; // held for a manual refund, not revenue
+      }
       Decimal amt = c.money(p.Amount__c, p);
       c.monthly[idx] += NEGATIVE_PAYMENT.contains(p.Payment_Type__c)
         ? -amt

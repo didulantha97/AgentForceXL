@@ -4,10 +4,24 @@
     <containerType>Network</containerType>
     <label>Default Navigation</label>
     <navigationMenuItem>
-        <label>Topics</label>
+        <label>Home</label>
         <position>1</position>
-        <publiclyAvailable>true</publiclyAvailable>
-        <target>ShowMoreTopics</target>
-        <type>NavigationalTopic</type>
+        <publiclyAvailable>false</publiclyAvailable>
+        <target>/</target>
+        <type>InternalLink</type>
+    </navigationMenuItem>
+    <navigationMenuItem>
+        <label>Statements</label>
+        <position>2</position>
+        <publiclyAvailable>false</publiclyAvailable>
+        <target>/statements</target>
+        <type>InternalLink</type>
+    </navigationMenuItem>
+    <navigationMenuItem>
+        <label>Work orders</label>
+        <position>3</position>
+        <publiclyAvailable>false</publiclyAvailable>
+        <target>/work-orders</target>
+        <type>InternalLink</type>
     </navigationMenuItem>
 </NavigationMenu>

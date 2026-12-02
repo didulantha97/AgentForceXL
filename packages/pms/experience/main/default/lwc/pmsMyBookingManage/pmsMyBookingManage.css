@@ -1,0 +1,96 @@
+@import "c/pmsUiStyles";
+
+:host {
+  display: block;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.summary dt {
+  font-weight: 600;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.terms {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid #c9c9c9;
+  border-radius: 0.25rem;
+}
+
+.terms-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.terms-line,
+.terms-text {
+  margin: 0 0 0.25rem;
+  white-space: pre-line;
+}
+
+.change-form {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+  max-width: 24rem;
+}
+
+.outcome {
+  margin: 0.5rem 0;
+}
+
+.outcome-line {
+  margin: 0 0 0.25rem;
+}
+
+.outcome-blocked {
+  color: #ba0517;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(30rem, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 0.5rem;
+}
+
+.dialog-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.dialog-keep {
+  min-height: 2rem;
+  padding: 0 1rem;
+  border: 1px solid #747474;
+  border-radius: 0.25rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.dialog-keep:focus-visible {
+  outline: 2px solid #0176d3;
+  outline-offset: 2px;
+}

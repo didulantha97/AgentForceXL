@@ -34,7 +34,7 @@ public without sharing class PMS_PolicyService {
     'Id, Name, Active__c, Guarantee_Method__c, Deposit_Basis__c, Deposit_Value__c, Deposit_Due_Days__c, ' +
     'Preauth_Hours_Before__c, Free_Cancellation_Hours__c, Late_Cancel_Basis__c, Late_Cancel_Value__c, ' +
     'No_Show_Basis__c, No_Show_Value__c, Fee_Tax_Rate__c, Auto_Charge_Fees__c, Auto_Send_Card_Link__c, ' +
-    'Release_Hold_On_Checkout__c, Guest_Terms__c';
+    'Release_Hold_On_Checkout__c, Guest_Terms__c, Non_Refundable__c, Free_Change_Hours__c';
 
   /** BOOKING_FIELDS plus CurrencyIsoCode when the org uses multiple currencies. */
   public static String bookingFields() {
@@ -254,6 +254,15 @@ public without sharing class PMS_PolicyService {
         ? 0
         : p.Free_Cancellation_Hours__c;
       Datetime at = eventAt == null ? Datetime.now() : eventAt;
+      if (p.Non_Refundable__c == true) {
+        d.kind = 'Non-refundable cancellation';
+        d.net = amountFor('Full Stay', null, b);
+        d.reason = 'Non-refundable rate: the full stay is charged.';
+        d.taxRate = p.Fee_Tax_Rate__c == null ? 0 : p.Fee_Tax_Rate__c;
+        d.gross = (d.net * (1 + d.taxRate / 100))
+          .setScale(2, RoundingMode.HALF_UP);
+        return d;
+      }
       Decimal hoursBefore = b.Start__c == null
         ? null
         : Decimal.valueOf(b.Start__c.getTime() - at.getTime()) / 3600000;

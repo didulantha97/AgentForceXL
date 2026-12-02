@@ -1,0 +1,141 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <template lwc:if={visibleToUser}>
+      <c-pms-card heading={headingForCard}>
+        <template lwc:if={loading}>
+          <c-pms-skeleton rows="3"></c-pms-skeleton>
+        </template>
+        <template lwc:elseif={error}>
+          <c-pms-error-panel
+            message={error}
+            retryable
+            onretry={load}
+          ></c-pms-error-panel>
+        </template>
+        <template lwc:else>
+          <template lwc:if={actionError}>
+            <c-pms-error-panel message={actionError}></c-pms-error-panel>
+          </template>
+
+          <!-- statement detail -->
+          <template lwc:if={detail}>
+            <div class="pms-item-actions">
+              <lightning-button
+                label={labels.stmtBack}
+                onclick={closeStatement}
+              ></lightning-button>
+              <lightning-button
+                label={labels.stmtPrint}
+                onclick={printStatement}
+              ></lightning-button>
+            </div>
+            <h3 class="pms-subtitle">{detail.title}</h3>
+            <dl class="pms-dl">
+              <dt>{labels.stmtGross}</dt>
+              <dd class="pms-amount">{detail.gross}</dd>
+              <dt>{labels.stmtExpenses}</dt>
+              <dd class="pms-amount">{detail.expenses}</dd>
+              <dt>{detail.feeLabel}</dt>
+              <dd class="pms-amount">{detail.fee}</dd>
+              <dt class="pms-strong">{labels.stmtNet}</dt>
+              <dd class="pms-amount">{detail.net}</dd>
+              <template lwc:if={detail.hasArrears}>
+                <dt>{labels.stmtArrears}</dt>
+                <dd class="pms-amount">{detail.arrears}</dd>
+              </template>
+              <template lwc:if={occupancyVisible}>
+                <dt>{labels.stmtOccupancy}</dt>
+                <dd>{detail.occupancy}</dd>
+              </template>
+            </dl>
+            <h3 class="pms-subtitle">{labels.stmtIncome}</h3>
+            <template lwc:if={detail.hasIncome}>
+              <ul class="pms-items">
+                <template for:each={detail.income} for:item="l">
+                  <li key={l.key} class="pms-item">
+                    <div class="pms-item-main">
+                      <span>{l.description}</span>
+                      <span class="pms-muted pms-small">{l.meta}</span>
+                    </div>
+                    <span class="pms-amount">{l.amountLabel}</span>
+                  </li>
+                </template>
+              </ul>
+            </template>
+            <template lwc:else>
+              <p class="pms-muted">{labels.stmtNone}</p>
+            </template>
+            <h3 class="pms-subtitle">{labels.stmtCosts}</h3>
+            <template lwc:if={detail.hasCosts}>
+              <ul class="pms-items">
+                <template for:each={detail.costs} for:item="l">
+                  <li key={l.key} class="pms-item">
+                    <div class="pms-item-main">
+                      <span>{l.description}</span>
+                      <span class="pms-muted pms-small">{l.meta}</span>
+                    </div>
+                    <span class="pms-amount">{l.amountLabel}</span>
+                  </li>
+                </template>
+              </ul>
+            </template>
+            <template lwc:else>
+              <p class="pms-muted">{labels.stmtNone}</p>
+            </template>
+          </template>
+
+          <!-- list -->
+          <template lwc:else>
+            <template lwc:if={hasSites}>
+              <h3 class="pms-subtitle">{labels.stmtMonthToDate}</h3>
+              <ul class="pms-items">
+                <template for:each={sites} for:item="s">
+                  <li key={s.id} class="pms-item">
+                    <div class="pms-item-main">
+                      <span class="pms-item-title">{s.name}</span>
+                      <span class="pms-muted pms-small pms-extra"
+                        >{s.grossLine}</span
+                      >
+                    </div>
+                    <div class="pms-item-side">
+                      <span class="pms-amount">{s.netLabel}</span>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+            </template>
+            <template lwc:if={isEmpty}>
+              <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+            </template>
+            <template lwc:else>
+              <ul class="pms-items">
+                <template for:each={rows} for:item="s">
+                  <li key={s.id} class="pms-item">
+                    <div class="pms-item-main">
+                      <span class="pms-item-title">{s.title}</span>
+                      <span class="pms-muted pms-small pms-extra"
+                        >{s.summary}</span
+                      >
+                    </div>
+                    <div class="pms-item-side">
+                      <span class="pms-amount">{s.netLabel}</span>
+                      <c-pms-status-badge
+                        status={s.status}
+                      ></c-pms-status-badge>
+                      <lightning-button
+                        label={labels.stmtOpen}
+                        data-id={s.id}
+                        onclick={openStatement}
+                        disabled={busy}
+                      ></lightning-button>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+            </template>
+          </template>
+        </template>
+      </c-pms-card>
+    </template>
+  </div>
+</template>

@@ -1,0 +1,13 @@
+<template>
+  <section class="card" role="region" aria-label={heading}>
+    <template lwc:if={hasHeader}>
+      <header class="card-header">
+        <template lwc:if={heading}>
+          <h2 class="card-title">{heading}</h2>
+        </template>
+        <div class="card-actions"><slot name="actions"></slot></div>
+      </header>
+    </template>
+    <div class="card-body"><slot></slot></div>
+  </section>
+</template>

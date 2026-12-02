@@ -48,21 +48,58 @@ public without sharing class PMS_GuestCheckInController {
   }
 
   private static PMS_Booking__c verified(Id bookingId, String key) {
-    if (bookingId == null || String.isBlank(key) || key.length() != 64) {
-      throw new PMS_Exception('This check-in link is not valid.');
+    return PMS_CheckInService.resolveByKey(bookingId, key);
+  }
+
+  // ------------------------------------------------------------------ extras at check-in (same id + key proof)
+
+  /** Extras the guest can add at check-in (Bookable At Check-in or Both), priced and capped on the server. */
+  @AuraEnabled
+  public static PMS_ExtraRows.BookingExtras getExtras(
+    Id bookingId,
+    String key
+  ) {
+    try {
+      PMS_Booking__c b = verified(bookingId, key);
+      return PMS_ExtraRows.view(b, PMS_ExtrasService.CTX_CHECKIN);
+    } catch (Exception e) {
+      throw handled(e);
     }
-    PMS_Booking__c b = PMS_CheckInService.load(bookingId);
-    // SOQL comparisons ignore case, so compare the secret exactly here.
-    if (
-      b == null ||
-      String.isBlank(b.Check_In_Key__c) ||
-      !key.equals(b.Check_In_Key__c)
-    ) {
-      throw new PMS_Exception(
-        'This check-in link is not valid or has expired.'
+  }
+
+  /** selectionsJson is [{"extraId":"...","qty":1}]; prices never come from the page. */
+  @AuraEnabled
+  public static PMS_ExtraRows.BookingExtras addExtras(
+    Id bookingId,
+    String key,
+    String selectionsJson
+  ) {
+    try {
+      PMS_Booking__c b = verified(bookingId, key);
+      return PMS_ExtraRows.add(
+        b,
+        selectionsJson,
+        PMS_ExtrasService.CTX_CHECKIN,
+        false
       );
+    } catch (Exception e) {
+      throw handled(e);
     }
-    return b;
+  }
+
+  @AuraEnabled
+  public static PMS_ExtraRows.BookingExtras removeExtra(
+    Id bookingId,
+    String key,
+    Id extraId
+  ) {
+    try {
+      PMS_Booking__c b = verified(bookingId, key);
+      PMS_ExtrasService.remove(b.Id, extraId);
+      return PMS_ExtraRows.view(b, PMS_ExtrasService.CTX_CHECKIN);
+    } catch (Exception e) {
+      throw handled(e);
+    }
   }
 
   private static AuraHandledException handled(Exception e) {

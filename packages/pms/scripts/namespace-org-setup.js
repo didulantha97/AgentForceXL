@@ -17,20 +17,117 @@
 // With no namespace (empty string) the files are copied unchanged, which is
 // what you want for a scratch org deployed from source.
 //
-//   node namespace-org-setup.js <namespace|""> <part: main|agent> <out-dir>
+// The namespace positional is REQUIRED (pass "auto" to detect it); a two-positional call
+// (<main|agent> <out-dir>) is rejected because it cannot be told apart from a namespace.
+//
+//   node namespace-org-setup.js <namespace|""|auto> <main|agent> <out-dir> [--org <alias>] [--namespace <ns>]
+//
+// Namespace resolution (first match wins):
+//   1. --namespace <ns> flag (an empty value means "no namespace"; a value
+//      starting with "--" is rejected as a probable missing argument)
+//   2. an explicit positional <namespace> ("" means no namespace); this is how
+//      other scripts call it, so their behaviour is unchanged
+//   3. PMS_NAMESPACE env var (an empty value means "no namespace")
+//   4. positional "auto": detect from the target org by querying
+//      the Tooling API for the PMS_Booking custom object's NamespacePrefix.
+//      Target org = --org, else PMS_ORG env var, else the sf default org.
 
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
-const [ns, part, outDir] = process.argv.slice(2);
-if (ns === undefined || !part || !outDir) {
+// Pull --flag value pairs out of argv; the rest are positionals.
+const positional = [];
+const flags = {};
+{
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--namespace" || a === "--org" || a === "-o") {
+      const v = args[++i];
+      if (v === undefined || v.startsWith("--")) {
+        console.error(
+          `${a} needs a value (got ${v === undefined ? "nothing" : `"${v}"`}).`
+        );
+        process.exit(1);
+      }
+      flags[a === "-o" ? "--org" : a] = v;
+    } else if (a.startsWith("--namespace=")) flags["--namespace"] = a.slice(12);
+    else if (a.startsWith("--org=")) flags["--org"] = a.slice(6);
+    else positional.push(a);
+  }
+}
+
+function detectNamespace(org) {
+  const orgArgs = org ? ["-o", org] : [];
+  let out;
+  try {
+    out = execFileSync(
+      "sf",
+      [
+        "data",
+        "query",
+        "--use-tooling-api",
+        "--json",
+        ...orgArgs,
+        "-q",
+        "SELECT NamespacePrefix FROM CustomObject WHERE DeveloperName = 'PMS_Booking'"
+      ],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }
+    );
+  } catch (e) {
+    console.error(
+      "Could not detect the org namespace: " +
+        (e.stderr || e.message) +
+        "\nPass --namespace <ns> (or PMS_NAMESPACE) to override."
+    );
+    process.exit(1);
+  }
+  const records = (JSON.parse(out).result || {}).records || [];
+  if (!records.length) {
+    console.error(
+      "PMS_Booking object not found in the target org; cannot detect namespace. " +
+        "Install/deploy PMS Core first or pass --namespace <ns>."
+    );
+    process.exit(1);
+  }
+  const prefixes = [...new Set(records.map((r) => r.NamespacePrefix || ""))];
+  if (prefixes.length > 1) {
+    console.error(
+      `Ambiguous namespaces detected (${prefixes.join(", ")}); pass --namespace <ns>.`
+    );
+    process.exit(1);
+  }
+  return prefixes[0];
+}
+
+const [nsArg, part, outDir] = positional;
+if (positional.length !== 3 || !part || !outDir) {
   console.error(
-    'Usage: node namespace-org-setup.js <namespace|""> <main|agent> <out-dir>'
+    'Usage: node namespace-org-setup.js <namespace|""|auto> <main|agent> <out-dir> [--org <alias>] [--namespace <ns>]\n' +
+      '  the namespace positional is required (use "auto" to detect it); exactly 3 positionals\n' +
+      '  namespace precedence: --namespace flag > positional (incl. "") > PMS_NAMESPACE env > auto-detect'
   );
   process.exit(1);
 }
+let ns;
+let nsSource;
+if (flags["--namespace"] !== undefined) {
+  ns = flags["--namespace"];
+  nsSource = "--namespace flag";
+} else if (nsArg !== "auto") {
+  ns = nsArg;
+  nsSource = "argument";
+} else if (process.env.PMS_NAMESPACE !== undefined) {
+  ns = process.env.PMS_NAMESPACE;
+  nsSource = "PMS_NAMESPACE";
+} else {
+  ns = detectNamespace(flags["--org"] || process.env.PMS_ORG);
+  nsSource = "detected from org";
+}
+console.log(`Namespace: ${ns || "(none)"} [${nsSource}]`);
 
 const pmsRoot = path.resolve(__dirname, "..");
 const srcDir = path.join(pmsRoot, "org-setup", part);

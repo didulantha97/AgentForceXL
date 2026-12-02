@@ -27,6 +27,25 @@ global without sharing class PMS_PayLinkRest {
         );
         return;
       }
+      // Void and credited invoices owe nothing, whatever the stored balance says. Refuse before
+      // any Stripe callout. Draft invoices are not yet payable either.
+      if (
+        inv.Status__c == 'Void' ||
+        inv.Status__c == 'Credited' ||
+        inv.Status__c == 'Draft'
+      ) {
+        page(
+          res,
+          410,
+          'Invoice not payable',
+          'Invoice ' +
+            inv.Name +
+            ' can\'t be paid online (status: ' +
+            inv.Status__c +
+            '). Please contact us.'
+        );
+        return;
+      }
       if (
         inv.Balance__c == null ||
         inv.Balance__c <= 0 ||
@@ -53,6 +72,7 @@ global without sharing class PMS_PayLinkRest {
         label = 'Instalment, invoice ' + inv.Name;
       }
       String url = checkoutUrl(inv, amount, label);
+      PMS_CheckoutSessions.flush();
       res.statusCode = 302;
       res.addHeader('Location', url);
       res.addHeader('Cache-Control', 'no-store');
@@ -132,6 +152,7 @@ global without sharing class PMS_PayLinkRest {
       params,
       null
     );
+    PMS_CheckoutSessions.remember(inv.Id, PMS_StripeClient.str(session, 'id'));
     return PMS_StripeClient.str(session, 'url');
   }
 

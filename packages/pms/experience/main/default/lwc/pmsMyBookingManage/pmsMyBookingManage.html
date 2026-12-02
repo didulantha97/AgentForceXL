@@ -1,0 +1,195 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={notFound}>
+        <c-pms-empty-state message={labels.manageNotFound}></c-pms-empty-state>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={loadChoices}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={showPicker}>
+        <template lwc:if={hasChoices}>
+          <ul class="pms-items">
+            <template for:each={pickerRows} for:item="c">
+              <li key={c.id} class="pms-item">
+                <span class="pms-item-main">{c.label}</span>
+                <button
+                  type="button"
+                  class="pms-link"
+                  data-id={c.id}
+                  onclick={handlePick}
+                >
+                  {labels.manageTitle}
+                </button>
+              </li>
+            </template>
+          </ul>
+        </template>
+        <template lwc:else>
+          <c-pms-empty-state message={labels.bookingsEmpty}></c-pms-empty-state>
+        </template>
+      </template>
+      <template lwc:elseif={showBooking}>
+        <dl class="summary">
+          <dt>{view.name}</dt>
+          <dd>
+            <c-pms-status-badge status={view.status}></c-pms-status-badge>
+          </dd>
+          <dt>{labels.manageRoom}</dt>
+          <dd>{view.siteName} {view.roomName}</dd>
+          <dt>{labels.manageArrival}</dt>
+          <dd>{arrival}</dd>
+          <dt>{labels.manageDeparture}</dt>
+          <dd>{departure}</dd>
+          <dt>{labels.total}</dt>
+          <dd>{totalText}</dd>
+          <dt>{labels.managePaid}</dt>
+          <dd>{paidText}</dd>
+        </dl>
+
+        <template lwc:if={termsVisible}>
+          <section class="terms" aria-label={labels.manageTerms}>
+            <h3 class="terms-title">{labels.manageTerms}</h3>
+            <template lwc:if={view.nonRefundable}>
+              <p class="terms-line">{labels.manageNonRefundable}</p>
+            </template>
+            <template lwc:if={freeUntilText}>
+              <p class="terms-line">{freeUntilText}</p>
+            </template>
+            <template lwc:if={view.guestTerms}>
+              <p class="terms-text">{view.guestTerms}</p>
+            </template>
+          </section>
+        </template>
+
+        <template lwc:if={actionError}>
+          <c-pms-error-panel message={actionError}></c-pms-error-panel>
+        </template>
+
+        <div class="pms-item-actions">
+          <template lwc:if={canChange}>
+            <lightning-button
+              label={changeToggleLabel}
+              onclick={toggleChange}
+              aria-expanded={changing}
+              disabled={busy}
+            ></lightning-button>
+          </template>
+          <template lwc:if={canCancel}>
+            <lightning-button
+              variant="destructive-text"
+              label={labels.manageCancelBooking}
+              onclick={openCancelDialog}
+              disabled={busy}
+            ></lightning-button>
+          </template>
+        </div>
+        <template lwc:if={changeBlocked}>
+          <p class="pms-muted pms-small">{changeBlocked}</p>
+        </template>
+        <template lwc:if={cancelBlocked}>
+          <p class="pms-muted pms-small">{cancelBlocked}</p>
+        </template>
+
+        <template lwc:if={changing}>
+          <div class="change-form">
+            <lightning-input
+              type="date"
+              name="start"
+              label={labels.manageArrival}
+              min={minDate}
+              value={newStart}
+              onchange={handleStart}
+            ></lightning-input>
+            <lightning-input
+              type="date"
+              name="end"
+              label={labels.manageDeparture}
+              min={minDate}
+              value={newEnd}
+              onchange={handleEnd}
+            ></lightning-input>
+            <lightning-button
+              label={checkLabel}
+              onclick={checkPrice}
+              disabled={checkDisabled}
+            ></lightning-button>
+          </div>
+          <div class="outcome" role="status" aria-live="polite">
+            <template lwc:if={changeBlockedText}>
+              <p class="outcome-line outcome-blocked">{changeBlockedText}</p>
+            </template>
+            <template for:each={changeLines} for:item="line">
+              <p key={line} class="outcome-line">{line}</p>
+            </template>
+          </div>
+          <template lwc:if={canConfirmChange}>
+            <lightning-button
+              variant="brand"
+              label={labels.manageConfirmChange}
+              onclick={openChangeDialog}
+            ></lightning-button>
+          </template>
+        </template>
+      </template>
+    </c-pms-card>
+
+    <template lwc:if={dialogOpen}>
+      <div class="overlay">
+        <section
+          class="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dialog-title"
+          onkeydown={handleKeydown}
+        >
+          <h2 id="dialog-title" class="dialog-title">{dialogTitle}</h2>
+          <template for:each={dialogLines} for:item="line">
+            <p key={line} class="outcome-line">{line}</p>
+          </template>
+          <template lwc:if={isCancelDialog}>
+            <p class="outcome-line">{labels.manageConfirmCancelBody}</p>
+            <lightning-textarea
+              label={labels.manageReason}
+              maxlength="255"
+              value={reason}
+              onchange={handleReason}
+            ></lightning-textarea>
+          </template>
+          <div class="pms-item-actions">
+            <button
+              type="button"
+              class="dialog-keep"
+              data-first
+              onclick={closeDialog}
+              disabled={busy}
+            >
+              {dialogKeepLabel}
+            </button>
+            <lightning-button
+              variant="brand"
+              label={dialogConfirmLabel}
+              onclick={confirm}
+              disabled={busy}
+            ></lightning-button>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+</template>

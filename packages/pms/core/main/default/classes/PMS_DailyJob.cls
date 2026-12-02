@@ -40,6 +40,11 @@ public with sharing class PMS_DailyJob implements Schedulable {
         PMS_GuestRetentionBatch.SCOPE_SIZE
       );
     }
+    // Uploaded guest ID images: deleted ID_Retention_Days after check-out (separate from guest retention).
+    Database.executeBatch(
+      new PMS_IdRetentionBatch(),
+      PMS_IdRetentionBatch.SCOPE_SIZE
+    );
     Database.executeBatch(new PMS_GuestStatsBatch(fullGuestStats), 100);
     if (PMS_ModuleConfig.isEnabled(PMS_ModuleConfig.PROPERTY)) {
       Database.executeBatch(

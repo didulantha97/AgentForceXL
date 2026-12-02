@@ -1,0 +1,9 @@
+<template>
+  <div class="empty">
+    <template lwc:if={heading}>
+      <p class="empty-title">{heading}</p>
+    </template>
+    <p class="empty-text">{message}</p>
+    <slot></slot>
+  </div>
+</template>

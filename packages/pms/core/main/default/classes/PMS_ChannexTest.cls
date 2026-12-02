@@ -931,4 +931,207 @@ private class PMS_ChannexTest {
       }
     }
   }
+
+  // ---------------------------------------------------------------- revisions that change room type / rate plan
+
+  private static final String ROOM_TYPE_2 = 'c0000000-0000-0000-0000-000000000002';
+  private static final String RATE_PLAN_2 = 'd0000000-0000-0000-0000-000000000002';
+
+  /** A second mapped room type with one room and its own rate plan. */
+  private static PMS_Space_Type__c secondType() {
+    PMS_Site__c st = site();
+    PMS_Space_Type__c t = new PMS_Space_Type__c(
+      Name = 'Suite',
+      Site__c = st.Id,
+      Default_Rate__c = 2000,
+      Default_Occupancy__c = 2,
+      Channex_Room_Type_Id__c = ROOM_TYPE_2
+    );
+    insert t;
+    insert new PMS_Space__c(
+      Name = '201',
+      RecordTypeId = PMS_TestDataFactory.rt(PMS_Space__c.SObjectType, 'Room'),
+      Site__c = st.Id,
+      Space_Type__c = t.Id,
+      Max_Occupancy__c = 2,
+      Bookable__c = true,
+      Operational_Status__c = 'Available'
+    );
+    PMS_Rate_Plan__c plan2 = new PMS_Rate_Plan__c(
+      Name = 'Flex',
+      Site__c = st.Id,
+      Module__c = 'Hotel',
+      Pricing_Basis__c = 'Per Night',
+      Tax_Rate__c = 12,
+      Active__c = true,
+      Currency_Code__c = 'SEK'
+    );
+    insert plan2;
+    insert new PMS_Channel_Mapping__c(
+      Name = 'Flex Suite',
+      Site__c = st.Id,
+      Rate_Plan__c = plan2.Id,
+      Room_Type__c = t.Id,
+      Channex_Rate_Plan_Id__c = RATE_PLAN_2,
+      Active__c = true
+    );
+    return t;
+  }
+
+  private static List<Map<String, Object>> retarget(
+    List<Map<String, Object>> revs,
+    String roomTypeId,
+    String ratePlanId
+  ) {
+    for (Map<String, Object> rev : revs) {
+      for (Object r : (List<Object>) rev.get('rooms')) {
+        Map<String, Object> room = (Map<String, Object>) r;
+        room.put('room_type_id', roomTypeId);
+        room.put('rate_plan_id', ratePlanId);
+      }
+    }
+    return revs;
+  }
+
+  @isTest
+  static void modifiedRevisionChangesTypeAndPlanClearsRoomAndRefreshesInventory() {
+    PMS_Space_Type__c suite = secondType();
+    Date arrive = Date.today().addDays(10);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c before = [
+      SELECT Space__c, Room_Type_Requested__c
+      FROM PMS_Booking__c
+      WHERE Channex_Booking_Id__c != NULL
+    ];
+    Assert.isNotNull(before.Space__c);
+    Id oldType = before.Room_Type_Requested__c;
+    Assert.areNotEqual(suite.Id, oldType);
+
+    // same dates, new room type and rate plan
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      retarget(
+        parse(revision('r2', 'modified', 1, arrive, 2)),
+        ROOM_TYPE_2,
+        RATE_PLAN_2
+      )
+    );
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    PMS_Booking__c after = [
+      SELECT
+        Space__c,
+        Room_Type_Requested__c,
+        Rate_Plan__r.Name,
+        (SELECT Room_Type__c FROM Room_Nights__r)
+      FROM PMS_Booking__c
+      WHERE Id = :before.Id
+    ];
+    Assert.areEqual(suite.Id, after.Room_Type_Requested__c);
+    Assert.areEqual('Flex', after.Rate_Plan__r.Name);
+    Assert.isNull(after.Space__c, 'room of the old type is cleared');
+    Assert.areEqual(2, after.Room_Nights__r.size());
+    for (PMS_Room_Night__c n : after.Room_Nights__r) {
+      Assert.areEqual(suite.Id, n.Room_Type__c, 'room lines follow the type');
+    }
+    Date d = arrive;
+    PMS_Inventory_Day__c oldInv = [
+      SELECT Sold__c
+      FROM PMS_Inventory_Day__c
+      WHERE Room_Type__c = :oldType AND Inventory_Date__c = :d
+    ];
+    PMS_Inventory_Day__c newInv = [
+      SELECT Sold__c
+      FROM PMS_Inventory_Day__c
+      WHERE Room_Type__c = :suite.Id AND Inventory_Date__c = :d
+    ];
+    PMS_TestDataFactory.num(0, oldInv.Sold__c, 'old type released');
+    PMS_TestDataFactory.num(1, newInv.Sold__c, 'new type sold');
+  }
+
+  @isTest
+  static void checkedInBookingKeepsRoomOnRoomTypeRevision() {
+    PMS_Space_Type__c suite = secondType();
+    Date arrive = Date.today().addDays(10);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c before = [
+      SELECT Id, Space__c
+      FROM PMS_Booking__c
+      WHERE Channex_Booking_Id__c != NULL
+    ];
+    Assert.isNotNull(before.Space__c);
+    update new PMS_Booking__c(Id = before.Id, Status__c = 'Active');
+
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      retarget(
+        parse(revision('r2', 'modified', 1, arrive, 2)),
+        ROOM_TYPE_2,
+        RATE_PLAN_2
+      )
+    );
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    PMS_Booking__c after = [
+      SELECT Space__c, Room_Type_Requested__c
+      FROM PMS_Booking__c
+      WHERE Id = :before.Id
+    ];
+    Assert.areEqual(suite.Id, after.Room_Type_Requested__c);
+    Assert.areEqual(before.Space__c, after.Space__c, 'checked-in room kept');
+    Assert.isTrue(
+      JSON.serialize(o.logs).contains('checked in'),
+      'a note explains the kept room'
+    );
+  }
+
+  @isTest
+  static void modifiedRevisionKeepsRoomWhenTypeMatches() {
+    Date arrive = Date.today().addDays(10);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    Id room = [
+      SELECT Space__c
+      FROM PMS_Booking__c
+      WHERE Channex_Booking_Id__c != NULL
+    ]
+    .Space__c;
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r2', 'modified', 1, arrive, 2))
+    );
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    Assert.areEqual(
+      room,
+      [SELECT Space__c FROM PMS_Booking__c WHERE Channex_Booking_Id__c != NULL]
+      .Space__c,
+      'room kept'
+    );
+  }
+
+  @isTest
+  static void modifiedRevisionWithUnmappedTypeIsNotAcknowledgedAndChangesNothing() {
+    PMS_Space_Type__c suite = secondType();
+    Date arrive = Date.today().addDays(10);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c before = [
+      SELECT Space__c, Room_Type_Requested__c
+      FROM PMS_Booking__c
+      WHERE Channex_Booking_Id__c != NULL
+    ];
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      retarget(
+        parse(revision('r2', 'modified', 1, arrive, 2)),
+        'not-mapped',
+        RATE_PLAN_2
+      )
+    );
+    Assert.isTrue(o.ackIds.isEmpty(), 'failed revision is not acknowledged');
+    Assert.areEqual('Error', o.logs[0].Kind__c);
+    PMS_Booking__c after = [
+      SELECT Space__c, Room_Type_Requested__c
+      FROM PMS_Booking__c
+      WHERE Id = :before.Id
+    ];
+    Assert.areEqual(
+      before.Room_Type_Requested__c,
+      after.Room_Type_Requested__c
+    );
+    Assert.areEqual(before.Space__c, after.Space__c);
+    Assert.areNotEqual(suite.Id, after.Room_Type_Requested__c);
+  }
 }

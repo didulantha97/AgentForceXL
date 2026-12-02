@@ -7,6 +7,10 @@ private class PMS_GuaranteeTest {
   private class StripeMock implements HttpCalloutMock {
     Boolean decline = false;
     Boolean failCheckout = false;
+    Boolean conflictCapture = false;
+    Boolean conflictIntent = false;
+    Integer expireStatus = 200;
+    String expireCode = null;
     List<HttpRequest> calls = new List<HttpRequest>();
     Integer intents = 0;
 
@@ -20,6 +24,15 @@ private class PMS_GuaranteeTest {
       res.setStatusCode(200);
       if (ep.endsWith('/v1/customers')) {
         res.setBody('{"id":"cus_test"}');
+      } else if (ep.endsWith('/expire') && expireStatus != 200) {
+        res.setStatusCode(expireStatus);
+        res.setBody(
+          '{"error":{"message":"expire failed"' +
+            (expireCode == null ? '' : ',"code":"' + expireCode + '"') +
+            '}}'
+        );
+      } else if (ep.endsWith('/expire')) {
+        res.setBody('{"id":"cs_x","status":"expired"}');
       } else if (ep.endsWith('/v1/checkout/sessions')) {
         if (failCheckout) {
           res.setStatusCode(500);
@@ -33,6 +46,11 @@ private class PMS_GuaranteeTest {
         res.setBody(
           '{"id":"pm_test","card":{"brand":"visa","last4":"4242","exp_month":4,"exp_year":2030}}'
         );
+      } else if (ep.endsWith('/capture') && conflictCapture) {
+        res.setStatusCode(409);
+        res.setBody(
+          '{"error":{"code":"idempotency_key_in_use","message":"A request with the same idempotency key is still in progress."}}'
+        );
       } else if (ep.endsWith('/capture')) {
         String minor = body.substringAfter('amount_to_capture=')
           .substringBefore('&');
@@ -45,7 +63,12 @@ private class PMS_GuaranteeTest {
         res.setBody('{"id":"pi_hold","status":"canceled"}');
       } else if (ep.endsWith('/v1/payment_intents')) {
         intents++;
-        if (decline) {
+        if (conflictIntent) {
+          res.setStatusCode(409);
+          res.setBody(
+            '{"error":{"code":"idempotency_key_in_use","message":"A request with the same idempotency key is still in progress."}}'
+          );
+        } else if (decline) {
           res.setStatusCode(402);
           res.setBody(
             '{"error":{"code":"authentication_required","message":"Your card requires authentication.","payment_intent":{"id":"pi_declined"}}}'
@@ -64,6 +87,16 @@ private class PMS_GuaranteeTest {
         res.setBody('{"error":{"message":"unexpected ' + ep + '"}}');
       }
       return res;
+    }
+
+    Integer countEndingWith(String suffix) {
+      Integer n = 0;
+      for (HttpRequest r : calls) {
+        if (r.getEndpoint().endsWith(suffix)) {
+          n++;
+        }
+      }
+      return n;
     }
 
     Boolean sent(String fragment) {
@@ -969,6 +1002,7 @@ private class PMS_GuaranteeTest {
       Preauth_Amount__c = 800
     );
     PMS_GuaranteeTriggerHandler.bypass = false;
+    openInvoice(b, 300);
     StripeMock mock = new StripeMock();
     Test.setMock(HttpCalloutMock.class, mock);
     Test.startTest();
@@ -995,6 +1029,240 @@ private class PMS_GuaranteeTest {
     } catch (AuraHandledException e) {
       Assert.isTrue(e.getMessage().contains('no open hold'), e.getMessage());
     }
+  }
+
+  @isTest
+  static void consoleCaptureRefusesAmountAboveOpenBalanceOrNoInvoice() {
+    PMS_Booking__c b = heldBooking();
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    try {
+      PMS_GuaranteeController.captureHold(b.Id, 100);
+      Assert.fail('no open invoice');
+    } catch (AuraHandledException e) {
+      Assert.isTrue(
+        e.getMessage().contains('No open invoice to capture against'),
+        e.getMessage()
+      );
+    }
+    openInvoice(b, 120);
+    try {
+      PMS_GuaranteeController.captureHold(b.Id, 200);
+      Assert.fail('amount above balance');
+    } catch (AuraHandledException e) {
+      Assert.isTrue(
+        e.getMessage().contains('Amount exceeds open balance 120.00'),
+        e.getMessage()
+      );
+      Assert.isTrue(e.getMessage().contains('Invoice the charge first.'));
+    }
+    Test.stopTest();
+    Assert.isFalse(mock.sent('/capture'), 'nothing captured');
+    Assert.areEqual('Authorized', reload(b.Id).Preauth_Status__c);
+  }
+
+  @isTest
+  static void holdSettlementSplitsCaptureAcrossOpenInvoices() {
+    PMS_Booking__c b = heldBooking();
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(Id = b.Id, Preauth_Amount__c = 200);
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    PMS_Invoice__c small = openInvoice(b, 50);
+    PMS_Invoice__c big = openInvoice(b, 70);
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
+    PMS_GuaranteeService.settleHold(
+      reload(b.Id),
+      [
+        SELECT Id, Balance__c
+        FROM PMS_Invoice__c
+        WHERE Booking__c = :b.Id
+        ORDER BY Balance__c DESC
+      ],
+      w
+    );
+    w.commitWork();
+    Test.stopTest();
+    Assert.isTrue(mock.sent('amount_to_capture=12000'), 'captures 50 + 70');
+    Assert.areEqual(2, w.payments.size());
+    PMS_Payment__c onBig = [
+      SELECT Amount__c, Gateway_Reference__c
+      FROM PMS_Payment__c
+      WHERE Invoice__c = :big.Id
+    ];
+    Assert.areEqual(
+      'pi_hold',
+      onBig.Gateway_Reference__c,
+      'plain id on the largest invoice'
+    );
+    PMS_ExperienceTestFactory.num(70, onBig.Amount__c, 'big share');
+    PMS_ExperienceTestFactory.num(
+      50,
+      [SELECT Amount__c FROM PMS_Payment__c WHERE Invoice__c = :small.Id]
+      .Amount__c,
+      'small share'
+    );
+    Assert.areEqual('Captured', reload(b.Id).Preauth_Status__c);
+  }
+
+  @isTest
+  static void voidingInvoiceExpiresItsCheckoutSessions() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    update new PMS_Invoice__c(
+      Id = inv.Id,
+      Checkout_Session_Ids__c = 'cs_a,cs_b'
+    );
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    Test.stopTest();
+    Assert.isTrue(mock.sent('/v1/checkout/sessions/cs_a/expire'));
+    Assert.isTrue(mock.sent('/v1/checkout/sessions/cs_b/expire'));
+    Assert.isNull(
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c,
+      'ids cleared after expiry'
+    );
+  }
+
+  private static PMS_Invoice__c voidInvoiceWithSessions() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Invoice__c(
+      Id = inv.Id,
+      Checkout_Session_Ids__c = 'cs_a,cs_b'
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    return inv;
+  }
+
+  @isTest
+  static void expireKeepsIdsAfterTransientFailure() {
+    PMS_Invoice__c inv = voidInvoiceWithSessions();
+    StripeMock mock = new StripeMock();
+    mock.expireStatus = 503;
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    new PMS_CheckoutSessions.ExpireJob(new Set<Id>{ inv.Id }).execute(null);
+    Test.stopTest();
+    Assert.areEqual(2, mock.countEndingWith('/expire'));
+    Assert.areEqual(
+      'cs_a,cs_b',
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c,
+      'kept for a later retry'
+    );
+  }
+
+  @isTest
+  static void expireClearsIdsWhenSessionIsGone() {
+    PMS_Invoice__c inv = voidInvoiceWithSessions();
+    StripeMock mock = new StripeMock();
+    mock.expireStatus = 404;
+    mock.expireCode = 'resource_missing';
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    new PMS_CheckoutSessions.ExpireJob(new Set<Id>{ inv.Id }).execute(null);
+    Test.stopTest();
+    Assert.areEqual(2, mock.countEndingWith('/expire'));
+    Assert.isNull(
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c,
+      'cleared when Stripe says it is gone'
+    );
+  }
+
+  @isTest
+  static void sessionRememberedForAlreadyVoidInvoiceQueuesExpiry() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    new PMS_CheckoutSessions.RememberJob(
+        new Map<Id, List<String>>{ inv.Id => new List<String>{ 'cs_late' } }
+      )
+      .execute(null); // run inline: a queued job cannot chain inside a test
+    Test.stopTest();
+    Assert.isTrue(mock.sent('/v1/checkout/sessions/cs_late/expire'));
+    Assert.isNull(
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c
+    );
+  }
+
+  @isTest
+  static void createdCheckoutSessionIsRememberedOnInvoice() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    Test.setMock(HttpCalloutMock.class, new StripeMock());
+    Test.startTest();
+    PMS_StripeCheckout.createForVerifiedInvoice(inv.Id);
+    PMS_CheckoutSessions.flush();
+    Test.stopTest();
+    Assert.areEqual(
+      'cs_test',
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c
+    );
+  }
+
+  @isTest
+  static void paymentOnVoidInvoiceIsUnappliedAndFlaggedForRefund() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    String invName = [SELECT Name FROM PMS_Invoice__c WHERE Id = :inv.Id].Name;
+    Test.startTest();
+    RestResponse r = postEvent(
+      'checkout.session.completed',
+      new Map<String, Object>{
+        'id' => 'cs_late',
+        'mode' => 'payment',
+        'payment_status' => 'paid',
+        'payment_intent' => 'pi_void1',
+        'amount_total' => 12000,
+        'currency' => 'sek',
+        'metadata' => new Map<String, Object>{ 'invoiceNumber' => invName }
+      }
+    );
+    postEvent( // Stripe retries the same event: the refund flag must not double
+      'checkout.session.completed',
+      new Map<String, Object>{
+        'id' => 'cs_late',
+        'mode' => 'payment',
+        'payment_status' => 'paid',
+        'payment_intent' => 'pi_void1',
+        'amount_total' => 12000,
+        'currency' => 'sek',
+        'metadata' => new Map<String, Object>{ 'invoiceNumber' => invName }
+      }
+    );
+    Test.stopTest();
+    Assert.areEqual(200, r.statusCode);
+    PMS_Payment__c pay = [
+      SELECT Invoice__c, Booking__c, Status__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'pi_void1'
+    ];
+    Assert.isNull(pay.Invoice__c, 'not applied to the void invoice');
+    Assert.areEqual(b.Id, pay.Booking__c);
+    Assert.areEqual('Succeeded', pay.Status__c);
+    PMS_Booking__c after = [
+      SELECT Refund_Status__c, Refund_Due__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(120, after.Refund_Due__c, 'refund due once');
   }
 
   @isTest
@@ -1039,6 +1307,274 @@ private class PMS_GuaranteeTest {
     Assert.areEqual('abc...', PMS_GuaranteeService.cut('abcdefghij', 6));
   }
 
+  // ---------------------------------------------------------------- hold capture cap, bulk fees
+
+  private static PMS_Booking__c heldBooking() {
+    PMS_Booking__c b = withCard(
+      booking(policy('Pre-authorisation'), Datetime.now().addDays(-1), 'Active')
+    );
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Preauth_Intent_Id__c = 'pi_hold',
+      Preauth_Status__c = 'Authorized',
+      Preauth_Amount__c = 800
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    return reload(b.Id);
+  }
+
+  private static PMS_Invoice__c openInvoice(PMS_Booking__c b, Decimal amount) {
+    PMS_Booking__c full = [
+      SELECT Id, Account__c, RecordTypeId
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    String module = PMS_ModuleConfig.moduleForBookingRecordType(
+      full.RecordTypeId
+    );
+    PMS_Invoice__c inv = new PMS_Invoice__c(
+      RecordTypeId = module == null
+        ? null
+        : PMS_ModuleConfig.invoiceRecordTypeId(module),
+      Account__c = full.Account__c,
+      Booking__c = full.Id,
+      Issue_Date__c = Date.today(),
+      Due_Date__c = Date.today().addDays(7),
+      Subtotal__c = amount,
+      Tax_Total__c = 0,
+      Amount_Paid__c = 0,
+      Status__c = 'Issued'
+    );
+    insert inv;
+    return inv;
+  }
+
+  private static Id fakeInvoiceId() {
+    return Id.valueOf(
+      PMS_Invoice__c.SObjectType.getDescribe().getKeyPrefix() + '000000000001'
+    );
+  }
+
+  @isTest
+  static void holdCaptureIsCappedAtInvoiceBalance() {
+    PMS_Booking__c b = heldBooking();
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
+    // 500 owed across invoices, hold 800, but the named invoice only owes 120.
+    PMS_GuaranteeService.settleHold(b, 500, fakeInvoiceId(), 120, w);
+    Test.stopTest();
+    Assert.isTrue(mock.sent('amount_to_capture=12000'), 'capped at balance');
+    Assert.isFalse(mock.sent('amount_to_capture=50000'));
+    Assert.areEqual(1, w.payments.size());
+    PMS_ExperienceTestFactory.num(120, w.payments[0].Amount__c, 'payment');
+  }
+
+  @isTest
+  static void holdCaptureSkippedWhenInvoiceBalanceIsZero() {
+    PMS_Booking__c b = heldBooking();
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
+    PMS_GuaranteeService.settleHold(b, 500, fakeInvoiceId(), 0, w);
+    Test.stopTest();
+    Assert.isFalse(mock.sent('/capture'), 'nothing to capture');
+    Assert.isTrue(w.payments.isEmpty());
+  }
+
+  private static PMS_Booking__c pendingCancel(PMS_Payment_Policy__c p) {
+    PMS_Booking__c b = booking(p, Datetime.now().addHours(12), 'Confirmed');
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Status__c = 'Cancelled',
+      Policy_Pending__c = true,
+      Policy_Event_At__c = Datetime.now()
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    return b;
+  }
+
+  @isTest
+  static void cancellationFeesPostInBulk() {
+    PMS_Payment_Policy__c p = policy('Card on File');
+    PMS_Booking__c b1 = pendingCancel(p);
+    PMS_Booking__c b2 = pendingCancel(p);
+    Test.setMock(HttpCalloutMock.class, new StripeMock());
+    Test.startTest();
+    Set<Id> deferred = PMS_GuaranteeJob.applyPolicies(
+      new Set<Id>{ b1.Id, b2.Id }
+    );
+    Test.stopTest();
+    Assert.isTrue(deferred.isEmpty());
+    Assert.areEqual(
+      2,
+      [
+        SELECT COUNT()
+        FROM PMS_Charge__c
+        WHERE
+          Booking__c IN :new Set<Id>{ b1.Id, b2.Id }
+          AND Charge_Type__c = 'Cancellation Fee'
+      ]
+    );
+    Assert.areEqual(
+      2,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Booking__c IN :new Set<Id>{ b1.Id, b2.Id }
+      ]
+    );
+    Assert.isTrue(reload(b1.Id).Policy_Fee_Charged__c);
+    Assert.isTrue(reload(b2.Id).Policy_Fee_Charged__c);
+  }
+
+  @isTest
+  static void postAllAttachesEachDepositToItsOwnInvoice() {
+    PMS_Payment_Policy__c p = policy('Card on File');
+    List<PMS_Booking__c> bookings = new List<PMS_Booking__c>{
+      pendingCancel(p),
+      pendingCancel(p)
+    };
+    List<PMS_Payment__c> deposits = new List<PMS_Payment__c>();
+    Integer i = 0;
+    for (PMS_Booking__c b : bookings) {
+      i++;
+      deposits.add(
+        new PMS_Payment__c(
+          Gateway_Reference__c = 'pi_dep_bulk' + i,
+          Amount__c = 100 * i,
+          Account__c = b.Account__c,
+          Booking__c = b.Id,
+          Payment_Type__c = 'Deposit',
+          Method__c = 'Card',
+          Received_Date__c = Date.today(),
+          Status__c = 'Succeeded'
+        )
+      );
+    }
+    insert deposits;
+    List<PMS_GuaranteeService.FeePosting> postings = new List<PMS_GuaranteeService.FeePosting>();
+    for (PMS_Booking__c b : [
+      SELECT Id, Name, Account__c, RecordTypeId, Site__r.Currency_Code__c
+      FROM PMS_Booking__c
+      WHERE Id IN :bookings
+    ]) {
+      PMS_PolicyService.FeeDecision d = new PMS_PolicyService.FeeDecision();
+      d.kind = 'Late cancellation';
+      d.net = 50;
+      d.taxRate = 0;
+      d.gross = 50;
+      postings.add(new PMS_GuaranteeService.FeePosting(b, d));
+    }
+    Test.startTest();
+    PMS_GuaranteeService.postAll(postings);
+    Test.stopTest();
+    Assert.areEqual(2, postings.size());
+    Assert.isTrue(postings[0].invoice.Id != postings[1].invoice.Id);
+    for (PMS_Payment__c pay : [
+      SELECT Booking__c, Invoice__c
+      FROM PMS_Payment__c
+      WHERE Id IN :deposits
+    ]) {
+      Id expected;
+      for (PMS_GuaranteeService.FeePosting fp : postings) {
+        if (fp.booking.Id == pay.Booking__c) {
+          expected = fp.invoice.Id;
+        }
+      }
+      Assert.isNotNull(expected);
+      Assert.areEqual(
+        expected,
+        pay.Invoice__c,
+        'deposit must pay its own booking invoice'
+      );
+    }
+  }
+
+  @isTest
+  static void commitWorkSkipsFeeAlreadyChargedByAnotherRun() {
+    PMS_Payment_Policy__c p = policy('Card on File');
+    PMS_Booking__c done = pendingCancel(p);
+    PMS_Booking__c fresh = pendingCancel(p);
+    // an overlapping run already posted the fee for 'done'
+    update new PMS_Booking__c(Id = done.Id, Policy_Fee_Charged__c = true);
+    PMS_GuaranteeService.Work w = new PMS_GuaranteeService.Work();
+    for (PMS_Booking__c b : [
+      SELECT Id, Name, Account__c, RecordTypeId, Site__r.Currency_Code__c
+      FROM PMS_Booking__c
+      WHERE Id IN :new Set<Id>{ done.Id, fresh.Id }
+    ]) {
+      PMS_PolicyService.FeeDecision d = new PMS_PolicyService.FeeDecision();
+      d.kind = 'Late cancellation';
+      d.net = 50;
+      d.taxRate = 0;
+      d.gross = 50;
+      PMS_GuaranteeService.FeePosting f = new PMS_GuaranteeService.FeePosting(
+        b,
+        d
+      );
+      PMS_Payment__c pay = new PMS_Payment__c(
+        Gateway_Reference__c = 'pi_fee_' + b.Id,
+        Amount__c = 50,
+        Account__c = b.Account__c,
+        Booking__c = b.Id,
+        Payment_Type__c = 'Payment',
+        Method__c = 'Card',
+        Received_Date__c = Date.today(),
+        Status__c = 'Succeeded'
+      );
+      f.newPayments.add(pay);
+      w.fees.add(f);
+      w.payments.add(pay);
+      w.booking(b.Id).Policy_Fee_Charged__c = true;
+      w.booking(b.Id).Guarantee_Message__c = 'second run';
+    }
+    Test.startTest();
+    w.commitWork();
+    Test.stopTest();
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Booking__c = :done.Id],
+      'no second fee invoice'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Payment__c WHERE Booking__c = :done.Id]
+    );
+    Assert.areNotEqual('second run', reload(done.Id).Guarantee_Message__c);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Booking__c = :fresh.Id]
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM PMS_Payment__c WHERE Booking__c = :fresh.Id]
+    );
+  }
+
+  @isTest
+  static void cancellationFeesBeyondLimitsAreDeferred() {
+    PMS_Payment_Policy__c p = policy('Card on File');
+    PMS_Booking__c b1 = pendingCancel(p);
+    Test.setMock(HttpCalloutMock.class, new StripeMock());
+    PMS_GuaranteeJob.calloutReserve = 100000; // no room for any booking
+    Test.startTest();
+    Set<Id> deferred = PMS_GuaranteeJob.applyPolicies(new Set<Id>{ b1.Id });
+    Test.stopTest();
+    Assert.areEqual(new Set<Id>{ b1.Id }, deferred);
+    PMS_Booking__c after = reload(b1.Id);
+    Assert.isTrue(after.Policy_Pending__c, 'still pending for the next run');
+    Assert.isFalse(after.Policy_Fee_Charged__c);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Booking__c = :b1.Id]
+    );
+  }
+
   @isTest
   static void suspendedGuaranteeActionJobStartsNothing() {
     PMS_Site__c site = [SELECT Id FROM PMS_Site__c LIMIT 1]; // hotel built by setup()
@@ -1055,5 +1591,275 @@ private class PMS_GuaranteeTest {
       Limits.getQueries(),
       'the job returned before loading bookings'
     );
+  }
+
+  // ---------------------------------------------------------------- idempotency conflicts and limits
+
+  private static void assertFeeLeftPending(Id bookingId) {
+    PMS_Booking__c after = reload(bookingId);
+    Assert.isTrue(
+      after.Policy_Pending__c,
+      'still pending for the next run: ' + after.Guarantee_Message__c
+    );
+    Assert.isFalse(after.Policy_Fee_Charged__c);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Booking__c = :bookingId],
+      'no fee invoice'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Charge__c
+        WHERE Booking__c = :bookingId AND Charge_Type__c = 'Cancellation Fee'
+      ]
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Payment__c WHERE Booking__c = :bookingId]
+    );
+  }
+
+  @isTest
+  static void holdCapture409LeavesFeePendingAndSendsNoSecondCharge() {
+    PMS_Booking__c b = withCard(
+      booking(
+        policy('Pre-authorisation'),
+        Datetime.now().addHours(-2),
+        'Confirmed'
+      )
+    );
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Preauth_Intent_Id__c = 'pi_hold',
+      Preauth_Status__c = 'Authorized',
+      Preauth_Amount__c = 800
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    StripeMock mock = new StripeMock();
+    mock.conflictCapture = true;
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'No Show');
+    Test.stopTest();
+    Assert.areEqual(
+      1,
+      mock.countEndingWith('/capture'),
+      'the capture was attempted'
+    );
+    Assert.areEqual(
+      0,
+      mock.countEndingWith('/v1/payment_intents'),
+      'no card charge after the 409'
+    );
+    Assert.areEqual(
+      'pms-cap-pi_hold',
+      mock.calls[0].getHeader('Idempotency-Key')
+    );
+    assertFeeLeftPending(b.Id);
+    Assert.areEqual('Authorized', reload(b.Id).Preauth_Status__c);
+  }
+
+  @isTest
+  static void holdCapturedThenCardCharge409AbortsFeeWithoutInvoice() {
+    PMS_Booking__c b = withCard(
+      booking(
+        policy('Pre-authorisation'),
+        Datetime.now().addHours(-2),
+        'Confirmed'
+      )
+    );
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Preauth_Intent_Id__c = 'pi_hold',
+      Preauth_Status__c = 'Authorized',
+      Preauth_Amount__c = 200
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    StripeMock mock = new StripeMock();
+    mock.conflictIntent = true;
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'No Show');
+    Test.stopTest();
+    Assert.areEqual(1, mock.countEndingWith('/capture'), 'hold captured');
+    Assert.areEqual(1, mock.countEndingWith('/v1/payment_intents'));
+    PMS_Booking__c after = reload(b.Id);
+    Assert.isTrue(after.Policy_Pending__c, 'booking stays pending');
+    Assert.isFalse(after.Policy_Fee_Charged__c);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Booking__c = :b.Id],
+      'no fee invoice, so no fee is posted as still owed'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Charge__c
+        WHERE Booking__c = :b.Id AND Charge_Type__c = 'Cancellation Fee'
+      ]
+    );
+  }
+
+  @isTest
+  static void paymentOnCreditedInvoiceIsRefundDueNotCredit() {
+    PMS_Booking__c b = withCard(
+      booking(policy('Card on File'), Datetime.now().addHours(5), 'Confirmed')
+    );
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Credited');
+    String invName = [SELECT Name FROM PMS_Invoice__c WHERE Id = :inv.Id].Name;
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Due__c = 30,
+      Refund_Status__c = 'Manual'
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    postEvent(
+      'checkout.session.completed',
+      new Map<String, Object>{
+        'id' => 'cs_cr',
+        'mode' => 'payment',
+        'payment_status' => 'paid',
+        'payment_intent' => 'pi_cred1',
+        'amount_total' => 12000,
+        'currency' => 'sek',
+        'metadata' => new Map<String, Object>{ 'invoiceNumber' => invName }
+      }
+    );
+    PMS_Payment__c pay = [
+      SELECT Payment_Type__c, Invoice__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'pi_cred1'
+    ];
+    Assert.areEqual('Refund Due', pay.Payment_Type__c);
+    Assert.areEqual(
+      0,
+      PMS_RefundService.plan(b.Id).netPaid,
+      'not refundable through Stripe automatically'
+    );
+    Assert.areEqual(0, PMS_RefundService.plan(b.Id).stripePayments.size());
+    Assert.isTrue(
+      PMS_PolicyService.unappliedCredit(new Set<Id>{ b.Id }).isEmpty() ||
+      PMS_PolicyService.unappliedCredit(new Set<Id>{ b.Id }).get(b.Id) == 0,
+      'not credit'
+    );
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled'); // a fee invoice is raised
+    Test.stopTest();
+    PMS_Payment__c after = [
+      SELECT Payment_Type__c, Invoice__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'pi_cred1'
+    ];
+    Assert.isNull(after.Invoice__c, 'never attached to a later fee invoice');
+    Assert.areEqual('Refund Due', after.Payment_Type__c);
+    PMS_Booking__c bk = reload(b.Id);
+    PMS_ExperienceTestFactory.num(
+      150,
+      bk.Refund_Due__c,
+      'manual 30 + flagged 120'
+    );
+  }
+
+  @isTest
+  static void cardFeeCharge409LeavesFeePendingAndUsesFeeKey() {
+    PMS_Booking__c b = withCard(
+      booking(policy('Card on File'), Datetime.now().addHours(5), 'Confirmed')
+    );
+    StripeMock mock = new StripeMock();
+    mock.conflictIntent = true;
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
+    Test.stopTest();
+    Assert.areEqual(
+      1,
+      mock.countEndingWith('/v1/payment_intents'),
+      'one create request, not retried after the 409'
+    );
+    assertFeeLeftPending(b.Id);
+  }
+
+  @isTest
+  static void feeChargeSendsIdempotencyKeyPmsFeeBookingId() {
+    PMS_Booking__c b = withCard(
+      booking(policy('Card on File'), Datetime.now().addHours(5), 'Confirmed')
+    );
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
+    Test.stopTest();
+    HttpRequest create;
+    for (HttpRequest r : mock.calls) {
+      if (r.getEndpoint().endsWith('/v1/payment_intents')) {
+        create = r;
+      }
+    }
+    Assert.isNotNull(create, 'a fee charge was sent');
+    Assert.areEqual(
+      'pms-fee-' + b.Id + '-' + reload(b.Id).Stripe_Payment_Method__c,
+      create.getHeader('Idempotency-Key')
+    );
+  }
+
+  @isTest
+  static void bulkCheckoutSessionsInOneTransactionStayWithinQueueableLimit() {
+    PMS_Booking__c b = heldBooking();
+    List<Id> ids = new List<Id>();
+    for (Integer i = 0; i < 5; i++) {
+      ids.add(openInvoice(b, 100 + i).Id);
+    }
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      Test.startTest();
+      List<String> urls = PMS_StripeCheckout.createLinks(ids);
+      Assert.areEqual(5, urls.size());
+      Assert.areEqual(
+        1,
+        Limits.getQueueableJobs(),
+        'one RememberJob for all created sessions'
+      );
+      Test.stopTest();
+    }
+    Assert.areEqual(5, mock.countEndingWith('/v1/checkout/sessions'));
+    for (PMS_Invoice__c inv : [
+      SELECT Checkout_Session_Ids__c
+      FROM PMS_Invoice__c
+      WHERE Id IN :ids
+    ]) {
+      Assert.areEqual('cs_test', inv.Checkout_Session_Ids__c);
+    }
+  }
+
+  @isTest
+  static void rememberSkipsQuietlyWhenQueueableLimitIsReached() {
+    PMS_Booking__c b = heldBooking();
+    PMS_Invoice__c inv = openInvoice(b, 120);
+    Test.startTest();
+    Integer cap = Limits.getLimitQueueableJobs();
+    for (Integer i = 0; i < cap; i++) {
+      System.enqueueJob(
+        new PMS_CheckoutSessions.RememberJob(new Map<Id, List<String>>())
+      );
+    }
+    PMS_CheckoutSessions.remember(inv.Id, 'cs_f1');
+    PMS_CheckoutSessions.flush(); // must never throw LimitException
+    Assert.areEqual(
+      cap,
+      Limits.getQueueableJobs(),
+      'no extra job beyond the limit, the session is skipped'
+    );
+    PMS_CheckoutSessions.flush(); // buffer was cleared, still a no-op
+    Test.stopTest();
   }
 }

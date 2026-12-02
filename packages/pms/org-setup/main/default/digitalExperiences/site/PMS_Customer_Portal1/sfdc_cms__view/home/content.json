@@ -16,7 +16,7 @@
                 "layoutDirectionTablet": "column",
                 "maxContentWidth": "",
                 "sectionColumnGutterWidth": "",
-                "sectionConfig": "{\"UUID\":\"962a6c37-36bf-48d2-91d0-2db6fc879cf9\",\"columns\":[{\"UUID\":\"541e8932-f4ee-46c6-88b4-3f2deabfed68\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionConfig": "{\"UUID\":\"fa3d3b2b-6cb0-47f0-8d3b-16163805009a\",\"columns\":[{\"UUID\":\"c1d8fb60-8fb7-447c-9acd-588b031162a2\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
                 "sectionMinHeight": "",
                 "sectionVerticalAlign": "flex-start"
               },
@@ -25,26 +25,103 @@
                   "children": [
                     {
                       "attributes": {
-                        "defaultTab": "overview",
-                        "showHeader": false
+                        "bookingsLink": "/bookings",
+                        "invoicesLink": "/invoices",
+                        "requestsLink": "/requests"
                       },
-                      "definition": "c:pmsCustomerPortal",
-                      "id": "c14ebef5-ed9b-48e8-85dc-be8f53667c84",
+                      "definition": "c:pmsPortalWelcome",
+                      "id": "caec1c56-a390-46a1-bd8c-a6951d06767d",
                       "type": "component"
                     }
                   ],
-                  "id": "541e8932-f4ee-46c6-88b4-3f2deabfed68",
+                  "id": "c1d8fb60-8fb7-447c-9acd-588b031162a2",
                   "name": "col1",
                   "title": "Column 1",
                   "type": "region"
                 }
               ],
               "definition": "community_layout:section",
-              "id": "962a6c37-36bf-48d2-91d0-2db6fc879cf9",
+              "id": "fa3d3b2b-6cb0-47f0-8d3b-16163805009a",
+              "type": "component"
+            },
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"a6814bfd-230b-4955-9ed4-68515bd92786\",\"columns\":[{\"UUID\":\"c94e2666-98f4-4f0a-a51d-15be413cd9aa\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "variant": "compact",
+                        "maxItems": 3,
+                        "upcomingOnly": true,
+                        "heading": "Upcoming stays"
+                      },
+                      "definition": "c:pmsMyBookings",
+                      "id": "e2a02843-9b36-4016-ac0e-f91e1a8e82c6",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "c94e2666-98f4-4f0a-a51d-15be413cd9aa",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "a6814bfd-230b-4955-9ed4-68515bd92786",
+              "type": "component"
+            },
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"a7111290-b02a-4c45-a612-6b99c2f01c36\",\"columns\":[{\"UUID\":\"b429755f-3cce-4153-851c-b7d572387a59\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "variant": "compact",
+                        "maxItems": 3
+                      },
+                      "definition": "c:pmsMyInvoices",
+                      "id": "4e0a2764-9e86-4a82-8517-6b03e90c7994",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "b429755f-3cce-4153-851c-b7d572387a59",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "a7111290-b02a-4c45-a612-6b99c2f01c36",
               "type": "component"
             }
           ],
-          "id": "0ddd2872-7eee-4c39-9ff2-668318b8fe5a",
+          "id": "558f31cc-6b34-48f2-96fe-e445b704f957",
           "name": "content",
           "title": "Content",
           "type": "region"
@@ -59,18 +136,18 @@
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",
-              "id": "0cde99a6-cbd0-4628-887e-79fbde0feb74",
+              "id": "ae73ca73-ca6c-47fb-8e43-7b59d274a8d5",
               "type": "component"
             }
           ],
-          "id": "b9164840-70c4-4baf-a109-351f1b3a58f0",
+          "id": "3702e9a5-859a-4f41-b680-cc898cbbb537",
           "name": "sfdcHiddenRegion",
           "title": "sfdcHiddenRegion",
           "type": "region"
         }
       ],
       "definition": "community_layout:sldsFlexibleLayout",
-      "id": "7c5e2d9c-0f6d-4b53-900f-ace1c9263dc7",
+      "id": "5c644a95-9e85-4c36-b66b-fdb7c486325a",
       "type": "component"
     },
     "dataProviders": [],

@@ -461,6 +461,24 @@ private class PMS_PortalV2Test {
   }
 
   @isTest
+  static void getDocumentsReturnsOnlyOwnDocuments() {
+    Account a = PMS_ExperienceTestFactory.account('Docs Owner AB');
+    Contact c = PMS_ExperienceTestFactory.contact(a.Id, 'Owner');
+    Account other = PMS_ExperienceTestFactory.account('Other AB');
+    Contact oc = PMS_ExperienceTestFactory.contact(other.Id, 'Other');
+    PMS_Document_Request__c mine = documentFor(a, c, true);
+    documentFor(other, oc, true);
+
+    asCustomer(a.Id, c.Id);
+    List<PMS_PortalV2Controller.DocRow> rows = PMS_PortalV2Controller.getDocuments();
+    Assert.areEqual(1, rows.size());
+    Assert.areEqual(mine.Id, rows[0].id);
+
+    asCustomer(PMS_ExperienceTestFactory.account('Stranger 2').Id, null);
+    Assert.areEqual(0, PMS_PortalV2Controller.getDocuments().size());
+  }
+
+  @isTest
   static void customerDeclinesAndOthersSeeNothing() {
     Account a = PMS_ExperienceTestFactory.account('Decliner AB');
     Contact c = PMS_ExperienceTestFactory.contact(a.Id, 'Decliner');

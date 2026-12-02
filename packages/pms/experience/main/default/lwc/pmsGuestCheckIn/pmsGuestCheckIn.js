@@ -49,6 +49,10 @@ export default class PmsGuestCheckIn extends LightningElement {
   get showForm() {
     return this.checkIn && !this.checkIn.done && !this.done;
   }
+  /** Hotel stays can add check-in extras with the same id + key proof as the form. */
+  get showExtras() {
+    return !!this.checkIn && this.checkIn.kind === "hotel";
+  }
   get isDone() {
     return this.done || (this.checkIn && this.checkIn.done);
   }

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Owner Statements</masterLabel>
+    <description
+  >Property owners: monthly statements with detail view.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: Owner statements"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="maxItems"
+        type="Integer"
+        label="Max items (0 = all)"
+        default="10"
+      />
+            <property
+        name="columns"
+        type="String"
+        label="Columns (card variant)"
+        datasource="1,2,3,4"
+        default="2"
+      />
+            <property
+        name="emptyText"
+        type="String"
+        label="Empty-state text"
+        description="Leave blank for the default: There are no statements yet."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+            <property
+        name="showSites"
+        type="Boolean"
+        label="Show 'this month so far' per property"
+        default="true"
+      />
+            <property
+        name="showOccupancy"
+        type="Boolean"
+        label="Show occupancy"
+        default="true"
+      />
+            <property
+        name="hideIfNotOwner"
+        type="Boolean"
+        label="Hide for users who are not owners"
+        default="true"
+        description="Hides the section for non-owners; Display only; not a security control."
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

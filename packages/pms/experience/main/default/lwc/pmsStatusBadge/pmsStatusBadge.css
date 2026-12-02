@@ -1,0 +1,37 @@
+:host {
+  display: inline-block;
+}
+.badge {
+  --tone: var(--pms-accent, #0b5cab);
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--tone);
+  border-radius: 999px;
+  background: var(--pms-surface, #ffffff);
+  color: var(--pms-text, #181818);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .badge {
+    background: color-mix(
+      in srgb,
+      var(--tone) 12%,
+      var(--pms-surface, #ffffff)
+    );
+  }
+}
+.badge_success {
+  --tone: var(--pms-success, #2e844a);
+}
+.badge_error {
+  --tone: var(--pms-error, #ba0517);
+}
+.badge_warning {
+  --tone: var(--pms-warning, #a96404);
+}
+.badge_neutral {
+  --tone: var(--pms-muted, #5c6670);
+}

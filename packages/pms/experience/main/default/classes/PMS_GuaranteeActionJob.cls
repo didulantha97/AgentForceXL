@@ -30,12 +30,34 @@ public without sharing class PMS_GuaranteeActionJob implements Queueable, Databa
       }
     }
     if (action == SEND_LINKS) {
-      PMS_GuaranteeJob.sendLinks(now);
+      later.addAll(PMS_GuaranteeJob.sendLinks(now));
     } else if (action == APPLY_POLICY) {
-      PMS_GuaranteeJob.applyPolicies(now);
+      later.addAll(PMS_GuaranteeJob.applyPolicies(now));
     }
-    if (!later.isEmpty() && !Test.isRunningTest()) {
+    // Bookings beyond this run's limits go to a chained job, but only if this run made progress;
+    // otherwise they are left to the hourly PMS_GuaranteeJob (Policy Pending stays set).
+    if (later.isEmpty()) {
+      return;
+    }
+    String skipped = null;
+    if (later.size() >= bookingIds.size()) {
+      skipped = 'no progress this run';
+    } else if (Limits.getQueueableJobs() >= Limits.getLimitQueueableJobs()) {
+      skipped = 'queueable limit reached';
+    } else if (Test.isRunningTest()) {
+      skipped = 'test context';
+    }
+    if (skipped == null) {
       System.enqueueJob(new PMS_GuaranteeActionJob(action, later));
+    } else {
+      System.debug(
+        LoggingLevel.WARN,
+        'PMS_GuaranteeActionJob chaining skipped (' +
+          skipped +
+          '); ' +
+          later.size() +
+          ' booking(s) left to the hourly job.'
+      );
     }
   }
 }

@@ -155,6 +155,9 @@ public without sharing class PMS_CheckInService {
     public List<MeterInfo> meters = new List<MeterInfo>();
     @AuraEnabled
     public List<Question> questions;
+    /** Version of the terms the guest signs (hotel); the server stores this value, not what the page sends back. */
+    @AuraEnabled
+    public String termsVersion;
   }
 
   /** Sent by the page as JSON. Fields not used by a form are ignored. */
@@ -178,6 +181,17 @@ public without sharing class PMS_CheckInService {
     public Map<String, String> answers;
     public Boolean consentTreatment;
     public Boolean consentData;
+    // registration card (hotel): typed signature, optional drawn PNG, consent, terms version shown to the guest
+    public String signatureTyped;
+    public String signaturePng;
+    public Boolean signatureConsent;
+    public String termsVersion;
+    // ID image (hotel): base64 of a jpg/png/pdf, validated in PMS_IdDocumentService
+    public String idFileName;
+    public String idFileBase64;
+    // the page's own requireId / requireSignature settings; a UX policy of that page, not a security control
+    public Boolean requireId;
+    public Boolean requireSignature;
   }
 
   public class Reading {
@@ -194,6 +208,42 @@ public without sharing class PMS_CheckInService {
     'Primary_Contact__r.Phone, Primary_Contact__r.MobilePhone, Primary_Contact__r.Email, Site__c, Site__r.Name, ' +
     'Site__r.Module__c, Site__r.Time_Zone__c, Site__r.Check_In_Time__c, Site__r.Manager__c, Special_Requests__c, ' +
     '(SELECT Id FROM Intake_Forms__r LIMIT 1)';
+
+  /**
+   * Entry 1, emailed link (no login): the booking whose Check_In_Key__c equals the key. SOQL text comparison ignores
+   * case, so the secret is compared exactly here. Same plain message for a wrong id, wrong key or cleared key.
+   */
+  public static PMS_Booking__c resolveByKey(Id bookingId, String key) {
+    if (bookingId == null || String.isBlank(key) || key.length() != 64) {
+      throw new PMS_Exception('This check-in link is not valid.');
+    }
+    PMS_Booking__c b = load(bookingId);
+    if (
+      b == null ||
+      String.isBlank(b.Check_In_Key__c) ||
+      !key.equals(b.Check_In_Key__c)
+    ) {
+      throw new PMS_Exception(
+        'This check-in link is not valid or has expired.'
+      );
+    }
+    return b;
+  }
+
+  /**
+   * Entry 2, signed-in portal user: the booking, only if it belongs to the user's account (Contact.AccountId).
+   * Both entries return the same booking record and go through the same describe() and submit().
+   */
+  public static PMS_Booking__c resolveForAccount(Id bookingId, Id accountId) {
+    PMS_Booking__c b = bookingId == null ||
+      accountId == null
+      ? null
+      : load(bookingId);
+    if (b == null || b.Account__c != accountId) {
+      throw new PMS_Exception('Booking not found.'); // same answer for "not yours" and "does not exist"
+    }
+    return b;
+  }
 
   public static PMS_Booking__c load(Id bookingId) {
     List<PMS_Booking__c> bs = Database.queryWithBinds(
@@ -319,6 +369,7 @@ public without sharing class PMS_CheckInService {
       e.guests =
         (b.Adults__c == null ? 1 : b.Adults__c.intValue()) +
         (b.Children__c == null ? 0 : b.Children__c.intValue());
+      e.termsVersion = termsVersion();
     } else if (kind == CLINIC) {
       e.done = !b.Intake_Forms__r.isEmpty();
       e.title =
@@ -369,6 +420,12 @@ public without sharing class PMS_CheckInService {
 
   // ------------------------------------------------------------------ submitting
 
+  /** Version label of the registration terms (PMS Settings), "1" when not set. */
+  public static String termsVersion() {
+    String v = PMS_Settings__c.getOrgDefaults().Registration_Terms_Version__c;
+    return String.isBlank(v) ? '1' : v.trim().left(40);
+  }
+
   public static void submit(PMS_Booking__c b, String formJson, String via) {
     Eligible e = describe(b);
     if (e == null) {
@@ -378,6 +435,20 @@ public without sharing class PMS_CheckInService {
       throw new PMS_Exception(
         'Online check-in is already done for this booking. Thank you!'
       );
+    }
+    if (e.kind != CLINIC) {
+      // Serialise double clicks and retries: the second submit waits here, then sees the booking already checked in.
+      PMS_Booking__c locked = [
+        SELECT Online_Check_In__c
+        FROM PMS_Booking__c
+        WHERE Id = :b.Id
+        FOR UPDATE
+      ];
+      if (locked.Online_Check_In__c == true) {
+        throw new PMS_Exception(
+          'Online check-in is already done for this booking. Thank you!'
+        );
+      }
     }
     Form f;
     try {
@@ -407,7 +478,32 @@ public without sharing class PMS_CheckInService {
     if (f.terms != true) {
       throw new PMS_Exception('Please accept the house rules to check in.');
     }
-    insert new PMS_Check_In__c(
+    String signedName = clip(f.signatureTyped, 120);
+    Boolean signing =
+      String.isNotBlank(signedName) || f.requireSignature == true;
+    if (signing) {
+      if (String.isBlank(signedName) || signedName.length() < 3) {
+        throw new PMS_Exception(
+          'Please type your full name as your signature.'
+        );
+      }
+      if (f.signatureConsent != true) {
+        throw new PMS_Exception(
+          'Please confirm that you agree to sign electronically.'
+        );
+      }
+      if (
+        String.isNotBlank(f.termsVersion) && f.termsVersion != termsVersion()
+      ) {
+        throw new PMS_Exception(
+          'The terms were updated while you were filling in the form. Please reload the page and review them.'
+        );
+      }
+    }
+    if (f.requireId == true && String.isBlank(f.idFileBase64)) {
+      throw new PMS_Exception('Please upload a photo or scan of your ID.');
+    }
+    PMS_Check_In__c ci = new PMS_Check_In__c(
       Booking__c = b.Id,
       Account__c = b.Account__c,
       Type__c = 'Hotel Stay',
@@ -431,8 +527,20 @@ public without sharing class PMS_CheckInService {
       ID_Number__c = clip(f.idNumber, 40),
       Vehicle_Registration__c = clip(f.vehicle, 20),
       Special_Requests__c = clip(f.requests, 5000),
-      Terms_Accepted__c = true
+      Terms_Accepted__c = true,
+      Signature_Typed__c = signing ? signedName : null,
+      Signed_At__c = signing ? Datetime.now() : null,
+      Signed_Terms_Version__c = signing ? termsVersion() : null
     );
+    insert ci;
+    if (String.isNotBlank(f.idFileBase64)) {
+      ci = [SELECT Id, Name FROM PMS_Check_In__c WHERE Id = :ci.Id];
+      PMS_IdDocumentService.attachId(ci, b, f.idFileName, f.idFileBase64);
+    }
+    if (signing && String.isNotBlank(f.signaturePng)) {
+      ci = [SELECT Id, Name FROM PMS_Check_In__c WHERE Id = :ci.Id];
+      PMS_IdDocumentService.attachSignature(ci, f.signaturePng);
+    }
     String note =
       'Online check-in ' +
       Datetime.now().format('d MMM HH:mm') +

@@ -15,6 +15,7 @@ public with sharing class PMS_StripePayLinkProvider implements System.Callable {
       PMS_StripeCheckout.Result r = PMS_StripeCheckout.createForInvoice(
         (Id) args?.get('invoiceId')
       );
+      PMS_CheckoutSessions.flush();
       return new Map<String, Object>{
         'url' => r.url,
         'amount' => r.amount,

@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "My bookings",
+  "contentBody": {
+    "activeViewId": "bookings",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-bookings",
+    "urlPrefix": "bookings"
+  },
+  "urlName": "bookings"
+}

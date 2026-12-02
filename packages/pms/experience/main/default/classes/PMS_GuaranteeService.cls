@@ -52,8 +52,25 @@ public without sharing class PMS_GuaranteeService {
       if (!accounts.isEmpty()) {
         update accounts.values();
       }
+      // Another run (hourly vs chained) may have charged the same fee while this one called Stripe.
+      // postAll drops those postings under a row lock; drop their payments and booking updates too.
+      Set<Id> before = new Set<Id>();
       for (FeePosting f : fees) {
-        f.post();
+        before.add(f.booking.Id);
+      }
+      postAll(fees);
+      for (FeePosting f : fees) {
+        before.remove(f.booking.Id);
+      }
+      if (!before.isEmpty()) {
+        for (Integer i = payments.size() - 1; i >= 0; i--) {
+          if (before.contains(payments[i].Booking__c)) {
+            payments.remove(i);
+          }
+        }
+        for (Id dropped : before) {
+          bookings.remove(dropped);
+        }
       }
       List<PMS_Payment__c> withRef = new List<PMS_Payment__c>();
       for (PMS_Payment__c p : payments) {
@@ -93,11 +110,53 @@ public without sharing class PMS_GuaranteeService {
       fee = d;
     }
 
+    /** Posts one fee. Prefer postAll when there are several: it uses one DML statement per object. */
     public void post() {
+      postAll(new List<FeePosting>{ this });
+    }
+  }
+
+  /**
+   * Posts many fees in bulk: one insert of invoices, one insert of charges, one query for the
+   * deposits and prepayments that now pay the fee invoices, and one update of those payments.
+   */
+  public static void postAll(List<FeePosting> postings) {
+    if (postings == null || postings.isEmpty()) {
+      return;
+    }
+    // Lock the bookings and skip any whose fee was already posted by an overlapping run.
+    Set<Id> ids = new Set<Id>();
+    for (FeePosting f : postings) {
+      ids.add(f.booking.Id);
+    }
+    Set<Id> charged = new Set<Id>();
+    for (PMS_Booking__c locked : [
+      SELECT Id, Policy_Fee_Charged__c
+      FROM PMS_Booking__c
+      WHERE Id IN :ids
+      FOR UPDATE
+    ]) {
+      if (locked.Policy_Fee_Charged__c == true) {
+        charged.add(locked.Id);
+      }
+    }
+    if (!charged.isEmpty()) {
+      for (Integer i = postings.size() - 1; i >= 0; i--) {
+        if (charged.contains(postings[i].booking.Id)) {
+          postings.remove(i);
+        }
+      }
+      if (postings.isEmpty()) {
+        return;
+      }
+    }
+    List<PMS_Invoice__c> invoices = new List<PMS_Invoice__c>();
+    for (FeePosting f : postings) {
+      PMS_Booking__c booking = f.booking;
       String module = PMS_ModuleConfig.moduleForBookingRecordType(
         booking.RecordTypeId
       );
-      invoice = new PMS_Invoice__c(
+      f.invoice = new PMS_Invoice__c(
         RecordTypeId = module == null
           ? null
           : PMS_ModuleConfig.invoiceRecordTypeId(module),
@@ -111,44 +170,53 @@ public without sharing class PMS_GuaranteeService {
         Amount_Paid__c = 0,
         Status__c = 'Issued'
       );
-      PMS_GuaranteeService.copyCurrency(booking, invoice);
-      insert invoice;
+      PMS_GuaranteeService.copyCurrency(booking, f.invoice);
+      invoices.add(f.invoice);
+    }
+    insert invoices;
+
+    List<PMS_Charge__c> charges = new List<PMS_Charge__c>();
+    Map<Id, PMS_Invoice__c> invoiceByBooking = new Map<Id, PMS_Invoice__c>();
+    for (FeePosting f : postings) {
       PMS_Charge__c c = new PMS_Charge__c(
-        Booking__c = booking.Id,
-        Account__c = booking.Account__c,
-        Invoice__c = invoice.Id,
+        Booking__c = f.booking.Id,
+        Account__c = f.booking.Account__c,
+        Invoice__c = f.invoice.Id,
         Charge_Type__c = 'Cancellation Fee',
         Description__c = PMS_GuaranteeService.cut(
-          fee.kind + ' fee - booking ' + booking.Name,
+          f.fee.kind + ' fee - booking ' + f.booking.Name,
           255
         ),
         Quantity__c = 1,
-        Unit_Price__c = fee.net,
-        Tax_Rate__c = fee.taxRate,
+        Unit_Price__c = f.fee.net,
+        Tax_Rate__c = f.fee.taxRate,
         Service_Date__c = Date.today(),
         Status__c = 'Invoiced'
       );
-      PMS_GuaranteeService.copyCurrency(booking, c);
-      insert c;
-      // Deposits and prepayments already taken for this booking now pay the fee invoice.
-      List<PMS_Payment__c> credits = [
-        SELECT Id
-        FROM PMS_Payment__c
-        WHERE
-          Booking__c = :booking.Id
-          AND Invoice__c = NULL
-          AND Status__c = 'Succeeded'
-          AND Payment_Type__c IN :PMS_GuaranteeService.CREDIT_TYPES
-      ];
-      for (PMS_Payment__c p : credits) {
-        p.Invoice__c = invoice.Id;
+      PMS_GuaranteeService.copyCurrency(f.booking, c);
+      charges.add(c);
+      invoiceByBooking.put(f.booking.Id, f.invoice);
+      for (PMS_Payment__c p : f.newPayments) {
+        p.Invoice__c = f.invoice.Id;
       }
-      if (!credits.isEmpty()) {
-        update credits;
-      }
-      for (PMS_Payment__c p : newPayments) {
-        p.Invoice__c = invoice.Id;
-      }
+    }
+    insert charges;
+
+    // Deposits and prepayments already taken for these bookings now pay the fee invoices.
+    List<PMS_Payment__c> credits = [
+      SELECT Id, Booking__c
+      FROM PMS_Payment__c
+      WHERE
+        Booking__c IN :invoiceByBooking.keySet()
+        AND Invoice__c = NULL
+        AND Status__c = 'Succeeded'
+        AND Payment_Type__c IN :PMS_GuaranteeService.CREDIT_TYPES
+    ];
+    for (PMS_Payment__c p : credits) {
+      p.Invoice__c = invoiceByBooking.get(p.Booking__c).Id;
+    }
+    if (!credits.isEmpty()) {
+      update credits;
     }
   }
 
@@ -390,6 +458,12 @@ public without sharing class PMS_GuaranteeService {
     public String message;
     public Boolean needsGuest = false;
     public Datetime captureBefore;
+    /** Stripe says another request with the same idempotency key is still running (HTTP 409). */
+    public Boolean inProgress = false;
+  }
+
+  private static Boolean isKeyInUse(PMS_StripeClient.StripeException e) {
+    return e.httpStatus == 409 || e.code == 'idempotency_key_in_use';
   }
 
   public static ChargeResult chargeSaved(
@@ -503,6 +577,7 @@ public without sharing class PMS_GuaranteeService {
     } catch (PMS_StripeClient.StripeException e) {
       r.paymentIntentId = e.paymentIntentId;
       r.message = e.getMessage();
+      r.inProgress = isKeyInUse(e);
       r.needsGuest =
         e.code == 'authentication_required' ||
         e.code == 'card_declined' ||
@@ -539,6 +614,7 @@ public without sharing class PMS_GuaranteeService {
       }
     } catch (PMS_StripeClient.StripeException e) {
       r.message = e.getMessage();
+      r.inProgress = isKeyInUse(e);
     }
     return r;
   }
@@ -752,6 +828,91 @@ public without sharing class PMS_GuaranteeService {
   }
 
   /**
+   * At check-out or from the hourly job: captures min(total owed on all open invoices, hold) and
+   * releases the rest. openInvoices must be sorted by Balance__c descending.
+   *
+   * Invoice balances only count payments whose Invoice__c is set, and nothing later allocates
+   * unapplied booking credit across invoices, so a payment with Invoice__c = null would leave every
+   * invoice open (and dunning chasing). Instead the one Stripe capture is split into one payment
+   * row per invoice it pays, largest first. The largest invoice's row keeps the plain pi_ id as
+   * Gateway_Reference__c; any further rows use pi_...:<invoiceId> (the field is a unique key).
+   * Booking totals still add up, because they sum every payment on the booking.
+   */
+  public static void settleHold(
+    PMS_Booking__c b,
+    List<PMS_Invoice__c> openInvoices,
+    Work w
+  ) {
+    Decimal total = 0;
+    List<PMS_Invoice__c> payable = new List<PMS_Invoice__c>();
+    for (PMS_Invoice__c inv : openInvoices) {
+      if (inv.Balance__c != null && inv.Balance__c > 0) {
+        payable.add(inv);
+        total += inv.Balance__c;
+      }
+    }
+    if (payable.isEmpty()) {
+      settleHold(b, 0, null, null, w); // nothing owed: release
+      return;
+    }
+    Decimal amount = b.Preauth_Amount__c == null
+      ? total
+      : Math.min(total, b.Preauth_Amount__c);
+    ChargeResult r = captureHold(b, amount);
+    if (r.inProgress) {
+      return; // the same capture is already running; the next run retries
+    }
+    PMS_Booking__c u = w.booking(b.Id);
+    if (!r.ok) {
+      u.Guarantee_Status__c = 'Action Needed';
+      u.Guarantee_Message__c = cut(
+        'Capturing the hold failed: ' + r.message,
+        255
+      );
+      return;
+    }
+    Decimal left = r.amount;
+    Integer rows = 0;
+    Boolean first = true;
+    for (PMS_Invoice__c inv : payable) {
+      if (left <= 0) {
+        break;
+      }
+      Decimal share = Math.min(left, inv.Balance__c);
+      ChargeResult part = new ChargeResult();
+      part.paymentIntentId = first
+        ? r.paymentIntentId
+        : r.paymentIntentId + ':' + inv.Id;
+      part.status = r.status;
+      part.amount = share;
+      w.payments.add(paymentFor(b, part, 'Payment', inv.Id));
+      left -= share;
+      first = false;
+      rows++;
+    }
+    if (left > 0) {
+      // Stripe received more than the balances (should not happen): keep it as booking credit.
+      ChargeResult extra = new ChargeResult();
+      extra.paymentIntentId = r.paymentIntentId + ':credit';
+      extra.status = r.status;
+      extra.amount = left;
+      w.payments.add(paymentFor(b, extra, 'Payment', null));
+    }
+    u.Preauth_Status__c = 'Captured';
+    u.Guarantee_Status__c = 'Settled';
+    u.Guarantee_Message__c = cut(
+      'Captured ' +
+        r.amount.setScale(2) +
+        ' ' +
+        PMS_PolicyService.currencyOf(b) +
+        ' from the hold across ' +
+        rows +
+        ' open invoice(s); the rest was released.',
+      255
+    );
+  }
+
+  /**
    * At check-out: captures what is still owed on the booking's open invoices (up to the hold) and
    * releases the rest. owed and invoiceId come from the caller's query of open invoices.
    */
@@ -761,8 +922,26 @@ public without sharing class PMS_GuaranteeService {
     Id invoiceId,
     Work w
   ) {
+    settleHold(b, owed, invoiceId, null, w);
+  }
+
+  /**
+   * As above. When the capture is recorded against one invoice, invoiceBalance is that invoice's
+   * outstanding balance: the capture never exceeds it, and is skipped when it is zero or less.
+   * Pass null for invoiceBalance only when no invoice is named.
+   */
+  public static void settleHold(
+    PMS_Booking__c b,
+    Decimal owed,
+    Id invoiceId,
+    Decimal invoiceBalance,
+    Work w
+  ) {
     PMS_Booking__c u = w.booking(b.Id);
     String cur = PMS_PolicyService.currencyOf(b);
+    if (invoiceId != null && invoiceBalance != null) {
+      owed = owed == null ? invoiceBalance : Math.min(owed, invoiceBalance);
+    }
     if (owed != null && owed > 0) {
       Decimal amount = b.Preauth_Amount__c == null
         ? owed
@@ -780,6 +959,8 @@ public without sharing class PMS_GuaranteeService {
             ' from the hold at check-out; the rest was released.',
           255
         );
+      } else if (r.inProgress) {
+        return; // the same capture is already running; the next run retries
       } else {
         u.Guarantee_Status__c = 'Action Needed';
         u.Guarantee_Message__c = cut(
@@ -883,6 +1064,10 @@ public without sharing class PMS_GuaranteeService {
           ? remaining
           : Math.min(remaining, b.Preauth_Amount__c);
         ChargeResult c = captureHold(b, cap);
+        if (c.inProgress) {
+          abortPolicy(b, f, w);
+          return;
+        }
         if (c.ok) {
           u.Preauth_Status__c = 'Captured';
           remaining -= c.amount;
@@ -899,8 +1084,17 @@ public without sharing class PMS_GuaranteeService {
           'fee',
           'Payment',
           d.kind + ' fee, booking ' + b.Name,
-          'pms-fee-' + b.Id + '-' + PMS_StripeClient.toMinor(remaining, cur)
+          'pms-fee-' +
+            b.Id +
+            '-' +
+            (b.Stripe_Payment_Method__c == null
+              ? ''
+              : b.Stripe_Payment_Method__c)
         );
+        if (c.inProgress) {
+          abortPolicy(b, f, w);
+          return;
+        }
         if (c.ok) {
           remaining -= c.amount;
           addFeePayment(b, c, f, w);
@@ -923,6 +1117,20 @@ public without sharing class PMS_GuaranteeService {
       u.Guarantee_Status__c = 'Settled';
     }
     u.Guarantee_Message__c = cut(msg, 255);
+  }
+
+  /** Another run is mid-charge for this booking: leave it pending (hourly job retries), post nothing. */
+  private static void abortPolicy(PMS_Booking__c b, FeePosting f, Work w) {
+    for (Integer i = w.fees.size() - 1; i >= 0; i--) {
+      if (w.fees[i] === f) {
+        w.fees.remove(i);
+      }
+    }
+    w.bookings.remove(b.Id);
+    System.debug(
+      LoggingLevel.WARN,
+      'Guarantee fee for ' + b.Name + ' is already being charged; left pending.'
+    );
   }
 
   private static void addFeePayment(

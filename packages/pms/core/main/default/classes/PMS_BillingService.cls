@@ -210,7 +210,9 @@ public inherited sharing class PMS_BillingService {
     return 'SELECT Id, Status__c, Invoice__c, Account__c, Booking__c, Project__c, Matter__c, ' +
       'Booking__r.Account__c, Booking__r.RecordTypeId, Booking__r.Status__c,Booking__r.Site__r.Currency_Code__c, ' +
       'Project__r.Account__c, Matter__r.Account__c ' +
-      'FROM PMS_Charge__c WHERE Status__c = \'Pending\' AND Invoice__c = null';
+      'FROM PMS_Charge__c WHERE Status__c = \'Pending\' AND Invoice__c = null ' +
+      // pay-at-property extras are billed once the guest is in house, never ahead of the stay
+      'AND (Extra__c = null OR Extra__r.Pay_At_Property__c = false OR Booking__r.Status__c IN (\'Active\', \'Completed\'))';
   }
 
   // ---------------------------------------------------------------- totals
@@ -327,6 +329,9 @@ public inherited sharing class PMS_BillingService {
   /** Money in counts positive; refunds, deposit returns and owner payouts reduce the paid amount. */
   public static Decimal signedAmount(PMS_Payment__c p) {
     Decimal a = nz(p.Amount__c);
+    if (p.Payment_Type__c == 'Refund Due') {
+      return 0; // money held for a manual refund: neither paid nor credit
+    }
     return (p.Payment_Type__c == 'Refund' ||
       p.Payment_Type__c == 'Deposit Return' ||
       p.Payment_Type__c == 'Owner Payout')

@@ -1,0 +1,64 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="c">
+            <li key={c.key} class="pms-item pms-checkin">
+              <div class="pms-item-main">
+                <span class="pms-item-title">{c.title}</span>
+                <span class="pms-muted pms-small">{c.subtitle}</span>
+              </div>
+              <template lwc:if={c.done}>
+                <div class="pms-item-side">
+                  <c-pms-status-badge
+                    status="Completed"
+                    label={labels.checkinDone}
+                  ></c-pms-status-badge>
+                </div>
+              </template>
+              <template lwc:if={c.open}>
+                <c-pms-check-in-form
+                  check-in={c.source}
+                  busy={c.busy}
+                  error={c.formError}
+                  require-id={idRequired}
+                  require-signature={signatureRequired}
+                  oncheckinsubmit={handleSubmit}
+                ></c-pms-check-in-form>
+              </template>
+              <template lwc:if={c.withExtras}>
+                <c-pms-my-extras
+                  booking-id={c.bookingId}
+                  context="checkin"
+                  variant="list"
+                ></c-pms-my-extras>
+              </template>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

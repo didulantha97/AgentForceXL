@@ -1,0 +1,112 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Requests and documents",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"25293ffb-fc6a-415d-af50-88c4e892d175\",\"columns\":[{\"UUID\":\"54f26c14-68c5-400f-9586-804344577143\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:pmsMyRequests",
+                      "id": "3ee87ba0-93de-49e1-bae6-76dcfc953b72",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "54f26c14-68c5-400f-9586-804344577143",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "25293ffb-fc6a-415d-af50-88c4e892d175",
+              "type": "component"
+            },
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"76f7057c-198a-4d1f-82c6-75966233a4db\",\"columns\":[{\"UUID\":\"88f2509a-df66-4ac2-9e9a-a45a0fa99480\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:pmsMyDocuments",
+                      "id": "d4da3fc3-562c-4d06-ac1e-5ee50d8a2a6a",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "88f2509a-df66-4ac2-9e9a-a45a0fa99480",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "76f7057c-198a-4d1f-82c6-75966233a4db",
+              "type": "component"
+            }
+          ],
+          "id": "75f87189-13e8-4c19-a533-73af258b6109",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Requests and documents",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "afae95fb-ea9b-4660-a48e-e299cbdb5df9",
+              "type": "component"
+            }
+          ],
+          "id": "2b9bf0f9-536f-49da-80a4-f26e4f4704d3",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "dc4da57d-4c60-48ff-afc1-8377251eead6",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-requests"
+  },
+  "urlName": "requests"
+}

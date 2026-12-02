@@ -911,8 +911,12 @@ for (const c of Object.values(classes).filter((x) => x.entry)) {
 // Portal controllers: each portal persona owns its own set
 const PORTAL_EXPECT = {
   PMS_Customer_Portal: [
+    "PMS_BookingManageController",
+    "PMS_PortalCheckInController",
     "PMS_PortalController",
+    "PMS_PortalExtrasController",
     "PMS_PortalMoneyController",
+    "PMS_PortalPrivacyController",
     "PMS_PortalV2Controller"
   ],
   PMS_Partner_Portal: ["PMS_PartnerPortalController"],
@@ -940,12 +944,18 @@ const SITE_SET = {
   PMS_Customer_Portal1: "PMS_Customer_Portal",
   PMS_Partner_Portal1: "PMS_Partner_Portal"
 };
+// Controllers a site component imports only for the emailed guest-link mode (booking id + key),
+// which runs on the public Booking site; signed-in portal users take the portal controller path.
+const GUEST_LINK_ONLY = {
+  PMS_Customer_Portal1: ["PMS_GuestCheckInController"]
+};
 const sitePages = [];
 for (const [site, set] of Object.entries(siteLwcs)) {
   for (const l of set_(siteLwcs[site])) {
     const needs = [...lwcApex(l)].sort();
     sitePages.push({ site, lwc: l, apex: needs });
     for (const a of needs) {
+      if ((GUEST_LINK_ONLY[site] || []).includes(a)) continue;
       const personaSets = [SITE_SET[site]].concat(
         site === "PMS_Booking1" ? ["PMS_Guest_Check_In"] : []
       );

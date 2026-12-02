@@ -422,6 +422,28 @@ private class PMS_DunningTest {
     Assert.isTrue(res.responseBody.toString().contains('Already paid'));
   }
 
+  @isTest
+  static void payLinkForVoidOrCreditedInvoiceIsRefusedWithoutCallout() {
+    PMS_Invoice__c inv = invoice('Consumer', 10, null);
+    update new PMS_Invoice__c(
+      Id = inv.Id,
+      Pay_Key__c = 'abcdefabcdefabcdefabcdef',
+      Status__c = 'Void'
+    );
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    RestResponse res = get(inv.Id, 'abcdefabcdefabcdefabcdef');
+    Assert.areEqual(410, res.statusCode);
+    Assert.isTrue(res.responseBody.toString().contains('Invoice not payable'));
+    Assert.isNull(res.headers.get('Location'));
+    update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Credited');
+    res = get(inv.Id, 'abcdefabcdefabcdefabcdef');
+    Test.stopTest();
+    Assert.areEqual(410, res.statusCode);
+    Assert.isNull(mock.last, 'no Stripe callout');
+  }
+
   // ---------------------------------------------------------------- console, batch, rules
 
   @isTest

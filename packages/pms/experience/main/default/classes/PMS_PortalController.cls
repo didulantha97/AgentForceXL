@@ -13,6 +13,7 @@ public without sharing class PMS_PortalController {
     'Credited',
     'Draft'
   };
+  private static final Integer DUPLICATE_WINDOW_SECONDS = 60;
   private static final Set<String> CLOSED_CASE = new Set<String>{ 'Closed' };
   private static final Map<String, String> MODULE_BY_RT = new Map<String, String>{
     'Reservation' => 'Hotel',
@@ -71,6 +72,8 @@ public without sharing class PMS_PortalController {
     public Decimal balance;
     @AuraEnabled
     public String label;
+    @AuraEnabled
+    public String currencyCode;
   }
 
   public class InvoiceRow {
@@ -195,6 +198,7 @@ public without sharing class PMS_PortalController {
           Name,
           RecordType.DeveloperName,
           Site__r.Name,
+          Site__r.Currency_Code__c,
           Space__r.Name,
           Start__c,
           End__c,
@@ -219,6 +223,9 @@ public without sharing class PMS_PortalController {
         r.status = b.Status__c;
         r.total = b.Total_Amount__c;
         r.balance = b.Balance_Due__c;
+        r.currencyCode = String.isBlank(b.Site__r.Currency_Code__c)
+          ? UserInfo.getDefaultCurrency()
+          : b.Site__r.Currency_Code__c;
         r.label =
           r.kind +
           ' · ' +
@@ -339,6 +346,7 @@ public without sharing class PMS_PortalController {
       PMS_StripeCheckout.Result res = PMS_StripeCheckout.createForVerifiedInvoice(
         invoiceId
       );
+      PMS_CheckoutSessions.flush();
       PayLink p = new PayLink();
       p.url = res.url;
       p.amount = res.amount;
@@ -363,8 +371,26 @@ public without sharing class PMS_PortalController {
         throw new PMS_Exception('Please describe the problem in a few words.');
       }
       User u = [SELECT ContactId FROM User WHERE Id = :UserInfo.getUserId()];
+      String cleanSubject = subject.trim().left(255);
+      // Retry / double submit: the same contact sending the same subject within a minute gets the case they
+      // already created instead of a duplicate.
+      Datetime since = Datetime.now().addSeconds(-DUPLICATE_WINDOW_SECONDS);
+      List<Case> recent = [
+        SELECT CaseNumber
+        FROM Case
+        WHERE
+          ContactId = :u.ContactId
+          AND AccountId = :acct
+          AND Subject = :cleanSubject
+          AND CreatedDate >= :since
+        ORDER BY CreatedDate DESC
+        LIMIT 1
+      ];
+      if (!recent.isEmpty()) {
+        return recent[0].CaseNumber;
+      }
       Case c = new Case(
-        Subject = subject.trim().left(255),
+        Subject = cleanSubject,
         Description = description == null ? null : description.left(32000),
         Origin = 'Web',
         Status = 'New',

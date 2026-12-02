@@ -1,0 +1,78 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Online check-in",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"9469bf3c-d3b0-4583-9e63-b9ff1f479d4a\",\"columns\":[{\"UUID\":\"ab98fac9-31d8-4612-8083-e66beb66dc2a\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:pmsMyCheckIn",
+                      "id": "337c2fde-7300-4c1f-a79c-69c0a0f546e5",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "ab98fac9-31d8-4612-8083-e66beb66dc2a",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "9469bf3c-d3b0-4583-9e63-b9ff1f479d4a",
+              "type": "component"
+            }
+          ],
+          "id": "cbd7e080-c464-458a-b6d1-8a2732986fd0",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Online check-in",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "223ec689-0944-42e1-9f73-a90d6f8505ac",
+              "type": "component"
+            }
+          ],
+          "id": "e034c103-9bd5-44eb-a996-7965869b540c",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "9bdaf2a9-0991-4ae7-95f5-8df2051573ef",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-check-in"
+  },
+  "urlName": "check-in"
+}

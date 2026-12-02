@@ -1,0 +1,17 @@
+@import "c/pmsUiStyles";
+
+:host {
+  display: block;
+}
+.pms-doc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.pms-root .pms-item.pms-doc {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}

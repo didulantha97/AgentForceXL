@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+.card {
+  padding: 1rem;
+  border: 1px solid var(--pms-border, #dde1e6);
+  border-radius: var(--pms-radius, 0.5rem);
+  background: var(--pms-surface, #ffffff);
+  color: var(--pms-text, #181818);
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--pms-heading-font, inherit);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+@media (min-width: 48em) {
+  .card {
+    padding: 1.25rem;
+  }
+}

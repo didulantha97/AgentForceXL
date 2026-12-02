@@ -28,6 +28,14 @@
               oncheckinsubmit={handleSubmit}
             ></c-pms-check-in-form>
           </template>
+          <template lwc:if={showExtras}>
+            <c-pms-my-extras
+              booking-id={bookingId}
+              access-key={key}
+              context="checkin"
+              variant="list"
+            ></c-pms-my-extras>
+          </template>
         </div>
       </template>
     </div>

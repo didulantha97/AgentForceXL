@@ -146,6 +146,9 @@ public without sharing class PMS_ChannexBookings {
         Status__c,
         Channex_Room_Key__c,
         Space__c,
+        Space__r.Space_Type__c,
+        Room_Type_Requested__c,
+        Rate_Plan__c,
         Start__c,
         End__c
       FROM PMS_Booking__c
@@ -251,7 +254,18 @@ public without sharing class PMS_ChannexBookings {
           i + 1
         );
       } else {
-        b = modify(b, site, arrive, depart, adults, children, notes, i + 1);
+        b = modify(
+          b,
+          site,
+          typeId,
+          plan,
+          arrive,
+          depart,
+          adults,
+          children,
+          notes,
+          i + 1
+        );
       }
       update new PMS_Booking__c(
         Id = b.Id,
@@ -306,6 +320,8 @@ public without sharing class PMS_ChannexBookings {
     if (!dropped.isEmpty()) {
       notes.add(dropped.size() + ' room(s) removed by the OTA were cancelled.');
     }
+    // No explicit refreshInventory here: the booking trigger refreshes old and new room types on
+    // every relevant change, and nothing in inbound processing sets PMS_BookingTriggerHandler.bypass.
     String kind = existing.isEmpty() ? 'Booking New' : 'Booking Modified';
     return inbound(
       kind,
@@ -405,6 +421,8 @@ public without sharing class PMS_ChannexBookings {
   private static PMS_Booking__c modify(
     PMS_Booking__c b,
     PMS_Site__c site,
+    Id typeId,
+    PMS_Channel_Mapping__c plan,
     Date arrive,
     Date depart,
     Integer adults,
@@ -431,24 +449,57 @@ public without sharing class PMS_ChannexBookings {
       Start__c = s,
       End__c = e,
       Adults__c = adults,
-      Children__c = children
+      Children__c = children,
+      Room_Type_Requested__c = typeId
     );
+    if (plan != null && plan.Rate_Plan__c != null) {
+      u.Rate_Plan__c = plan.Rate_Plan__c;
+    }
+    Boolean wrongRoom =
+      b.Space__c != null &&
+      b.Space__r != null &&
+      b.Space__r.Space_Type__c != typeId;
+    // Guests in the house keep their room; staff resolve any mismatch.
+    Boolean inHouse = b.Status__c == 'Active' || b.Status__c == 'Completed';
+    if (wrongRoom && inHouse) {
+      notes.add(
+        'Room ' +
+          roomNo +
+          ': the room type changed but the guest is checked in, so the assigned room was kept; review it.'
+      );
+    } else if (wrongRoom) {
+      u.Space__c = null; // the new room type does not match the assigned room
+      notes.add(
+        'Room ' +
+          roomNo +
+          ': the room type changed, so the assigned room was cleared; assign a room.'
+      );
+    }
     if (b.Status__c == 'Cancelled') {
       u.Status__c = 'Confirmed';
       notes.add('Room ' + roomNo + ' was reinstated.');
     }
     if (
       b.Space__c != null &&
+      !wrongRoom &&
       (s != b.Start__c ||
       e != b.End__c) &&
       !PMS_AvailabilityService.isSpaceAvailable(b.Space__c, s, e, b.Id)
     ) {
-      u.Space__c = null;
-      notes.add(
-        'Room ' +
-          roomNo +
-          ': the assigned room is not free for the new dates; assign another room.'
-      );
+      if (inHouse) {
+        notes.add(
+          'Room ' +
+            roomNo +
+            ': the assigned room is not free for the new dates but the guest is checked in, so the room was kept; review it.'
+        );
+      } else {
+        u.Space__c = null;
+        notes.add(
+          'Room ' +
+            roomNo +
+            ': the assigned room is not free for the new dates; assign another room.'
+        );
+      }
     }
     update u;
     return b;

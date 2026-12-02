@@ -168,7 +168,10 @@ public with sharing class PMS_GuaranteeController {
     }
   }
 
-  /** Captures the given amount from the hold (the rest is released); 0 or blank releases it all. */
+  /**
+   * Captures the given amount from the hold (the rest is released); 0 or blank releases it all.
+   * The amount must fit the largest open invoice balance; it is refused, not capped.
+   */
   @AuraEnabled
   public static State captureHold(Id bookingId, Decimal amount) {
     try {
@@ -188,7 +191,7 @@ public with sharing class PMS_GuaranteeController {
           );
         }
         List<PMS_Invoice__c> open = [
-          SELECT Id
+          SELECT Id, Balance__c
           FROM PMS_Invoice__c
           WHERE
             Booking__c = :b.Id
@@ -197,10 +200,23 @@ public with sharing class PMS_GuaranteeController {
           ORDER BY Balance__c DESC
           LIMIT 1
         ];
+        if (open.isEmpty()) {
+          throw new PMS_Exception(
+            'No open invoice to capture against. Invoice the charge first.'
+          );
+        }
+        if (amount > open[0].Balance__c) {
+          throw new PMS_Exception(
+            'Amount exceeds open balance ' +
+              open[0].Balance__c.setScale(2) +
+              '. Invoice the charge first.'
+          );
+        }
         PMS_GuaranteeService.settleHold(
           b,
           amount,
-          open.isEmpty() ? null : open[0].Id,
+          open[0].Id,
+          open[0].Balance__c,
           w
         );
       }

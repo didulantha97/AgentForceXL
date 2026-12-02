@@ -388,6 +388,143 @@ public inherited sharing class PMS_BookingService {
     update b;
   }
 
+  // ---------------------------------------------------------------- change of dates (hotel)
+
+  @NamespaceAccessible
+  public class DateChange {
+    @NamespaceAccessible
+    public Decimal oldTotal;
+    @NamespaceAccessible
+    public Decimal newTotal;
+    @NamespaceAccessible
+    public Boolean wasPrepaid = false;
+  }
+
+  /** Gross price of a stay for the booking's rate plan, room type and room. No DML. */
+  @NamespaceAccessible
+  public static Decimal quoteStay(
+    PMS_Booking__c b,
+    Date startDate,
+    Date endDate
+  ) {
+    PMS_PricingService.QuoteRequest qr = new PMS_PricingService.QuoteRequest();
+    qr.module = PMS_ModuleConfig.HOTEL;
+    qr.ratePlanId = b.Rate_Plan__c;
+    qr.spaceTypeId = b.Room_Type_Requested__c != null
+      ? b.Room_Type_Requested__c
+      : b.Space__r?.Space_Type__c;
+    qr.spaceId = b.Space__c;
+    qr.startDate = startDate;
+    qr.endDate = endDate;
+    return PMS_PricingService.quote(qr).gross;
+  }
+
+  /**
+   * Moves a hotel reservation to new dates (and optionally another room) and reprices it.
+   * The booking row is locked and availability is re-checked inside the lock. Posted (already charged)
+   * nights outside the new range are removed; when the stay was prepaid, the nights of the new range
+   * are marked Posted so the night audit never charges them again (the caller bills the difference).
+   */
+  @NamespaceAccessible
+  public static DateChange changeDates(
+    Id bookingId,
+    Date newStartDate,
+    Date newEndDate,
+    Id newSpaceId
+  ) {
+    PMS_Booking__c b = [
+      SELECT
+        Id,
+        Status__c,
+        Space__c,
+        Space__r.Space_Type__c,
+        Room_Type_Requested__c,
+        Rate_Plan__c,
+        Start__c,
+        End__c,
+        Total_Amount__c,
+        Site__r.Time_Zone__c,
+        Site__r.Check_In_Time__c,
+        Site__r.Check_Out_Time__c,
+        (SELECT Id, Status__c, Stay_Date__c FROM Room_Nights__r)
+      FROM PMS_Booking__c
+      WHERE Id = :bookingId
+      FOR UPDATE
+    ];
+    if (b.Status__c != 'Confirmed' && b.Status__c != 'Tentative') {
+      throw new PMS_Exception('Only upcoming bookings can change dates.');
+    }
+    if (
+      newStartDate == null ||
+      newEndDate == null ||
+      newEndDate <= newStartDate
+    ) {
+      throw new PMS_Exception('The departure must be after the arrival.');
+    }
+    String tz = b.Site__r.Time_Zone__c;
+    Datetime s = PMS_DateUtil.toDatetime(
+      newStartDate,
+      defaultTime(b.Site__r.Check_In_Time__c, 15),
+      tz
+    );
+    Datetime e = PMS_DateUtil.toDatetime(
+      newEndDate,
+      defaultTime(b.Site__r.Check_Out_Time__c, 11),
+      tz
+    );
+    Id space = newSpaceId == null ? b.Space__c : newSpaceId;
+    if (
+      space != null &&
+      !PMS_AvailabilityService.isSpaceAvailable(space, s, e, b.Id)
+    ) {
+      throw new PMS_Exception('The room is not free for those dates.');
+    }
+    DateChange result = new DateChange();
+    Date oldStart = PMS_DateUtil.toLocalDate(b.Start__c, tz);
+    Date oldEnd = PMS_DateUtil.toLocalDate(b.End__c, tz);
+    result.oldTotal = quoteStay(b, oldStart, oldEnd);
+    result.newTotal = quoteStay(b, newStartDate, newEndDate);
+    List<PMS_Room_Night__c> stale = new List<PMS_Room_Night__c>();
+    for (PMS_Room_Night__c rn : b.Room_Nights__r) {
+      if (rn.Status__c == 'Posted') {
+        result.wasPrepaid = true;
+        if (rn.Stay_Date__c < newStartDate || rn.Stay_Date__c >= newEndDate) {
+          stale.add(rn);
+        }
+      }
+    }
+    if (!stale.isEmpty()) {
+      delete stale;
+    }
+    b.Space__c = space;
+    b.Start__c = s;
+    b.End__c = e;
+    b.Total_Amount__c =
+      (b.Total_Amount__c == null ? 0 : b.Total_Amount__c) +
+      (result.newTotal - result.oldTotal);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Space__c = space,
+      Start__c = s,
+      End__c = e,
+      Total_Amount__c = b.Total_Amount__c
+    ); // trigger re-syncs room nights and inventory
+    if (result.wasPrepaid) {
+      List<PMS_Room_Night__c> toPost = new List<PMS_Room_Night__c>();
+      for (PMS_Room_Night__c rn : [
+        SELECT Id
+        FROM PMS_Room_Night__c
+        WHERE Reservation__c = :b.Id AND Status__c IN ('Reserved', 'In House')
+      ]) {
+        toPost.add(new PMS_Room_Night__c(Id = rn.Id, Status__c = 'Posted'));
+      }
+      if (!toPost.isEmpty()) {
+        update toPost;
+      }
+    }
+    return result;
+  }
+
   // ---------------------------------------------------------------- hotel: room nights + inventory
 
   @NamespaceAccessible

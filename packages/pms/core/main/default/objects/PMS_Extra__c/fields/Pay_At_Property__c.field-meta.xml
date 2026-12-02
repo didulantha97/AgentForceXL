@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Pay_At_Property__c</fullName>
+    <description
+  >When ticked the extra is added to the booking but not billed or paid online; it is invoiced once the guest is in house.</description>
+    <defaultValue>false</defaultValue>
+    <label>Pay At Property</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

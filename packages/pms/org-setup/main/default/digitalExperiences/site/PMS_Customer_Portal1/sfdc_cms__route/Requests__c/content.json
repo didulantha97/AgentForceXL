@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Requests and documents",
+  "contentBody": {
+    "activeViewId": "requests",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-requests",
+    "urlPrefix": "requests"
+  },
+  "urlName": "requests"
+}

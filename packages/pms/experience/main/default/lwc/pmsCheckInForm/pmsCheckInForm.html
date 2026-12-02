@@ -94,6 +94,61 @@
         onchange={handleValue}
         required
       ></lightning-input>
+
+      <fieldset class="block">
+        <legend class="legend">{labels.checkinIdHeading}</legend>
+        <lightning-input
+          type="file"
+          label={idLabel}
+          accept=".jpg,.jpeg,.png,.pdf"
+          required={idRequired}
+          onchange={handleIdFile}
+        ></lightning-input>
+        <template lwc:if={idSelected}
+          ><p class="hint" role="status">{idSelected}</p></template
+        >
+        <p class="hint">{labels.checkinIdHelp}</p>
+        <template lwc:if={idError}
+          ><div class="alert" role="alert">{idError}</div></template
+        >
+      </fieldset>
+
+      <fieldset class="block">
+        <legend class="legend">{labels.checkinSignHeading}</legend>
+        <lightning-input
+          label={labels.checkinSignName}
+          value={signedName}
+          autocomplete="name"
+          required={signatureRequired}
+          onchange={handleSignedName}
+        ></lightning-input>
+        <p class="hint">{labels.checkinSignDraw}</p>
+        <canvas
+          class="pad"
+          role="img"
+          aria-label={labels.checkinSignPadAria}
+          onpointerdown={padDown}
+          onpointermove={padMove}
+          onpointerup={padUp}
+          onpointerleave={padUp}
+        ></canvas>
+        <div class="actions">
+          <lightning-button
+            label={labels.checkinSignClear}
+            onclick={clearPad}
+            disabled={busy}
+          ></lightning-button>
+        </div>
+        <lightning-input
+          type="checkbox"
+          label={consentLabel}
+          checked={signConsent}
+          onchange={handleSignConsent}
+        ></lightning-input>
+        <template lwc:if={signError}
+          ><div class="alert" role="alert">{signError}</div></template
+        >
+      </fieldset>
     </template>
 
     <template lwc:if={isMoveIn}>
@@ -224,7 +279,7 @@
         variant="brand"
         label={submitLabel}
         onclick={submit}
-        disabled={busy}
+        disabled={submitDisabled}
       ></lightning-button>
     </div>
   </div>

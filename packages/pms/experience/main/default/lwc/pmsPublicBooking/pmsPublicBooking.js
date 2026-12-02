@@ -1,4 +1,6 @@
 import { LightningElement, api, wire } from "lwc";
+import { errorText, flag, format, isTrue, safeColor } from "c/pmsUiUtils";
+import { LABELS } from "c/pmsUiLabels";
 import getCatalog from "@salesforce/apex/PMS_PublicBookingController.getCatalog";
 import searchStays from "@salesforce/apex/PMS_PublicBookingController.searchStays";
 import bookStay from "@salesforce/apex/PMS_PublicBookingController.bookStay";
@@ -6,6 +8,8 @@ import getAppointmentSlots from "@salesforce/apex/PMS_PublicBookingController.ge
 import bookAppointment from "@salesforce/apex/PMS_PublicBookingController.bookAppointment";
 import submitEnquiry from "@salesforce/apex/PMS_PublicBookingController.submitEnquiry";
 import getPayLink from "@salesforce/apex/PMS_PublicBookingController.getPayLink";
+import getExtras from "@salesforce/apex/PMS_PublicBookingController.getExtras";
+import addExtras from "@salesforce/apex/PMS_PublicBookingController.addExtras";
 
 const STAY = "stay";
 const APPOINTMENT = "appointment";
@@ -17,16 +21,23 @@ function addDays(isoDate, days) {
   return dt.toISOString().slice(0, 10);
 }
 
-function errorText(e) {
-  if (!e) return "Something went wrong. Please try again.";
-  if (e.body && e.body.message) return e.body.message;
-  if (Array.isArray(e.body) && e.body.length) return e.body[0].message;
-  return e.message || "Something went wrong. Please try again.";
-}
-
 export default class PmsPublicBooking extends LightningElement {
   @api heading = "Book online";
   @api intro = "Rooms, appointments and homes to rent. Pay securely by card.";
+  /** card (default) | list | compact: how search results are laid out. */
+  @api variant = "card";
+  /** Shows a photo on results that carry a photoUrl (https only). Off by default; needs photo URLs. */
+  @api showPhotos;
+  /** true shows net, tax and total per stay option instead of only the tax-inclusive total. */
+  @api showPriceBreakdown;
+  /** Optional colour that replaces the site brand colour in this component. */
+  @api accentColor;
+  /** Offers the site's extras (upsells) between the details and the payment. Unset counts as on. */
+  @api showExtras;
+
+  labels = LABELS;
+  extras;
+  extraQty = {};
 
   catalog;
   loadError;
@@ -116,12 +127,34 @@ export default class PmsPublicBooking extends LightningElement {
   get isDetails() {
     return this.step === "details";
   }
+  get isExtras() {
+    return this.step === "extras";
+  }
   get isPaying() {
     return this.step === "paying";
   }
   get isDone() {
     return this.step === "done";
   }
+  get rootClass() {
+    const v = ["card", "list", "compact"].includes(this.variant)
+      ? this.variant
+      : "card";
+    return `pms pms-v-${v}`;
+  }
+  get rootStyle() {
+    const c = safeColor(this.accentColor);
+    return c ? `--pms-accent:${c};` : "";
+  }
+  get photosOn() {
+    return isTrue(this.showPhotos);
+  }
+  photoFor(url) {
+    return this.photosOn && /^https:\/\/\S+$/i.test(url || "")
+      ? url
+      : undefined;
+  }
+
   get isStay() {
     return this.mode === STAY;
   }
@@ -159,7 +192,11 @@ export default class PmsPublicBooking extends LightningElement {
       totalText: this.money(o.gross, o.currencyCode),
       perNightText: this.money(o.perNight, o.currencyCode),
       nightsText: o.nights === 1 ? "1 night" : `${o.nights} nights`,
-      guestsText: o.maxGuests ? `Sleeps ${o.maxGuests}` : ""
+      guestsText: o.maxGuests ? `Sleeps ${o.maxGuests}` : "",
+      photoUrl: this.photoFor(o.photoUrl),
+      showBreakdown: isTrue(this.showPriceBreakdown) && !!o.available,
+      netText: this.money(o.net, o.currencyCode),
+      taxText: this.money(o.tax, o.currencyCode)
     }));
   }
   get noStayResults() {
@@ -193,6 +230,7 @@ export default class PmsPublicBooking extends LightningElement {
   get homes() {
     return (this.catalog?.listings || []).map((l) => ({
       ...l,
+      photoUrl: this.photoFor(l.photoUrl),
       rentText: l.rent
         ? `${this.money(l.rent, l.currencyCode)} / month`
         : "Rent on request",
@@ -275,6 +313,120 @@ export default class PmsPublicBooking extends LightningElement {
     return this.booking
       ? this.money(this.booking.amount, this.booking.currencyCode)
       : "";
+  }
+
+  // ------------------------------------------------------------ extras step
+
+  get extraRows() {
+    return ((this.extras && this.extras.offers) || []).map((o) => {
+      const qty = this.extraQty[o.extraId] || 0;
+      const basis = {
+        "Per Stay": this.labels.extrasBasisStay,
+        "Per Night": this.labels.extrasBasisNight,
+        "Per Person": this.labels.extrasBasisPerson,
+        "Per Person Per Night": this.labels.extrasBasisPersonNight
+      }[o.pricingBasis];
+      return {
+        ...o,
+        qty,
+        canChoose: o.maxAddQty > 0 && !o.soldOut && !o.pastCutOff,
+        unavailable: o.soldOut
+          ? this.labels.extrasSoldOut
+          : o.pastCutOff
+            ? this.labels.extrasClosed
+            : "",
+        priceText:
+          `${this.money(o.unitGross, o.currencyCode)} ${basis || ""} ${this.labels.extrasInclTax}`.trim(),
+        qtyLabel: format(this.labels.extrasQtyFor, o.name),
+        payAtProperty: o.payAtProperty
+      };
+    });
+  }
+  get extrasSelection() {
+    return this.extraRows.filter((r) => r.canChoose && r.qty > 0);
+  }
+  get hasExtrasSelection() {
+    return this.extrasSelection.length > 0;
+  }
+  /** Button text: add the chosen extras, or carry on without any. Prices always come from the server. */
+  get extrasContinueLabel() {
+    return this.hasExtrasSelection
+      ? this.labels.extrasAddContinue
+      : this.labels.extrasSkip;
+  }
+
+  handleExtraQty(event) {
+    const id = event.target.dataset.id;
+    const row = this.extraRows.find((r) => r.extraId === id);
+    const n = parseInt(event.detail.value, 10);
+    const qty = Number.isNaN(n)
+      ? 0
+      : Math.max(0, Math.min(n, row ? row.maxAddQty : 0));
+    this.extraQty = { ...this.extraQty, [id]: qty };
+  }
+
+  /** Looks for extras after the room is held. Never blocks payment: any problem goes straight to checkout. */
+  async openExtrasOrPay() {
+    this.extras = undefined;
+    this.extraQty = {};
+    if (this.mode === STAY && flag(this.showExtras)) {
+      try {
+        const data = await getExtras({
+          bookingId: this.booking.bookingId,
+          accessKey: this.booking.accessKey
+        });
+        if (data && data.offers && data.offers.some((o) => o.maxAddQty > 0)) {
+          this.extras = data;
+          this.step = "extras";
+          return;
+        }
+      } catch {
+        // extras are optional: carry on to payment
+      }
+    }
+    this.step = "paying";
+    await this.goToPayment();
+  }
+
+  async continueFromExtras() {
+    if (this.busy) return;
+    if (!this.hasExtrasSelection) {
+      this.step = "paying";
+      await this.goToPayment();
+      return;
+    }
+    this.error = undefined;
+    this.busy = true;
+    try {
+      const result = await addExtras({
+        bookingId: this.booking.bookingId,
+        accessKey: this.booking.accessKey,
+        selectionsJson: JSON.stringify(
+          this.extrasSelection.map((r) => ({
+            extraId: r.extraId,
+            qty: r.qty
+          }))
+        )
+      });
+      if (!result.alreadyAdded && result.addedOnline) {
+        this.booking = {
+          ...this.booking,
+          amount: (this.booking.amount || 0) + result.addedOnline
+        };
+      }
+      this.step = "paying";
+    } catch (e) {
+      this.error = errorText(e);
+      this.busy = false;
+      return;
+    }
+    this.busy = false;
+    await this.goToPayment();
+  }
+
+  skipExtras() {
+    this.extraQty = {};
+    return this.continueFromExtras();
   }
 
   money(amount, currencyCode) {
@@ -476,8 +628,8 @@ export default class PmsPublicBooking extends LightningElement {
           guestJson: this.guestJson
         });
       }
-      this.step = "paying";
-      await this.goToPayment();
+      this.busy = false;
+      await this.openExtrasOrPay();
     } catch (e) {
       this.error = errorText(e);
     } finally {

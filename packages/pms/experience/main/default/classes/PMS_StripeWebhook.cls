@@ -233,7 +233,7 @@ global without sharing class PMS_StripeWebhook {
     String invoiceNumber = str(md, 'invoiceNumber');
     if (String.isNotBlank(invoiceNumber)) {
       List<PMS_Invoice__c> invs = [
-        SELECT Id, Account__c, Booking__c
+        SELECT Id, Account__c, Booking__c, Status__c
         FROM PMS_Invoice__c
         WHERE Name = :invoiceNumber
         LIMIT 1
@@ -265,6 +265,44 @@ global without sharing class PMS_StripeWebhook {
         'The invoice or booking has no account to credit'
       );
     }
+    // The invoice was voided or credited after the pay link went out (or its session could not be
+    // expired): the money is real, so record it as unapplied booking credit, not against the dead
+    // invoice, and flag the booking for a manual refund (Refund Status = Manual, Refund Due).
+    Boolean toRefund = false;
+    if (
+      inv != null && (inv.Status__c == 'Void' || inv.Status__c == 'Credited')
+    ) {
+      toRefund = status == 'Succeeded';
+      if (bkg == null && inv.Booking__c != null) {
+        bkg = new PMS_Booking__c(Id = inv.Booking__c);
+      }
+      inv = null;
+      System.debug(
+        LoggingLevel.WARN,
+        'Payment ' +
+          ref +
+          ' arrived for a void or credited invoice; recorded without an invoice.'
+      );
+    }
+    // Lock the booking first, then re-read the payment, so two concurrent deliveries of the same event
+    // cannot both see "not recorded yet" and both add to Refund Due.
+    PMS_Booking__c locked;
+    if (toRefund && bkg != null) {
+      locked = [
+        SELECT Id, Refund_Due__c
+        FROM PMS_Booking__c
+        WHERE Id = :bkg.Id
+        FOR UPDATE
+      ];
+      existing = [
+        SELECT Id, Status__c
+        FROM PMS_Payment__c
+        WHERE Gateway_Reference__c = :ref
+        LIMIT 1
+      ];
+    }
+    Boolean alreadyRecorded =
+      !existing.isEmpty() && existing[0].Status__c == 'Succeeded';
     String paymentType = str(md, 'paymentType');
     PMS_Payment__c pay = new PMS_Payment__c(
       Gateway_Reference__c = ref,
@@ -272,14 +310,32 @@ global without sharing class PMS_StripeWebhook {
       Account__c = accountId,
       Invoice__c = inv == null ? null : inv.Id,
       Booking__c = bkg != null ? bkg.Id : inv?.Booking__c,
-      Payment_Type__c = ALLOWED_TYPES.contains(paymentType)
-        ? paymentType
-        : 'Payment',
+      Payment_Type__c = toRefund
+        ? 'Refund Due'
+        : (ALLOWED_TYPES.contains(paymentType) ? paymentType : 'Payment'),
       Method__c = 'Card',
       Received_Date__c = received,
       Status__c = status
     );
     upsert pay Gateway_Reference__c;
+    if (toRefund && !alreadyRecorded) {
+      if (locked != null) {
+        update new PMS_Booking__c(
+          Id = locked.Id,
+          Refund_Due__c = (locked.Refund_Due__c == null
+              ? 0
+              : locked.Refund_Due__c) + amount,
+          Refund_Status__c = 'Manual'
+        );
+      } else {
+        System.debug(
+          LoggingLevel.WARN,
+          'Payment ' +
+            ref +
+            ' for a void invoice has no booking to flag; refund it in Stripe.'
+        );
+      }
+    }
     return pay;
   }
 
@@ -317,6 +373,7 @@ global without sharing class PMS_StripeWebhook {
       Status__c = 'Succeeded'
     );
     upsert refund Gateway_Reference__c;
+    PMS_RefundService.confirmRefund(original.Booking__c); // Pending -> Refunded once the money is recorded
     return refund;
   }
 

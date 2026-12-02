@@ -1,0 +1,8 @@
+<template>
+  <div class="skeleton" role="status" aria-busy="true">
+    <span class="sr-only">{loadingLabel}</span>
+    <template for:each={lines} for:item="line">
+      <div key={line.key} class="bar" aria-hidden="true"></div>
+    </template>
+  </div>
+</template>

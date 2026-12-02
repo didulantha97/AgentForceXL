@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Welcome and Summary</masterLabel>
+    <description
+  >Welcome header with tiles for active bookings, amount to pay and open requests.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: Welcome, {first name}"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="columns"
+        type="String"
+        label="Columns (card variant)"
+        datasource="1,2,3,4"
+        default="2"
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+            <property
+        name="showAccountName"
+        type="Boolean"
+        label="Show account name"
+        default="true"
+      />
+            <property
+        name="showBookingsTile"
+        type="Boolean"
+        label="Show bookings tile"
+        default="true"
+      />
+            <property
+        name="showBalanceTile"
+        type="Boolean"
+        label="Show amount-to-pay tile"
+        default="true"
+      />
+            <property
+        name="showRequestsTile"
+        type="Boolean"
+        label="Show requests tile"
+        default="true"
+      />
+            <property
+        name="bookingsLink"
+        type="String"
+        label="Bookings tile link (page path)"
+        description="e.g. /my-bookings. Same-site path or https link."
+      />
+            <property
+        name="invoicesLink"
+        type="String"
+        label="Amount-to-pay tile link (page path)"
+      />
+            <property
+        name="requestsLink"
+        type="String"
+        label="Requests tile link (page path)"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

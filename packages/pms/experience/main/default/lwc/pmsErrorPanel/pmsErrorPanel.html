@@ -1,0 +1,10 @@
+<template>
+  <div class="error" role="alert" aria-live="assertive">
+    <p class="error-text">{message}</p>
+    <template lwc:if={showRetry}>
+      <button type="button" class="retry" onclick={handleRetry}>
+        {retryLabel}
+      </button>
+    </template>
+  </div>
+</template>

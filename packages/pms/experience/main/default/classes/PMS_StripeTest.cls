@@ -685,4 +685,56 @@ private class PMS_StripeTest {
       Assert.isNull(mock.last, 'no callout reached Stripe');
     }
   }
+
+  @isTest
+  static void sendsStableIdempotencyKeyWithinWindow() {
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      PMS_Invoice__c inv = invoice();
+      StripeMock mock = new StripeMock(
+        200,
+        '{"id":"cs_test_1","url":"https://checkout.stripe.com/c/pay/cs_test_1","expires_at":1893456000}'
+      );
+      Test.setMock(HttpCalloutMock.class, mock);
+      Long window = PMS_StripeCheckout.IDEMPOTENCY_WINDOW_MINUTES * 60L * 1000L;
+      Long start = (1893456000000L / window) * window;
+      Test.startTest();
+      PMS_StripeCheckout.testNowMillis = start + 1000;
+      PMS_StripeCheckout.createForInvoice(inv.Id);
+      String first = mock.last.getHeader('Idempotency-Key');
+      String firstBody = mock.last.getBody();
+      PMS_StripeCheckout.testNowMillis = start + window - 1000;
+      PMS_StripeCheckout.createForInvoice(inv.Id);
+      String second = mock.last.getHeader('Idempotency-Key');
+      String secondBody = mock.last.getBody();
+      PMS_StripeCheckout.testNowMillis = start + window + 1000;
+      PMS_StripeCheckout.createForInvoice(inv.Id);
+      String third = mock.last.getHeader('Idempotency-Key');
+      Test.stopTest();
+      Assert.isNotNull(first, 'Idempotency-Key header is set');
+      Assert.isTrue(first.contains(String.valueOf(inv.Id)), first);
+      Assert.isTrue(
+        first.contains('-100000-'),
+        'balance in minor units: ' + first
+      );
+      Assert.areEqual(first, second, 'same inputs in the same window');
+      Assert.areNotEqual(first, third, 'a new window gets a new key');
+      Assert.areEqual(
+        firstBody,
+        secondBody,
+        'identical request body within the window'
+      );
+    }
+  }
+
+  @isTest
+  static void idempotencyKeyChangesWithBalanceAndExpiry() {
+    Id fake = '001000000000001AAA';
+    String a = PMS_StripeCheckout.idempotencyKey(fake, 1000L, 5L, 0);
+    Assert.areEqual(a, PMS_StripeCheckout.idempotencyKey(fake, 1000L, 5L, 0));
+    Assert.areNotEqual(a, PMS_StripeCheckout.idempotencyKey(fake, 900L, 5L, 0));
+    Assert.areNotEqual(
+      a,
+      PMS_StripeCheckout.idempotencyKey(fake, 1000L, 5L, 60)
+    );
+  }
 }

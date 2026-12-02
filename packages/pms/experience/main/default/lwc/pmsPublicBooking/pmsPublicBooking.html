@@ -1,5 +1,5 @@
 <template>
-  <div class="pms">
+  <div class={rootClass} style={rootStyle}>
     <header class="pms-header">
       <h1 class="pms-title">{heading}</h1>
       <p class="pms-intro">{intro}</p>
@@ -117,6 +117,14 @@
           <div class="pms-list">
             <template for:each={stayResults} for:item="o">
               <article key={o.spaceTypeId} class="pms-card pms-option">
+                <template lwc:if={o.photoUrl}>
+                  <img
+                    class="pms-photo"
+                    src={o.photoUrl}
+                    alt=""
+                    loading="lazy"
+                  />
+                </template>
                 <div class="pms-option-main">
                   <h2 class="pms-option-title">{o.name}</h2>
                   <p class="pms-muted">{o.guestsText}</p>
@@ -131,6 +139,11 @@
                   <template lwc:else>
                     <div class="pms-price">{o.totalText}</div>
                     <div class="pms-muted">{o.nightsText}, tax included</div>
+                    <template lwc:if={o.showBreakdown}>
+                      <div class="pms-muted pms-small">
+                        {o.netText} + {o.taxText} tax
+                      </div>
+                    </template>
                     <template lwc:if={o.fewLeft}
                       ><div class="pms-few">
                         Only {o.available} left
@@ -221,6 +234,9 @@
         <div class="pms-list">
           <template for:each={homes} for:item="h">
             <article key={h.id} class="pms-card pms-option">
+              <template lwc:if={h.photoUrl}>
+                <img class="pms-photo" src={h.photoUrl} alt="" loading="lazy" />
+              </template>
               <div class="pms-option-main">
                 <h2 class="pms-option-title">{h.name}</h2>
                 <p class="pms-muted">
@@ -359,6 +375,66 @@
           </template>
         </aside>
       </div>
+    </template>
+
+    <!-- ============ Extras (optional upsells, before payment) ============ -->
+    <template lwc:if={isExtras}>
+      <section class="pms-card pms-extras">
+        <h2 class="pms-option-title">{labels.extrasStepTitle}</h2>
+        <p class="pms-muted">{labels.extrasStepIntro}</p>
+        <template lwc:if={error}>
+          <div class="pms-alert" role="alert">{error}</div>
+        </template>
+        <ul class="pms-extras-list">
+          <template for:each={extraRows} for:item="x">
+            <li key={x.extraId} class="pms-extra">
+              <div class="pms-extra-main">
+                <span class="pms-extra-name">{x.name}</span>
+                <template lwc:if={x.description}>
+                  <span class="pms-muted pms-small">{x.description}</span>
+                </template>
+                <span class="pms-small">{x.priceText}</span>
+                <template lwc:if={x.payAtProperty}>
+                  <span class="pms-muted pms-small"
+                    >{labels.extrasPayAtProperty}</span
+                  >
+                </template>
+                <template lwc:if={x.unavailable}>
+                  <span class="pms-muted pms-small">{x.unavailable}</span>
+                </template>
+              </div>
+              <template lwc:if={x.canChoose}>
+                <lightning-input
+                  class="pms-extra-qty"
+                  type="number"
+                  min="0"
+                  max={x.maxAddQty}
+                  step="1"
+                  label={x.qtyLabel}
+                  value={x.qty}
+                  data-id={x.extraId}
+                  onchange={handleExtraQty}
+                ></lightning-input>
+              </template>
+            </li>
+          </template>
+        </ul>
+        <div class="pms-extras-actions">
+          <lightning-button
+            variant="brand"
+            label={extrasContinueLabel}
+            onclick={continueFromExtras}
+            disabled={busy}
+          ></lightning-button>
+          <template lwc:if={hasExtrasSelection}>
+            <lightning-button
+              label={labels.extrasSkip}
+              onclick={skipExtras}
+              disabled={busy}
+            ></lightning-button>
+          </template>
+        </div>
+      </section>
     </template>
 
     <!-- ============ Paying ============ -->

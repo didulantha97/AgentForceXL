@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Classic portal",
+  "contentBody": {
+    "activeViewId": "classic",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-classic",
+    "urlPrefix": "classic"
+  },
+  "urlName": "classic"
+}

@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Manage booking",
+  "contentBody": {
+    "activeViewId": "manageBooking",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-manage-booking",
+    "urlPrefix": "manage-booking"
+  },
+  "urlName": "manage-booking"
+}

@@ -715,6 +715,7 @@ public without sharing class PMS_PublicBookingController {
         invs[0].Id,
         PMS_WebBookingHold.CHECKOUT_EXPIRY_MINUTES
       );
+      PMS_CheckoutSessions.flush();
       PayLink p = new PayLink();
       p.url = r.url;
       p.amount = r.amount;
@@ -723,6 +724,89 @@ public without sharing class PMS_PublicBookingController {
     } catch (Exception e) {
       throw handled(e);
     }
+  }
+
+  // ------------------------------------------------------------------ extras (before payment)
+
+  /**
+   * Extras the guest can add to a booking just made on this site (Bookable At Booking or Both). Same proof as
+   * getPayLink: booking id + the random access key, while the booking is a Tentative website hold.
+   */
+  @AuraEnabled
+  public static PMS_ExtraRows.BookingExtras getExtras(
+    Id bookingId,
+    String accessKey
+  ) {
+    try {
+      PMS_Booking__c b = heldBooking(bookingId, accessKey);
+      return PMS_ExtraRows.view(b, PMS_ExtrasService.CTX_BOOKING);
+    } catch (Exception e) {
+      throw handled(e);
+    }
+  }
+
+  /**
+   * Adds the chosen extras (selectionsJson: [{"extraId":"...","qty":1}], no prices) and puts the online part on the
+   * booking's open prepayment invoice, so the next getPayLink call charges the room and the extras together.
+   * Safe to retry: a second call after a successful one returns the current state and adds nothing
+   * (alreadyAdded = true), so a lost response can't double-charge.
+   */
+  @AuraEnabled
+  public static PMS_ExtraRows.BookingExtras addExtras(
+    Id bookingId,
+    String accessKey,
+    String selectionsJson
+  ) {
+    try {
+      PMS_Booking__c b = heldBooking(bookingId, accessKey);
+      if (
+        PMS_ExtrasService.hasExtrasFrom(b.Id, PMS_ExtrasService.CTX_BOOKING)
+      ) {
+        PMS_ExtraRows.BookingExtras v = PMS_ExtraRows.view(
+          b,
+          PMS_ExtrasService.CTX_BOOKING
+        );
+        v.alreadyAdded = true;
+        return v;
+      }
+      return PMS_ExtraRows.add(
+        b,
+        selectionsJson,
+        PMS_ExtrasService.CTX_BOOKING,
+        true
+      );
+    } catch (Exception e) {
+      throw handled(e);
+    }
+  }
+
+  /** The Tentative website booking inside its payment hold that matches id + key (compared exactly: SOQL ignores case). */
+  private static PMS_Booking__c heldBooking(Id bookingId, String accessKey) {
+    if (
+      bookingId == null ||
+      String.isBlank(accessKey) ||
+      accessKey.length() != 64
+    ) {
+      throw new PMS_Exception('Booking not found.');
+    }
+    Datetime holdStart = Datetime.now()
+      .addMinutes(-PMS_WebBookingHold.HOLD_MINUTES);
+    List<PMS_Booking__c> bs = [
+      SELECT Id, Name, Start__c, End__c, Site__r.Name, Web_Access_Key__c
+      FROM PMS_Booking__c
+      WHERE
+        Id = :bookingId
+        AND Channel__c = :PMS_WebBookingHold.CHANNEL
+        AND Status__c = 'Tentative'
+        AND CreatedDate >= :holdStart
+      LIMIT 1
+    ];
+    if (bs.isEmpty() || !accessKey.equals(bs[0].Web_Access_Key__c)) {
+      throw new PMS_Exception(
+        'This booking has expired or was not found. Please book again.'
+      );
+    }
+    return bs[0];
   }
 
   // ------------------------------------------------------------------ slots

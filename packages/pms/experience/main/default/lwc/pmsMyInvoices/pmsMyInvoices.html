@@ -1,0 +1,65 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={actionError}>
+        <c-pms-error-panel message={actionError}></c-pms-error-panel>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="i">
+            <li key={i.id} class="pms-item">
+              <div class="pms-item-main">
+                <span class="pms-item-title">{i.title}</span>
+                <template lwc:if={i.dueLabel}>
+                  <span class="pms-muted pms-small">{i.dueLabel}</span>
+                </template>
+                <template lwc:if={i.bookingLabel}>
+                  <span class="pms-muted pms-small pms-extra"
+                    >{i.bookingLabel}</span
+                  >
+                </template>
+              </div>
+              <div class="pms-item-side">
+                <span class="pms-amount">{i.amountLabel}</span>
+                <c-pms-status-badge
+                  status={i.badgeStatus}
+                  label={i.statusLabel}
+                ></c-pms-status-badge>
+                <template lwc:if={i.canPay}>
+                  <lightning-button
+                    variant="brand"
+                    label={labels.payNow}
+                    data-id={i.id}
+                    onclick={handlePay}
+                    disabled={i.payDisabled}
+                  ></lightning-button>
+                </template>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </c-pms-card>
+  </div>
+</template>
