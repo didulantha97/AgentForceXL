@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getMyData from "@salesforce/apex/PMS_PortalPrivacyController.getMyData";
 import requestErasure from "@salesforce/apex/PMS_PortalPrivacyController.requestErasure";
@@ -38,6 +39,7 @@ export default class PmsMyData extends PmsPortalBase {
   actionError;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

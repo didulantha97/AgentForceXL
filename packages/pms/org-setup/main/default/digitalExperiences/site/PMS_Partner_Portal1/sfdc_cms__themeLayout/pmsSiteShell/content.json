@@ -1,0 +1,20 @@
+{
+  "type": "sfdc_cms__themeLayout",
+  "title": "PMS Site Shell",
+  "contentBody": {
+    "component": {
+      "attributes": {
+        "brandName": "unified",
+        "showAccentDot": true,
+        "subtitle": "Partner network",
+        "showSidebar": true,
+        "sidebarMenuName": "Portal Sidebar"
+      },
+      "children": [],
+      "definition": "c:pmsSiteShell",
+      "id": "fc734694-68be-42d0-b428-9cea25e7cf33",
+      "type": "component"
+    }
+  },
+  "urlName": "pms-site-shell"
+}

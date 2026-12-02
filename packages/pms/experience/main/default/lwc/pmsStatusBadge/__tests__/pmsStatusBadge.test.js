@@ -1,6 +1,8 @@
 import { createElement } from "lwc";
 import PmsStatusBadge from "c/pmsStatusBadge";
 
+jest.mock("c/pmsUiStyles", () => [], { virtual: true });
+
 describe("c-pms-status-badge", () => {
   afterEach(() => {
     while (document.body.firstChild)

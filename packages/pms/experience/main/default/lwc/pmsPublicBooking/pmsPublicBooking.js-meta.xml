@@ -51,6 +51,20 @@
         description="Shows the hotel's extras (breakfast, parking...) after the guest details and before payment. Only extras set as bookable at booking are shown."
       />
             <property
+        name="hideHero"
+        type="Boolean"
+        label="Hide built-in hero"
+        default="false"
+        description="Hides the gradient heading block, for use under the PMS Booking Hero component."
+      />
+            <property
+        name="overlapHero"
+        type="Boolean"
+        label="Overlap hero above"
+        default="false"
+        description="Pulls the search card up over a hero placed directly above."
+      />
+            <property
         name="accentColor"
         type="Color"
         label="Accent colour (optional)"

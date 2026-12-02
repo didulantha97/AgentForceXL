@@ -25,36 +25,14 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Partner network",
+                        "headline": "Built on partnership.",
+                        "text": "A clearer view of your properties, finances and service operations.",
+                        "defaultStartUrl": "/overview"
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "5a341af7-1616-46f3-a561-1c23208b3ca3",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "forgotPasswordLabel": "Forgot your password?",
-                        "forgotPasswordUrl": "/ForgotPassword",
-                        "loginButtonLabel": "Log In",
-                        "passwordLabel": "Password",
-                        "selfRegisterLabel": "Not a member?",
-                        "selfRegisterUrl": "/SelfRegister",
-                        "startUrl": "",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:loginForm",
-                      "id": "5658cb90-015d-419e-9d9e-8e73144b5a5c",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "employeeLoginLinkLabel": "Are you an employee? Log in"
-                      },
-                      "definition": "community_login:employeeLoginLink",
-                      "id": "d7cb6a24-b07a-45c5-a437-e036c2dc5008",
+                      "definition": "c:pmsLoginForm",
+                      "id": "96ddfff5-4d8f-4ec5-b840-e5ad70a970ff",
                       "type": "component"
                     }
                   ],

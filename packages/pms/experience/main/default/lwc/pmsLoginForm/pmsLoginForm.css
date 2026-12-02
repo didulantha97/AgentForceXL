@@ -1,0 +1,48 @@
+@import "c/pmsUiStyles";
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+.label {
+  font-weight: 600;
+}
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.pw-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.pw-row .pms-input {
+  flex: 1;
+  min-width: 0;
+}
+.toggle {
+  flex: none;
+}
+.submit {
+  width: 100%;
+}
+.guest {
+  margin: 0;
+  text-align: center;
+}
+.alert-region:empty {
+  display: none;
+}
+.alert {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pms-error-border);
+  border-radius: var(--pms-radius-input);
+  background: var(--pms-error-bg);
+  color: var(--pms-error-text);
+}

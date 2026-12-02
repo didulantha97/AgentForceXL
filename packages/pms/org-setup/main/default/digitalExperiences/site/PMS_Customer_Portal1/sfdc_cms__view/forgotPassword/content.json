@@ -25,26 +25,13 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Customer care",
+                        "headline": "Make yourself at home.",
+                        "text": "Your bookings, payments and everyday essentials, thoughtfully connected."
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "cc84aca2-bbc6-49dc-85d8-d4ac539b644c",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "cancelButtonLabel": "Cancel",
-                        "checkEmailUrl": "./CheckPasswordResetEmail",
-                        "instructionsLabel": "To reset your password, enter your username. We'll send a reset-password link to the email address associated with your account.",
-                        "submitButtonLabel": "Reset",
-                        "titleLabel": "Forgot your password?",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:forgotPassword",
-                      "id": "be801594-b85a-43f8-917c-f18354d8e27a",
+                      "definition": "c:pmsForgotPassword",
+                      "id": "ab360bd8-bf26-4b20-9bbd-00e6c2cff77e",
                       "type": "component"
                     }
                   ],

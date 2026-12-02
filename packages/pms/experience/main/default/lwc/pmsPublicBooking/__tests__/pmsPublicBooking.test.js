@@ -1,6 +1,8 @@
+import { LABELS } from "c/pmsUiLabels";
 import { createElement } from "lwc";
 import PmsPublicBooking from "c/pmsPublicBooking";
 import getCatalog from "@salesforce/apex/PMS_PublicBookingController.getCatalog";
+import submitEnquiry from "@salesforce/apex/PMS_PublicBookingController.submitEnquiry";
 import searchStays from "@salesforce/apex/PMS_PublicBookingController.searchStays";
 
 // The shared stylesheet module is CSS-only, which the Jest resolver cannot load.
@@ -215,6 +217,129 @@ describe("c-pms-public-booking", () => {
     await flush();
     expect(q(el, ".pms-stay-search")).toBeNull();
     expect(q(el, 'lightning-input[data-field="firstName"]')).not.toBeNull();
+  });
+
+  describe("step indicator", () => {
+    const steps = (el) => Array.from(all(el, ".pms-steps li"));
+    const active = (el) =>
+      steps(el).filter((li) => li.getAttribute("aria-current") === "step");
+
+    it("renders Search, Details, Extras, Payment, Confirmed with Search active", async () => {
+      const el = await mount();
+      expect(steps(el).map((li) => li.textContent.trim())).toEqual([
+        LABELS.stepSearch,
+        LABELS.stepDetails,
+        LABELS.stepExtras,
+        LABELS.stepPayment,
+        LABELS.stepConfirmed
+      ]);
+      expect(active(el)).toHaveLength(1);
+      expect(active(el)[0].textContent.trim()).toBe(LABELS.stepSearch);
+      expect(active(el)[0].classList.contains("pms-step_on")).toBe(true);
+    });
+
+    it("advances to Details when a stay is chosen", async () => {
+      searchStays.mockResolvedValue([option("t1")]);
+      const el = await mount();
+      await search(el);
+      btn(el, "Book").click();
+      await flush();
+      expect(active(el)).toHaveLength(1);
+      expect(active(el)[0].textContent.trim()).toBe(LABELS.stepDetails);
+    });
+
+    const labelsOf = (el) => steps(el).map((li) => li.textContent.trim());
+    const home1 = {
+      id: "u1",
+      name: "Flat 1",
+      rent: 9000,
+      currencyCode: "SEK"
+    };
+
+    it("stay with showExtras off has no Extras step", async () => {
+      const el = await mount({ showExtras: false });
+      expect(labelsOf(el)).toEqual([
+        LABELS.stepSearch,
+        LABELS.stepDetails,
+        LABELS.stepPayment,
+        LABELS.stepConfirmed
+      ]);
+    });
+
+    it("stay with showExtras on (or unset, the default) includes Extras before Payment", async () => {
+      const el = await mount({ showExtras: true });
+      expect(labelsOf(await mount())).toEqual(labelsOf(el));
+      expect(labelsOf(el)).toEqual([
+        LABELS.stepSearch,
+        LABELS.stepDetails,
+        LABELS.stepExtras,
+        LABELS.stepPayment,
+        LABELS.stepConfirmed
+      ]);
+    });
+
+    it("homes have no Payment step and Confirmed is last", async () => {
+      const el = await mount(
+        { showExtras: true },
+        catalog({ hotels: [], listings: [home1] })
+      );
+      expect(labelsOf(el)).toEqual([
+        LABELS.stepSearch,
+        LABELS.stepDetails,
+        LABELS.stepConfirmed
+      ]);
+    });
+
+    it("Confirmed is the last step and current when the booking is done", async () => {
+      submitEnquiry.mockResolvedValue("00001");
+      const el = await mount({}, catalog({ hotels: [], listings: [home1] }));
+      btn(el, "Request a viewing").click();
+      await flush();
+      markValid(el);
+      const submit = Array.from(all(el, "lightning-button")).find(
+        (b) => b.variant === "brand"
+      );
+      submit.click();
+      await flush();
+      expect(submitEnquiry).toHaveBeenCalledTimes(1);
+      const labels = labelsOf(el);
+      expect(labels[labels.length - 1]).toBe(LABELS.stepConfirmed);
+      expect(active(el)).toHaveLength(1);
+      expect(active(el)[0].textContent.trim()).toBe(LABELS.stepConfirmed);
+    });
+
+    it("is hidden while the catalog is loading", async () => {
+      const el = await mount({}, null);
+      expect(q(el, ".pms-steps")).toBeNull();
+    });
+  });
+
+  describe("hero options", () => {
+    it("hideHero removes the hero header but keeps the steps bar", async () => {
+      const el = await mount({ hideHero: true });
+      expect(q(el, ".pms-header")).toBeNull();
+      expect(q(el, ".pms-title")).toBeNull();
+      expect(q(el, ".pms-steps-bar .pms-steps")).not.toBeNull();
+      expect(all(el, ".pms-steps li").length).toBeGreaterThanOrEqual(4);
+    });
+
+    it("shows the hero by default", async () => {
+      const el = await mount();
+      expect(q(el, ".pms-header .pms-title")).not.toBeNull();
+    });
+
+    it("overlapHero adds pms-overlap to the root", async () => {
+      expect(
+        (await mount({ overlapHero: true })).shadowRoot
+          .querySelector(".pms")
+          .classList.contains("pms-overlap")
+      ).toBe(true);
+      expect(
+        (await mount()).shadowRoot
+          .querySelector(".pms")
+          .classList.contains("pms-overlap")
+      ).toBe(false);
+    });
   });
 
   describe("showPhotos", () => {

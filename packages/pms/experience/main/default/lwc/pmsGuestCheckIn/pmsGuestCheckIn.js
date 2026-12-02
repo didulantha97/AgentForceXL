@@ -1,4 +1,5 @@
 import { LightningElement, wire } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import { CurrentPageReference } from "lightning/navigation";
 import getCheckIn from "@salesforce/apex/PMS_GuestCheckInController.getCheckIn";
 import submitCheckIn from "@salesforce/apex/PMS_GuestCheckInController.submitCheckIn";
@@ -14,6 +15,10 @@ function errorText(e) {
  * Renders nothing when the page has no check-in link, so it can sit on the booking site's home page.
  */
 export default class PmsGuestCheckIn extends LightningElement {
+  connectedCallback() {
+    loadPortalFonts(this);
+  }
+
   bookingId;
   key;
   view;

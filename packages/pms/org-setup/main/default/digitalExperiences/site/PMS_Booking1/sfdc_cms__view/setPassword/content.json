@@ -1,0 +1,83 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Set password",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"f6ed7275-563a-41d6-8e42-a00b708cfce3\",\"columns\":[{\"UUID\":\"d6139d7e-57d4-4a4d-903a-814a7ba4f4a1\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "brandName": "unified",
+                        "subtitle": "Stays & experiences",
+                        "headline": "Find your next escape.",
+                        "text": "Book exceptional stays and experiences, all in one place."
+                      },
+                      "definition": "c:pmsSetPassword",
+                      "id": "17546c77-9291-45ba-8eb6-38f629fdbfbb",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "d6139d7e-57d4-4a4d-903a-814a7ba4f4a1",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "f6ed7275-563a-41d6-8e42-a00b708cfce3",
+              "type": "component"
+            }
+          ],
+          "id": "9d131aba-bd1b-492a-9c74-1d3518eade39",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Set password",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "4153c187-65c1-42d6-b098-c098be7d5e69",
+              "type": "component"
+            }
+          ],
+          "id": "14ee3ed8-138e-4689-b229-3f7a2a3e0737",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "d988ecf7-c81e-49a2-99d3-0dbdd4dbca19",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-set-password"
+  },
+  "urlName": "set-password"
+}

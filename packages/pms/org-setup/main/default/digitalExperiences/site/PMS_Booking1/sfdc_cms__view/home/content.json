@@ -25,11 +25,27 @@
                   "children": [
                     {
                       "attributes": {
+                        "locationEyebrow": "",
+                        "manageUrl": "",
+                        "checkinUrl": "",
+                        "imageUrl": "",
+                        "eyebrow": "Stays & experiences",
+                        "headline": "Find your next escape.",
+                        "subtitle": "Book exceptional stays and experiences, all in one place."
+                      },
+                      "definition": "c:pmsBookingHero",
+                      "id": "dd912fb5-cca6-44e9-b28b-97eddcd30c04",
+                      "type": "component"
+                    },
+                    {
+                      "attributes": {
                         "heading": "Book online",
-                        "intro": "Rooms, appointments and homes to rent. Pay securely by card."
+                        "intro": "Rooms, appointments and homes to rent. Pay securely by card.",
+                        "hideHero": true,
+                        "overlapHero": true
                       },
                       "definition": "c:pmsPublicBooking",
-                      "id": "71ab8438-c6e4-45f5-ad11-14fc0edc29e2",
+                      "id": "f9104d3f-165d-474b-adb2-9a5eca3ffd4d",
                       "type": "component"
                     }
                   ],

@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import { loadScript } from "lightning/platformResourceLoader";
 import PDF_LIB from "@salesforce/resourceUrl/pmsPdfLib";
 import PmsPortalBase from "c/pmsPortalBase";
@@ -46,6 +47,7 @@ export default class PmsMyDocuments extends PmsPortalBase {
   padReady = false;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

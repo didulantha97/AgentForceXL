@@ -1688,4 +1688,408 @@
         <value
     >Please type your full name and agree to sign electronically.</value>
     </labels>
+    <labels>
+        <fullName>PMS_Site_Brand_Default</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Brand Default</shortDescription>
+        <value>Your brand</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Sign_In</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Sign In</shortDescription>
+        <value>Sign in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Sign_Out</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Sign Out</shortDescription>
+        <value>Sign out</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Skip</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Skip</shortDescription>
+        <value>Skip to main content</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Header_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Header Aria</shortDescription>
+        <value>Site header</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Nav_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Nav Aria</shortDescription>
+        <value>Main navigation</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Site_Sidebar_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Site Sidebar Aria</shortDescription>
+        <value>Account navigation</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Landing_Eyebrow</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Landing Eyebrow</shortDescription>
+        <value>Welcome</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Landing_Headline</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Landing Headline</shortDescription>
+        <value>Your bookings, all in one place</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Landing_Text</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Landing Text</shortDescription>
+        <value
+    >Sign in to see your bookings, documents and invoices, and to manage your details.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hero_Headline</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hero Headline</shortDescription>
+        <value>Book your stay</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hero_Subtitle</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hero Subtitle</shortDescription>
+        <value>Choose your dates and book securely online.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hero_Manage</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hero Manage</shortDescription>
+        <value>Manage booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hero_Checkin</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hero Checkin</shortDescription>
+        <value>Guest check-in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Auth_Eyebrow</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Auth Eyebrow</shortDescription>
+        <value>Your account</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Auth_Headline</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Auth Headline</shortDescription>
+        <value>Welcome back</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Auth_Text</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Auth Text</shortDescription>
+        <value>Sign in to manage your bookings, documents and invoices.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Title</shortDescription>
+        <value>Sign in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Intro</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Intro</shortDescription>
+        <value>Use your email and password to continue.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Email</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Email</shortDescription>
+        <value>Email</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Password</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Password</shortDescription>
+        <value>Password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Show_Password</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Show Password</shortDescription>
+        <value>Show password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Hide_Password</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Hide Password</shortDescription>
+        <value>Hide password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Forgot</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Forgot</shortDescription>
+        <value>Forgot password?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Signing_In</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Signing In</shortDescription>
+        <value>Signing in...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Error</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Error</shortDescription>
+        <value>Email or password is incorrect.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Login_Guest</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Login Guest</shortDescription>
+        <value>Continue as guest</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Title</shortDescription>
+        <value>Reset your password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Intro</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Intro</shortDescription>
+        <value
+    >Enter your email and we will send you a link to reset your password.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Submit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Submit</shortDescription>
+        <value>Send reset link</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Sending</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Sending</shortDescription>
+        <value>Sending...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Sent</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Sent</shortDescription>
+        <value
+    >If an account exists for that email, we have sent a reset link.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Forgot_Back</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Forgot Back</shortDescription>
+        <value>Back to sign in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Title</shortDescription>
+        <value>Set your password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Intro</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Intro</shortDescription>
+        <value>Choose a new password of at least 8 characters.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Current</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Current</shortDescription>
+        <value>Current password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_New</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw New</shortDescription>
+        <value>New password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Confirm</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Confirm</shortDescription>
+        <value>Confirm new password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Submit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Submit</shortDescription>
+        <value>Save password</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Saving</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Saving</shortDescription>
+        <value>Saving...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Short</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Short</shortDescription>
+        <value>Use at least 8 characters.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Mismatch</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Mismatch</shortDescription>
+        <value>The passwords do not match.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Failed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Failed</shortDescription>
+        <value
+    >We could not save that password. Check that it meets the password rules and try again.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_SetPw_Done</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS SetPw Done</shortDescription>
+        <value>Your password has been saved.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Landing_Open_Account</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Landing Open Account</shortDescription>
+        <value>Open my account</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Step_Search</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Step Search</shortDescription>
+        <value>Search</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Step_Details</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Step Details</shortDescription>
+        <value>Details</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Step_Extras</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Step Extras</shortDescription>
+        <value>Extras</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Step_Payment</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Step Payment</shortDescription>
+        <value>Payment</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Step_Confirmed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Step Confirmed</shortDescription>
+        <value>Confirmed</value>
+    </labels>
 </CustomLabels>

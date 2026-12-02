@@ -1,0 +1,70 @@
+<template>
+  <c-pms-auth-layout
+    brand-name={brandName}
+    subtitle={subtitle}
+    headline={headline}
+    text={text}
+    image-url={imageUrl}
+    image-alt={imageAlt}
+    form-eyebrow={eyebrow}
+    form-title={titleText}
+    form-intro={introText}
+    accent-color={accentColor}
+  >
+    <form class="pms-form form" onsubmit={handleSubmit} novalidate>
+      <div class="alert-region" role="alert">
+        <template lwc:if={failed}>
+          <p class="alert">{labels.loginError}</p>
+        </template>
+      </div>
+      <div class="field">
+        <label class="label" for="pms-username">{labels.loginEmail}</label>
+        <input
+          id="pms-username"
+          class="pms-input"
+          type="email"
+          name="username"
+          autocomplete="username"
+          required
+          value={username}
+          oninput={handleUsername}
+        />
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label class="label" for="pms-password">{labels.loginPassword}</label>
+          <a class="pms-link small" href={forgotHref}>{labels.loginForgot}</a>
+        </div>
+        <div class="pw-row">
+          <input
+            id="pms-password"
+            class="pms-input"
+            type={passwordType}
+            name="password"
+            autocomplete="current-password"
+            required
+            value={password}
+            oninput={handlePassword}
+          />
+          <button
+            type="button"
+            class="pms-btn pms-btn-secondary toggle"
+            aria-label={toggleAria}
+            aria-pressed={showPassword}
+            onclick={toggle}
+          >
+            {toggleText}
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="pms-btn submit" disabled={busy}>
+        {submitText}
+      </button>
+      <template lwc:if={hasGuest}>
+        <p class="guest">
+          <a class="pms-link" href={guestHref}>{labels.loginGuest} &rarr;</a>
+        </p>
+      </template>
+    </form>
+  </c-pms-auth-layout>
+</template>

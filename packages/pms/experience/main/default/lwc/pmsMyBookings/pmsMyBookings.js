@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getBookings from "@salesforce/apex/PMS_PortalController.getBookings";
 import { flag, format, formatDate, formatMoney, isTrue } from "c/pmsUiUtils";
@@ -21,6 +22,7 @@ export default class PmsMyBookings extends PmsPortalBase {
   bookings = [];
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 
@@ -64,7 +66,7 @@ export default class PmsMyBookings extends PmsPortalBase {
     const balance = flag(this.showBalance);
     return this.limit(this.visible).map((b) => ({
       ...b,
-      title: b.kind ? b.kind + ": " + b.spaceName : b.spaceName || b.name,
+      title: [b.kind, b.spaceName || b.name].filter(Boolean).join(": "),
       datesLabel:
         dates && b.startAt
           ? format(

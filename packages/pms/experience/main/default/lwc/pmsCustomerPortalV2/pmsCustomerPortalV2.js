@@ -11,6 +11,7 @@ import submitCheckIn from "@salesforce/apex/PMS_PortalV2Controller.submitCheckIn
 import acceptMilestone from "@salesforce/apex/PMS_PortalV2Controller.acceptMilestone";
 import queryMilestone from "@salesforce/apex/PMS_PortalV2Controller.queryMilestone";
 import decideApproval from "@salesforce/apex/PMS_PortalV2Controller.decideApproval";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 
 const BADGE = {
   Sent: "badge badge-new",
@@ -83,6 +84,7 @@ export default class PmsCustomerPortalV2 extends LightningElement {
   commentFor = {};
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Unified | Partner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Manrope:wght@500..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --accent: #193c36;
+        --ink: #202723;
+        --muted: #5e6b64;
+        --bg: #f6f4ef;
+        --surface: #fffefa;
+        --line: #dedfd8;
+        --gold: #b49a70;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.55 "DM Sans",
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      button,
+      a,
+      input,
+      select,
+      textarea {
+        outline-offset: 4px;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--accent);
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 7px;
+        min-height: 44px;
+        padding: 11px 17px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 650;
+        transition:
+          filter 0.18s,
+          transform 0.18s;
+      }
+      button.secondary {
+        background: #fff;
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      button:hover {
+        filter: brightness(0.92);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        color: var(--accent);
+        text-decoration: underline;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: "Manrope", system-ui, sans-serif;
+        font-weight: 650;
+        text-wrap: pretty;
+      }
+      h1 {
+        font-size: clamp(32px, 4vw, 48px);
+        line-height: 1.12;
+        letter-spacing: -1.4px;
+        margin: 8px 0;
+      }
+      h2 {
+        font-size: 25px;
+        letter-spacing: -0.7px;
+        margin: 0 0 16px;
+      }
+      h3 {
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 8px 0 18px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .eyebrow {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: 700;
+      }
+      .grow {
+        flex: 1;
+      }
+
+      /* Header */
+      header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      .top {
+        max-width: 1320px;
+        min-height: 84px;
+        margin: auto;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 14px 28px;
+        flex-wrap: wrap;
+      }
+      .logo {
+        font-size: 34px;
+        font-weight: 850;
+        line-height: 0.95;
+        letter-spacing: -2.5px;
+        color: var(--accent);
+      }
+      .logo span {
+        color: var(--gold);
+      }
+      .logo small {
+        display: block;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1.7px;
+        text-transform: uppercase;
+        margin-top: 8px;
+        color: var(--muted);
+      }
+      .demo {
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .switch {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .switch a,
+      nav a {
+        padding: 9px 13px;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+      .switch a {
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .active {
+        background: #e5eee8;
+        color: var(--accent);
+      }
+
+      main {
+        max-width: 1320px;
+        margin: auto;
+        padding: 36px 28px 60px;
+      }
+
+      /* Hero and landing */
+      .hero {
+        background:
+          linear-gradient(90deg, #112c27de, #112c2710),
+          url("https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1600&q=85")
+            center/cover,
+          #315b4c;
+        color: #fff;
+        border-radius: 4px;
+        padding: 92px 65px;
+        min-height: 460px;
+      }
+      .hero h1,
+      .landing h1 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(42px, 6vw, 78px);
+        letter-spacing: -2.8px;
+        line-height: 1.02;
+      }
+      .hero h1 {
+        max-width: 680px;
+        margin: 12px 0 20px;
+      }
+      .hero p {
+        max-width: 510px;
+        font-size: 19px;
+        color: #f4f1e9;
+      }
+      .landing {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 510px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      .landing-copy {
+        padding: clamp(28px, 5vw, 70px);
+        align-self: center;
+      }
+      .landing-copy p {
+        font-size: 18px;
+        max-width: 460px;
+      }
+      .landing-copy .small {
+        font-size: 12px;
+        margin-top: 28px;
+      }
+      .landing-photo {
+        background-size: cover;
+        background-position: center;
+        min-height: 320px;
+        background-color: #c3cabe;
+      }
+      .customer-photo {
+        background-image: url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85");
+      }
+      .partner-photo {
+        background-image: url("https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85");
+      }
+      .section-title {
+        margin: 55px 0 15px;
+      }
+      .feature-number {
+        font-family: Georgia, serif;
+        font-size: 42px;
+        color: var(--gold);
+      }
+      .feature-grid .card {
+        min-height: 230px;
+      }
+
+      /* Cards and grids */
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 25px;
+        min-width: 0;
+        box-shadow: 0 2px 6px #20352c06;
+      }
+      .card + .card {
+        margin-top: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: 24px;
+        margin: 20px 0;
+      }
+      .grid .card + .card {
+        margin-top: 0;
+      }
+      .photo {
+        height: 225px;
+        border-radius: 4px;
+        background-size: cover;
+        background-position: center;
+        margin-bottom: 16px;
+        background-color: #c4d2c8;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .row > button {
+        margin: 2px 0;
+      }
+      .price {
+        font-size: 25px;
+        font-weight: 750;
+      }
+      .pill {
+        display: inline-block;
+        background: #e6f1e8;
+        color: #255a43;
+        padding: 4px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .line {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .notice {
+        background: #e8f0ea;
+        padding: 13px;
+        border-radius: 9px;
+        margin: 15px 0;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+
+      /* Search */
+      .search {
+        margin: -42px 38px 55px;
+        padding: 24px 30px;
+        position: relative;
+        box-shadow: 0 8px 30px #152e2914;
+      }
+      .search form {
+        display: flex;
+        gap: 18px;
+        align-items: end;
+      }
+      .search .fields {
+        flex: 1;
+      }
+      .search label,
+      .search button {
+        margin-bottom: 0;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+        gap: 14px;
+        align-items: end;
+      }
+
+      /* Forms */
+      label {
+        display: block;
+        font-weight: 650;
+        font-size: 13px;
+        margin: 0 0 12px;
+      }
+      input,
+      select,
+      textarea {
+        display: block;
+        width: 100%;
+        min-height: 46px;
+        margin-top: 5px;
+        padding: 11px;
+        border: 1px solid #8a988f;
+        border-radius: 6px;
+        background: #fff;
+        color: var(--ink);
+      }
+      textarea {
+        min-height: 95px;
+      }
+      .steps {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 15px 0 25px;
+      }
+      .steps span {
+        padding: 7px 12px;
+        border-radius: 5px;
+        background: #e4e9e5;
+        font-size: 12px;
+      }
+      .steps .on {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      /* Portal shell */
+      .shell {
+        display: grid;
+        grid-template-columns: 225px minmax(0, 1fr);
+        gap: 38px;
+      }
+      .shell aside {
+        padding: 22px 14px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        align-self: start;
+        position: sticky;
+        top: 104px;
+      }
+      .shell aside .eyebrow {
+        padding: 10px 12px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      nav a {
+        display: block;
+      }
+      .shell nav a {
+        font-size: 14px;
+        font-weight: 500;
+        padding: 12px;
+      }
+      .stat {
+        font-size: 36px;
+        font-weight: 650;
+        letter-spacing: -1px;
+      }
+      .shell .grid .card h3 {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .bar {
+        height: 9px;
+        background: #e0e9e2;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+
+      /* Layout helpers */
+      .narrow {
+        max-width: 540px;
+        margin: 55px auto;
+      }
+      .narrow .card {
+        padding: 32px;
+      }
+      .narrow h1 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr);
+        gap: 22px;
+      }
+      .split > .card {
+        align-self: start;
+      }
+      .split .photo {
+        height: 370px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        background: #163b31;
+        color: #fff;
+        padding: 15px;
+        border-radius: 10px;
+        z-index: 10;
+        max-width: 90vw;
+      }
+      footer {
+        text-align: center;
+        padding: 32px 20px;
+        font-size: 13px;
+        color: var(--muted);
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+      }
+      footer a {
+        margin: 0 9px;
+        text-decoration: underline;
+      }
+
+      /* Tablet */
+      @media (max-width: 1000px) {
+        .search form {
+          display: block;
+        }
+        .search button {
+          margin-top: 14px;
+        }
+        .top {
+          gap: 12px;
+        }
+        .shell {
+          grid-template-columns: 185px minmax(0, 1fr);
+          gap: 20px;
+        }
+      }
+      /* Phone */
+      @media (max-width: 800px) {
+        main {
+          padding: 22px 16px;
+        }
+        .top {
+          min-height: 70px;
+          padding: 12px 16px;
+          gap: 8px;
+        }
+        .switch {
+          order: 3;
+          width: 100%;
+          overflow: auto;
+          flex-wrap: nowrap;
+          white-space: nowrap;
+        }
+        .shell,
+        .landing,
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .shell aside {
+          min-width: 0;
+        }
+        .shell aside {
+          position: static;
+          padding: 8px;
+        }
+        .shell aside .eyebrow {
+          display: none;
+        }
+        nav {
+          flex-direction: row;
+          overflow: auto;
+          white-space: nowrap;
+        }
+        .landing-photo {
+          min-height: 250px;
+          order: -1;
+        }
+        .landing h1 {
+          font-size: 46px;
+        }
+        .hero {
+          padding: 48px 25px;
+          min-height: 360px;
+        }
+        .search {
+          margin: -25px 8px 35px;
+          padding: 18px;
+        }
+        .split .photo {
+          height: 230px;
+        }
+        .card {
+          padding: 18px;
+        }
+        .narrow {
+          margin: 18px auto;
+        }
+        .narrow .card {
+          padding: 20px;
+        }
+      }
+      @media (max-width: 450px) {
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .top .demo {
+          display: none;
+        }
+        .row button {
+          flex-grow: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="header"></header>
+    <main id="app"></main>
+    <footer>
+      <div>Unified · Partner experience · Frontend demonstration</div>
+      <p>
+        <a href="../book/index.html">Booking website</a
+        ><a href="../customers/index.html">Customer portal</a
+        ><a href="../partners/index.html">Partner portal</a>
+      </p>
+      No real payments, authentication or submissions.
+    </footer>
+    <script>
+      const SITE = "partners";
+      const $ = (s) => document.querySelector(s),
+        esc = (s) =>
+          String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+              })[c]
+          );
+      const initial = () => ({
+        brand: "unified.",
+        accent: "#205b4e",
+        user: {},
+        role: "owner",
+        bookings: [
+          {
+            name: "Harbour Hotel · Deluxe room",
+            ref: "BKG-1024",
+            status: "Confirmed",
+            total: 3248,
+            date: "12–14 December"
+          }
+        ],
+        invoices: [
+          {
+            name: "December rent",
+            ref: "INV-1042",
+            total: 1250,
+            status: "Unpaid"
+          }
+        ],
+        requests: [],
+        docs: [
+          { name: "Guest registration agreement", status: "Awaiting signature" }
+        ],
+        jobs: [
+          { name: "Kitchen plumbing repair", status: "Assigned", ref: "WO-102" }
+        ],
+        approvals: [
+          { name: "Office fit-out · Change order", status: "Pending" }
+        ],
+        layouts: {
+          book: ["Hero", "Search", "Experiences"],
+          customers: ["Welcome", "Metrics", "Bookings", "Quick actions"],
+          partners: ["Welcome", "Metrics", "Work orders"]
+        }
+      });
+      let S;
+      try {
+        S = JSON.parse(localStorage.getItem("unified-demo-v1")) || initial();
+      } catch {
+        S = initial();
+      }
+      let draft = { type: "Hotel", qty: 2, price: 1624, extras: false },
+        filter = "";
+      const save = () => {
+        try {
+          localStorage.setItem("unified-demo-v1", JSON.stringify(S));
+        } catch {}
+      };
+      const go = (p) => {
+        let [target, ...rest] = p.split("/");
+        if (target !== SITE) {
+          location.href = "../" + target + "/index.html#" + p;
+          return;
+        }
+        location.hash = p;
+        render();
+      };
+      const route = () => location.hash.slice(1).split("/").filter(Boolean);
+      const site = () => SITE;
+      const page = () => route()[1] || "home";
+      const money = (n) =>
+        new Intl.NumberFormat("en-SE", {
+          style: "currency",
+          currency: "SEK",
+          maximumFractionDigits: 2
+        }).format(n);
+      const b = (t, p, secondary = false) =>
+        `<button class="${secondary ? "secondary" : ""}" onclick="go('${p}')">${t}</button>`;
+      const card = (t, c) =>
+        `<section class="card"><h3>${t}</h3>${c}</section>`;
+      const field = (label, name, type = "text", value = "", required = true) =>
+        `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${required ? "required" : ""}></label>`;
+      const form = (action, body, button = "Continue") =>
+        `<form onsubmit="event.preventDefault();act('${action}',Object.fromEntries(new FormData(this)))">${body}<button type="submit">${button}</button></form>`;
+      const photos = [
+        "photo-1611892440504-42a792e24d32",
+        "photo-1600607687939-ce8a6c25118c",
+        "photo-1544161515-4ab6ce6db874"
+      ];
+      const image = (i) =>
+        `<div class="photo" style="background-image:url(https://images.unsplash.com/${photos[i]}?auto=format&fit=crop&w=650&q=80)"></div>`;
+      const items = [
+        {
+          name: "Harbour Hotel Stockholm",
+          type: "Hotel",
+          desc: "Waterfront comfort · Breakfast available",
+          price: 1624
+        },
+        {
+          name: "Södermalm Residences",
+          type: "Property",
+          desc: "Thoughtfully designed city apartments",
+          price: 12900
+        },
+        {
+          name: "Vasastan Physio Clinic",
+          type: "Clinic",
+          desc: "Personalized care · 45 minute session",
+          price: 850
+        }
+      ];
+      const toast = (t) => {
+        let e = document.createElement("div");
+        e.className = "toast";
+        e.setAttribute("role", "status");
+        e.textContent = t;
+        document.body.append(e);
+        setTimeout(() => e.remove(), 3500);
+      };
+      const link = (t, p) =>
+        `<a class="${location.hash === "#" + p ? "active" : ""}" href="${p.split("/")[0] === SITE ? "" : "../" + p.split("/")[0] + "/index.html"}#${p}">${t}</a>`;
+      function render() {
+        let s = site(),
+          p = page();
+        document.body.dataset.site = s;
+        document.body.dataset.view =
+          S.user[s] &&
+          s !== "book" &&
+          !["login", "register", "reset"].includes(p)
+            ? "workspace"
+            : "public";
+        let label =
+          s === "book"
+            ? "Stays & experiences"
+            : s === "customers"
+              ? "Customer care"
+              : "Partner network";
+        $("#header").innerHTML =
+          `<div class="top"><a class="logo" href="#${s}/home">unified<span>.</span><small>${label}</small></a><div class="grow"></div><div class="switch">${s === "book" ? link("Explore", "book/home") + link("My reservation", "book/manage") + link("Check in", "book/checkin") : S.user[s] ? link("Workspace", s + "/home") : link("Home", s + "/home")}${link("Help", s + "/help")}</div>${S.user[s] ? `<button class="secondary" onclick="logout()">Sign out</button>` : b("Sign in", s + "/login", true)}</div>`;
+        let html;
+        if (["login", "register", "reset"].includes(p)) html = auth(s, p);
+        else if (p === "help") html = help(s);
+        else if (s === "book") html = booking(p);
+        else if (!S.user[s])
+          html = p === "home" ? landing(s) : auth(s, "login");
+        else html = portal(s, p);
+        $("#app").innerHTML = html;
+      }
+      function help(s) {
+        return `<div class="narrow"><div class="eyebrow">Support centre</div><h1>How can we help?</h1>${["How do I access my account?", "Are payments real?", "How do I manage my reservation?"].map((q, i) => `<details class="card"><summary>${q}</summary><p>${["Use the sign-in page with fictional demo details.", "No. All transactions and submissions are simulated.", "Open the booking website and select My reservation."][i]}</p></details>`).join("")}${b("Back home", s + "/home", true)}</div>`;
+      }
+      function landing(s) {
+        let c = s === "customers";
+        return `<section class="landing"><div class="landing-copy"><div class="eyebrow">${c ? "Your experience, connected" : "A better way to work together"}</div><h1>${c ? "Make yourself at home." : "A partnership built on clarity."}</h1><p>${c ? "Manage your stay, home, appointments and projects. Everything you need, whenever you need it." : "See your portfolio, track financial performance and manage service work in one connected workspace."}</p><div class="row">${b(c ? "Access my account" : "Access partner workspace", s + "/login")}${b("Create an account", s + "/register", true)}</div><p class="muted small">Interactive demonstration · Use fictional information only</p></div><div class="landing-photo ${c ? "customer-photo" : "partner-photo"}"></div></section><section class="section-title"><div class="eyebrow">Designed around you</div><h2>${c ? "Less admin. More living." : "Everything in view."}</h2></section><div class="grid feature-grid">${(c
+          ? [
+              [
+                "01",
+                "Manage your bookings",
+                "View stays and appointments, prepare for arrival and manage your reservation."
+              ],
+              [
+                "02",
+                "Stay on top of payments",
+                "View invoices, pay outstanding balances and access receipts."
+              ],
+              [
+                "03",
+                "Get support",
+                "Send requests, sign documents and stay informed."
+              ]
+            ]
+          : [
+              [
+                "01",
+                "Property owners",
+                "Track income, occupancy, statements and maintenance."
+              ],
+              [
+                "02",
+                "Service vendors",
+                "Accept assignments, quote, complete work and submit invoices."
+              ],
+              [
+                "03",
+                "Connected operations",
+                "Keep documents and communications together."
+              ]
+            ]
+        )
+          .map(([n, t, d]) =>
+            card(
+              t,
+              `<div class="feature-number">${n}</div><p>${d}</p>${b("Get started", s + "/login", true)}`
+            )
+          )
+          .join("")}</div>`;
+      }
+      function auth(s, p) {
+        let login = p === "login",
+          reset = p === "reset";
+        return `<div class="narrow"><div class="eyebrow">${s} workspace</div><h1>${reset ? "Reset password" : login ? "Welcome back" : "Create your account"}</h1><p class="muted">This is a demo. Use fictional information only.</p><div class="card">${form(reset ? "reset" : login ? "login" : "register", (!login && !reset ? field("Display name", "name") : "") + field("Demo email", "email", "email", "demo@example.com") + (!reset ? field("Demo password", "password", "password", "demo1234") : "") + (s === "partners" && !reset ? '<label>Workspace<select name="role"><option value="owner">Property owner</option><option value="vendor">Service vendor</option></select></label>' : ""), reset ? "Send mock reset link" : login ? "Sign in" : "Create demo account")}<div class="row" style="margin-top:18px">${b(login ? "Create account" : "Back to sign in", s + (login ? "/register" : "/login"), true)}${login ? b("Forgot password", s + "/reset", true) : ""}${s === "book" ? b("Continue as guest", "book/home", true) : ""}</div></div></div>`;
+      }
+      function searchbar() {
+        return `<div class="card search">${form("search", `<div class="fields"><label>Experience<select name="type"><option>Hotel</option><option>Property</option><option>Clinic</option><option>All</option></select></label>${field("Arrival / preferred date", "date", "date", "2026-12-12")}${field("Departure", "end", "date", "2026-12-14")}<label>Guests<select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>`, "Search availability")}</div>`;
+      }
+      function experiences() {
+        return `<div class="grid">${items.map((x, i) => card("", `${image(i)}<span class="pill">${x.type}</span><h2>${x.name}</h2><p class="muted">${x.desc}</p><div class="row"><strong>${money(x.price)}</strong><div class="grow"></div><button onclick="choose(${i})">Explore</button></div>`)).join("")}</div>`;
+      }
+      function booking(p) {
+        if (p === "home")
+          return (
+            `<div class="row"><span class="eyebrow">Stockholm · Sweden</span><div class="grow"></div>${b("Manage booking", "book/manage", true)}${b("Guest check-in", "book/checkin", true)}</div>` +
+            ["Hero", "Search", "Experiences"]
+              .map((x) =>
+                x === "Hero"
+                  ? `<section class="hero"><div class="eyebrow">Stay · Live · Feel better</div><h1>Find your next experience.</h1><p>Exceptional stays, welcoming homes and personal care. All in one place.</p></section>`
+                  : x === "Search"
+                    ? searchbar()
+                    : x === "Experiences"
+                      ? `<h2>Explore our destinations</h2>${experiences()}`
+                      : card(
+                          x,
+                          "<p>Personal service, flexible experiences and helpful support.</p>"
+                        )
+              )
+              .join("")
+          );
+        if (p === "results")
+          return `<h1>Find your experience</h1><p class="muted">Demo availability · ${esc(draft.date || "Flexible dates")}</p><label>Filter<select onchange="filter=this.value;render()"><option>All</option>${["Hotel", "Property", "Clinic"].map((x) => `<option ${filter === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><div class="grid">${items
+            .map((x, i) => ({ x, i }))
+            .filter(({ x }) => !filter || filter === "All" || x.type === filter)
+            .map(({ x, i }) =>
+              card(
+                x.name,
+                image(i) +
+                  `<p>${x.desc}</p><p class="price">${money(x.price)}</p><button onclick="choose(${i})">View details</button>`
+              )
+            )
+            .join("")}</div>`;
+        if (p === "detail") {
+          let x = items[draft.i || 0];
+          return `<div class="split"><div><div class="eyebrow">${x.type}</div><h1>${x.name}</h1>${image(draft.i || 0)}<p>${x.desc}</p>${card("What’s included", "<p>Flexible options, helpful staff and a seamless digital experience.</p>")}</div>${card("Choose your option", form("option", x.type === "Hotel" ? '<label>Room / rate<select name="option"><option>Deluxe room · Flexible</option><option>Standard room · Non-refundable</option></select></label>' + field("Nights", "qty", "number", draft.qty) : x.type === "Clinic" ? '<label>Practitioner<select name="option"><option>Anna Ek</option><option>Erik Holm</option></select></label>' + field("Appointment date", "date", "date", "2026-12-14") + '<label>Time<select name="time"><option>09:00</option><option>11:00</option><option>14:00</option></select></label>' : field("Preferred viewing date", "date", "date", "2026-12-14"), x.type === "Property" ? "Request viewing" : "Continue to checkout"))}</div>`;
+        }
+        if (p === "checkout")
+          return `<h1>${draft.type === "Property" ? "Request a viewing" : "Complete your booking"}</h1><div class="steps"><span class="on">1 Details</span><span>2 Payment</span><span>3 Confirmation</span></div><div class="split">${card("Your details", form("checkout", field("Full name", "name") + field("Email", "email", "email") + field("Phone (optional)", "phone", "tel", "", false) + (draft.type === "Hotel" ? '<label><input style="width:auto;display:inline" type="checkbox" name="extras"> Add breakfast · 150 SEK</label>' : "") + '<label><input style="width:auto;display:inline" required type="checkbox"> I accept the demo booking terms</label>', draft.type === "Property" ? "Submit viewing request" : "Continue to payment"))}${summary()}</div>`;
+        if (p === "payment")
+          return `<h1>Secure checkout</h1><div class="steps"><span>1 Details</span><span class="on">2 Payment</span><span>3 Confirmation</span></div><div class="split">${card("Simulated payment", '<div class="notice">Test payment only. Do not enter card information.</div>' + form("payment", '<label>Payment method<select><option>Demo card</option><option>Demo Swish</option></select></label><label>Test outcome<select name="outcome"><option value="success">Successful payment</option><option value="failure">Declined payment</option><option value="expired">Expired checkout</option></select></label>', "Pay " + money(total())))}${summary()}</div>`;
+        if (p === "confirmation")
+          return `<div class="narrow card"><span class="pill">Completed · Demo</span><h1>${draft.type === "Property" ? "Viewing requested" : "You’re booked!"}</h1><p>Reference: <strong>${esc(draft.ref)}</strong></p><p>${esc(draft.name || "Your experience")}</p>${b("Manage booking", "book/manage")}${b("Back to home", "book/home", true)}</div>`;
+        if (p === "manage")
+          return `<h1>Manage your booking</h1>${card("Find a demo booking", form("lookup", field("Booking reference", "ref", "text", S.bookings.at(-1)?.ref || "BKG-1024"), "Find booking"))}${
+            draft.lookup
+              ? bookingRows(
+                  S.bookings.filter((x) => x.ref === draft.lookup),
+                  true
+                )
+              : ""
+          }`;
+        if (p === "checkin")
+          return `<h1>Online check-in</h1>${card("Guest registration", form("checkin", field("Booking reference", "ref", "text", "BKG-1024") + field("Guest name", "name") + '<label>Arrival time<input type="time" required></label><label>Sample ID attachment<input type="file" accept="image/*,.pdf"></label><label><input type="checkbox" required style="width:auto;display:inline"> Confirm demo registration</label>', "Complete check-in"))}`;
+        return `<h1>Page not found</h1>${b("Home", "book/home")}`;
+      }
+      function total() {
+        return (
+          (draft.price || 0) * (draft.type === "Hotel" ? draft.qty || 1 : 1) +
+          (draft.extras ? 150 : 0)
+        );
+      }
+      function summary() {
+        return card(
+          "Booking summary",
+          `<h2>${esc(draft.name || items[0].name)}</h2><p>${esc(draft.option || draft.type)}</p><div class="line row">Total estimate<div class="grow"></div><strong>${money(total())}</strong></div><p class="muted">Illustrative tax-inclusive demo pricing.</p>`
+        );
+      }
+      function choose(i) {
+        draft = {
+          ...draft,
+          ...items[i],
+          i,
+          qty: draft.qty || 2,
+          extras: false
+        };
+        go("book/detail");
+      }
+      const customerNav = [
+        ["Overview", "home"],
+        ["Bookings", "bookings"],
+        ["Invoices", "invoices"],
+        ["Payments", "payments"],
+        ["Requests", "requests"],
+        ["Documents", "documents"],
+        ["Check-in", "checkin"],
+        ["Projects & approvals", "projects"],
+        ["Messages", "messages"],
+        ["Profile & privacy", "profile"]
+      ];
+      const ownerNav = [
+        ["Overview", "home"],
+        ["Properties", "properties"],
+        ["Statements", "statements"],
+        ["Calendar", "calendar"],
+        ["Work orders", "jobs"],
+        ["Messages", "messages"],
+        ["Profile", "profile"]
+      ];
+      const vendorNav = [
+        ["Overview", "home"],
+        ["Work orders", "jobs"],
+        ["Invoices", "vendor-invoices"],
+        ["Messages", "messages"],
+        ["Profile", "profile"]
+      ];
+      function bookingRows(rows, publicMode = false) {
+        return (
+          rows
+            .map((x, i) =>
+              card(
+                esc(x.name),
+                `<div class="row"><span class="pill">${esc(x.status)}</span><span>${esc(x.ref)}</span></div><p>${esc(x.date || "Demo reservation")} · ${money(x.total)}</p>${x.status !== "Cancelled" ? `<div class="row"><button onclick="changeBooking('${x.ref}')">Change date</button><button class="secondary" onclick="cancelBooking('${x.ref}')">Cancel booking</button>${b("Check in", SITE === "customers" ? "customers/hotel-checkin" : "book/checkin", true)}</div>` : ""}`
+              )
+            )
+            .join("") || '<p class="muted">No bookings found.</p>'
+        );
+      }
+      function portal(s, p) {
+        let customer = s === "customers",
+          owner = S.role === "owner",
+          nav = customer ? customerNav : owner ? ownerNav : vendorNav;
+        let content = "";
+        if (p === "home") {
+          content = (
+            customer
+              ? ["Welcome", "Metrics", "Bookings", "Quick actions"]
+              : ["Welcome", "Metrics", "Work orders"]
+          )
+            .map((x) =>
+              x === "Welcome"
+                ? `<div class="eyebrow">${customer ? "Customer experience" : owner ? "Owner workspace" : "Vendor workspace"}</div><h1>Welcome back, ${esc(S.user[s])}</h1><p class="muted">Everything you need, in one place.</p>`
+                : x === "Metrics"
+                  ? `<div class="grid">${(customer
+                      ? [
+                          [
+                            "Upcoming bookings",
+                            S.bookings.filter((x) => x.status === "Confirmed")
+                              .length
+                          ],
+                          [
+                            "Outstanding",
+                            money(
+                              S.invoices
+                                .filter((x) => x.status === "Unpaid")
+                                .reduce((a, x) => a + x.total, 0)
+                            )
+                          ],
+                          ["Requests", S.requests.length]
+                        ]
+                      : owner
+                        ? [
+                            ["Net income", money(84200)],
+                            ["Occupancy", "94%"],
+                            ["Open work orders", S.jobs.length]
+                          ]
+                        : [
+                            ["Assigned jobs", S.jobs.length],
+                            [
+                              "Completed",
+                              S.jobs.filter((x) => x.status === "Completed")
+                                .length
+                            ],
+                            ["Pending invoices", "1"]
+                          ]
+                    )
+                      .map(([a, v]) => card(a, `<div class="stat">${v}</div>`))
+                      .join("")}</div>`
+                  : x === "Bookings"
+                    ? bookingRows(S.bookings)
+                    : x === "Quick actions"
+                      ? card(
+                          x,
+                          `<div class="row">${b("Pay invoice", "customers/invoices")}${b("New request", "customers/requests", true)}${b("View documents", "customers/documents", true)}</div>`
+                        )
+                      : x === "Work orders"
+                        ? card(x, b("View work orders", "partners/jobs"))
+                        : card(x, "<p>Contact support for assistance.</p>")
+            )
+            .join("");
+        } else if (p === "bookings") content = bookingRows(S.bookings);
+        else if (p === "invoice-checkout") {
+          let x = S.invoices.find((x) => x.ref === draft.invoice);
+          content = x
+            ? `<div class="split">${card("Payment details", form("invoice-payment", '<div class="notice">Demo only. No card details needed.</div><label>Outcome<select name="outcome"><option value="success">Successful payment</option><option value="failure">Declined payment</option></select></label>', "Pay " + money(x.total)))}${card("Invoice summary", `<h2>${x.name}</h2><p>${x.ref}</p><div class="price">${money(x.total)}</div>`)}</div>`
+            : b("Back to invoices", "customers/invoices");
+        } else if (p === "invoices" || p === "payments")
+          content =
+            S.invoices
+              .filter((x) => p === "invoices" || x.status === "Paid")
+              .map((x) =>
+                card(
+                  x.name,
+                  `<p>${x.ref} · ${money(x.total)} · <span class="pill">${x.status}</span></p>${x.status === "Unpaid" ? `<button onclick="payInvoice('${x.ref}')">Pay now (demo)</button>` : `<button onclick="download('${x.ref} receipt','Demo receipt: ${x.ref} | ${x.total} SEK')">Download receipt</button>`}`
+                )
+              )
+              .join("") || "<p>No payments yet.</p>";
+        else if (p === "requests")
+          content =
+            card(
+              "Create a service request",
+              form(
+                "request",
+                field("Subject", "name") +
+                  '<label>Category<select name="category"><option>Maintenance</option><option>Billing</option><option>General</option></select></label><label>Description<textarea name="description" required></textarea></label><label>Sample attachment<input type="file"></label>',
+                "Submit request"
+              )
+            ) +
+            S.requests
+              .map((x) =>
+                card(
+                  esc(x.name),
+                  `<span class="pill">Open</span><p>${esc(x.category)}</p>`
+                )
+              )
+              .join("");
+        else if (p === "documents")
+          content = S.docs
+            .map((x, i) =>
+              card(
+                x.name,
+                `<p>${x.status}</p><button class="secondary" onclick="download('sample-agreement','Sample agreement — demonstration only')">Preview sample</button>${x.status !== "Signed" ? form("sign", `<input type="hidden" name="i" value="${i}">${field("Type your signature", "signature")}<label><input type="checkbox" style="width:auto;display:inline" required> I agree to this simulated signature</label>`, "Sign document") : ""}`
+              )
+            )
+            .join("");
+        else if (p === "hotel-checkin") content = booking("checkin");
+        else if (p === "checkin")
+          content = card(
+            "Select your check-in type",
+            `<div class="row">${b("Hotel registration", "customers/hotel-checkin")}${b("Clinic intake", "customers/intake", true)}${b("Tenant move-in", "customers/move-in", true)}</div>`
+          );
+        else if (p === "intake" || p === "move-in")
+          content = card(
+            p === "intake" ? "Demo clinic intake" : "Move-in checklist",
+            form(
+              "submit",
+              p === "intake"
+                ? "<p>Use fictional details only.</p><label>Sample questionnaire<textarea required></textarea></label>"
+                : field("Electricity meter reading", "meter", "number") +
+                    '<label><input type="checkbox" required style="width:auto;display:inline"> Keys received</label>',
+              "Submit demo form"
+            )
+          );
+        else if (p === "projects")
+          content =
+            card(
+              "Office fit-out · 75% complete",
+              '<div class="bar"><i style="width:75%"></i></div><p>Milestone: installation completed</p><button onclick="this.disabled=true;this.textContent=\'Milestone accepted\';toast(\'Demo milestone accepted\')">Accept milestone</button>'
+            ) +
+            S.approvals
+              .map((x, i) =>
+                card(
+                  x.name,
+                  `<p>${x.status}</p>${x.status === "Pending" ? `<button onclick="approval(${i},true)">Approve</button> <button class="secondary" onclick="approval(${i},false)">Reject</button>` : ""}`
+                )
+              )
+              .join("");
+        else if (p === "properties")
+          content = card(
+            "Södermalm Residences",
+            image(1) +
+              "<p>7 units · 94% illustrative occupancy</p>" +
+              b("View calendar", "partners/calendar")
+          );
+        else if (p === "statements")
+          content = card(
+            "November 2026 statement",
+            `<p>Income ${money(100000)}</p><p>Expenses ${money(7800)}</p><p>Management fee ${money(8000)}</p><h2>Net ${money(84200)}</h2><button onclick="download('November-statement','Demo statement | Net 84200 SEK')">Download statement</button>`
+          );
+        else if (p === "calendar")
+          content = card(
+            "Block availability",
+            form(
+              "block",
+              field("Start date", "start", "date") +
+                field("End date", "end", "date"),
+              "Block demo dates"
+            ) + `<p>${esc(S.block || "No dates blocked")}</p>`
+          );
+        else if (p === "jobs" || p === "vendor-invoices")
+          content = S.jobs
+            .map((x, i) =>
+              card(
+                x.name,
+                `<p>${x.ref} · <span class="pill">${x.status}</span></p>${owner ? '<p class="muted">Owner view · Status tracking</p>' : p === "vendor-invoices" ? (x.status === "Completed" ? form("bill", `<input type="hidden" name="i" value="${i}">${field("Invoice amount SEK", "amount", "number")}`, "Submit invoice") : `<p>${x.status === "Invoiced" ? "Invoice submitted" : "Complete the job before invoicing"}</p>`) : x.status === "Assigned" ? `<button onclick="job(${i},'Accepted')">Accept job</button> <button class="secondary" onclick="job(${i},'Declined')">Decline</button>` : x.status === "Accepted" ? form("quote", `<input type="hidden" name="i" value="${i}">${field("Quote amount SEK", "amount", "number")}`, "Submit quote") : x.status === "Quoted" ? `<button onclick="job(${i},'Approved')">Simulate staff approval</button>` : x.status === "Approved" ? `<button onclick="job(${i},'In progress')">Start work</button>` : x.status === "In progress" ? form("complete", `<input type="hidden" name="i" value="${i}"><label>Sample photos<input type="file" multiple></label><label>Completion notes<textarea required></textarea></label>`, "Complete work") : ""}`
+              )
+            )
+            .join("");
+        else if (p === "messages")
+          content = card(
+            "Messages",
+            `<p class="muted">Demo conversation with support</p>${(S.messages || []).map((x) => `<div class="line">${esc(x)}</div>`).join("")}${form("message", '<label>Message<textarea name="message" required></textarea></label>', "Send")}`
+          );
+        else if (p === "profile")
+          content =
+            card(
+              "Profile",
+              form(
+                "profile",
+                field("Display name", "name", "text", S.user[s]) +
+                  "<label>Preferred language<select><option>English</option><option>Svenska</option></select></label>",
+                "Save demo profile"
+              )
+            ) +
+            card(
+              "Privacy",
+              `<button onclick="download('demo-data','Fictional demo account export')">Export sample data</button> <button class="secondary" onclick="toast('Demo erasure request submitted')">Request erasure</button>`
+            );
+        else content = "<p>Page not found.</p>";
+        return `<div class="shell"><aside><div class="eyebrow">${customer ? "My account" : S.role + " workspace"}</div><nav>${nav.map(([t, r]) => link(t, s + "/" + r)).join("")}</nav>${!customer ? "<button class=\"secondary\" onclick=\"S.role=S.role==='owner'?'vendor':'owner';save();go('partners/home');render()\">Switch demo role</button>" : ""}</aside><section>${p !== "home" ? `<h1>${esc(nav.find((x) => x[1] === p)?.[0] || p.replace("-", " "))}</h1>` : ""}${content}</section></div>`;
+      }
+      function act(a, d) {
+        let s = site();
+        if (a === "login" || a === "register") {
+          S.user[s] = d.name || "Demo user";
+          if (d.role) S.role = d.role;
+          save();
+          go(s === "book" ? "book/home" : s + "/home");
+          return;
+        }
+        if (a === "reset") {
+          toast("Mock reset link sent");
+          go(s + "/login");
+          return;
+        }
+        if (a === "search") {
+          if (d.end <= d.date && d.type === "Hotel") {
+            toast("Departure must be after arrival");
+            return;
+          }
+          draft.date = d.date;
+          draft.qty = Math.max(
+            1,
+            Math.round((new Date(d.end) - new Date(d.date)) / 86400000) || 1
+          );
+          filter = d.type;
+          go("book/results");
+          return;
+        }
+        if (a === "option") {
+          if (d.qty && (+d.qty < 1 || +d.qty > 30)) {
+            toast("Choose 1–30 nights");
+            return;
+          }
+          Object.assign(draft, {
+            option: d.option || "Viewing",
+            qty: +d.qty || draft.qty,
+            date: d.date || draft.date
+          });
+          go("book/checkout");
+          return;
+        }
+        if (a === "checkout") {
+          draft.extras = !!d.extras;
+          if (draft.type === "Property") {
+            draft.ref = "VIEW-" + Date.now().toString().slice(-6);
+            go("book/confirmation");
+          } else go("book/payment");
+          return;
+        }
+        if (a === "payment") {
+          if (d.outcome !== "success") {
+            toast(
+              d.outcome === "expired"
+                ? "Checkout expired. Retry when ready."
+                : "Payment declined. Try again."
+            );
+            return;
+          }
+          draft.ref = "BKG-" + Date.now().toString().slice(-6);
+          S.bookings.push({
+            name: draft.name,
+            ref: draft.ref,
+            status: "Confirmed",
+            total: total(),
+            date: draft.date || "Demo dates"
+          });
+          save();
+          go("book/confirmation");
+          return;
+        }
+        if (a === "lookup") {
+          draft.lookup = d.ref;
+          render();
+          return;
+        }
+        if (a === "checkin") {
+          let x = S.bookings.find(
+            (x) => x.ref === d.ref && x.status === "Confirmed"
+          );
+          if (!x) {
+            toast("Confirmed demo booking not found");
+            return;
+          }
+          x.status = "Checked in";
+          save();
+          toast("Demo check-in complete");
+          go(s === "customers" ? "customers/bookings" : "book/manage");
+          return;
+        }
+        if (a === "invoice-payment") {
+          if (d.outcome !== "success") {
+            toast("Payment declined. Try again.");
+            return;
+          }
+          S.invoices.find((x) => x.ref === draft.invoice).status = "Paid";
+          save();
+          go("customers/payments");
+          toast("Demo payment successful");
+          return;
+        }
+        if (a === "request")
+          S.requests.push({ name: d.name, category: d.category });
+        if (a === "sign") S.docs[+d.i].status = "Signed";
+        if (a === "block") {
+          if (d.end < d.start) {
+            toast("End date must follow start date");
+            return;
+          }
+          S.block = d.start + " to " + d.end;
+        }
+        if (a === "quote" || a === "bill") {
+          if (+d.amount <= 0) {
+            toast("Enter a positive amount");
+            return;
+          }
+          S.jobs[+d.i].status = a === "quote" ? "Quoted" : "Invoiced";
+        }
+        if (a === "complete") S.jobs[+d.i].status = "Completed";
+        if (a === "message") {
+          S.messages ??= [];
+          S.messages.push(d.message);
+        }
+        if (a === "profile") S.user[s] = d.name;
+        save();
+        render();
+        toast("Demo action completed");
+      }
+      function logout() {
+        delete S.user[site()];
+        save();
+        go(site() + "/home");
+        render();
+      }
+      function changeBooking(ref) {
+        let d = prompt("New demo arrival date (YYYY-MM-DD)");
+        if (!d) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d))) {
+          toast("Invalid date");
+          return;
+        }
+        S.bookings.find((x) => x.ref === ref).date = d;
+        save();
+        render();
+        toast("Demo dates changed");
+      }
+      function cancelBooking(ref) {
+        if (
+          confirm(
+            "Cancel this demo booking? Refund eligibility is not calculated."
+          )
+        ) {
+          S.bookings.find((x) => x.ref === ref).status = "Cancelled";
+          save();
+          render();
+          toast("Demo booking cancelled");
+        }
+      }
+      function payInvoice(ref) {
+        draft.invoice = ref;
+        go("customers/invoice-checkout");
+      }
+      function approval(i, yes) {
+        if (!yes && !prompt("Reason for rejection")) return;
+        S.approvals[i].status = yes ? "Approved" : "Rejected";
+        save();
+        render();
+        toast("Decision recorded");
+      }
+      function job(i, status) {
+        S.jobs[i].status = status;
+        save();
+        render();
+        toast("Demo status updated");
+      }
+      function download(name, content) {
+        let u = URL.createObjectURL(
+            new Blob([content], { type: "text/plain" })
+          ),
+          a = document.createElement("a");
+        a.href = u;
+        a.download = name + ".txt";
+        a.click();
+        URL.revokeObjectURL(u);
+      }
+      window.addEventListener("hashchange", () => {
+        render();
+        window.scrollTo(0, 0);
+      });
+      render();
+    </script>
+  </body>
+</html>

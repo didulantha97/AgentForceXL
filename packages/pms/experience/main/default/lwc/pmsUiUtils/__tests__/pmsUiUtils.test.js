@@ -55,6 +55,8 @@ describe("pmsUiUtils", () => {
     expect(isSafeLink("/page", true)).toBe(true);
     expect(isSafeLink("/page", false)).toBe(false);
     expect(isSafeLink("//evil.com", true)).toBe(false);
+    expect(isSafeLink("/\\evil.com", true)).toBe(false);
+    expect(isSafeLink("/a\\b", true)).toBe(false);
     expect(isSafeLink(["java", "script:alert(1)"].join(""), true)).toBe(false);
   });
 

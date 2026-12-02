@@ -1,0 +1,25 @@
+<template>
+  <div class="pms-root auth" style={rootStyle}>
+    <section class="visual" style={visualStyle}>
+      <template lwc:if={hasImageAlt}>
+        <span class="pms-sr-only">{imageAlt}</span>
+      </template>
+      <div class="shade"></div>
+      <div class="visual-text">
+        <p class="eyebrow">{brandLine}</p>
+        <p class="headline">{headlineText}</p>
+        <p class="lead">{bodyText}</p>
+      </div>
+    </section>
+    <main class="panel">
+      <div class="panel-inner">
+        <p class="panel-eyebrow">{eyebrowText}</p>
+        <h1 class="panel-title">{formTitle}</h1>
+        <template lwc:if={formIntro}>
+          <p class="panel-intro">{formIntro}</p>
+        </template>
+        <slot></slot>
+      </div>
+    </main>
+  </div>
+</template>

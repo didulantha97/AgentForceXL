@@ -208,7 +208,56 @@ import checkinSignConsent from "@salesforce/label/c.PMS_CheckIn_Sign_Consent";
 import checkinSignClear from "@salesforce/label/c.PMS_CheckIn_Sign_Clear";
 import checkinSignPadAria from "@salesforce/label/c.PMS_CheckIn_Sign_Pad_Aria";
 import checkinSignRequired from "@salesforce/label/c.PMS_CheckIn_Sign_Required";
-
+import siteBrandDefault from "@salesforce/label/c.PMS_Site_Brand_Default";
+import siteSignIn from "@salesforce/label/c.PMS_Site_Sign_In";
+import siteSignOut from "@salesforce/label/c.PMS_Site_Sign_Out";
+import siteSkip from "@salesforce/label/c.PMS_Site_Skip";
+import siteHeaderAria from "@salesforce/label/c.PMS_Site_Header_Aria";
+import siteNavAria from "@salesforce/label/c.PMS_Site_Nav_Aria";
+import siteSidebarAria from "@salesforce/label/c.PMS_Site_Sidebar_Aria";
+import landingEyebrow from "@salesforce/label/c.PMS_Landing_Eyebrow";
+import landingHeadline from "@salesforce/label/c.PMS_Landing_Headline";
+import landingText from "@salesforce/label/c.PMS_Landing_Text";
+import heroHeadline from "@salesforce/label/c.PMS_Hero_Headline";
+import heroSubtitle from "@salesforce/label/c.PMS_Hero_Subtitle";
+import heroManage from "@salesforce/label/c.PMS_Hero_Manage";
+import heroCheckin from "@salesforce/label/c.PMS_Hero_Checkin";
+import authEyebrow from "@salesforce/label/c.PMS_Auth_Eyebrow";
+import authHeadline from "@salesforce/label/c.PMS_Auth_Headline";
+import authText from "@salesforce/label/c.PMS_Auth_Text";
+import loginTitle from "@salesforce/label/c.PMS_Login_Title";
+import loginIntro from "@salesforce/label/c.PMS_Login_Intro";
+import loginEmail from "@salesforce/label/c.PMS_Login_Email";
+import loginPassword from "@salesforce/label/c.PMS_Login_Password";
+import loginShowPassword from "@salesforce/label/c.PMS_Login_Show_Password";
+import loginHidePassword from "@salesforce/label/c.PMS_Login_Hide_Password";
+import loginForgot from "@salesforce/label/c.PMS_Login_Forgot";
+import loginSigningIn from "@salesforce/label/c.PMS_Login_Signing_In";
+import loginError from "@salesforce/label/c.PMS_Login_Error";
+import loginGuest from "@salesforce/label/c.PMS_Login_Guest";
+import forgotTitle from "@salesforce/label/c.PMS_Forgot_Title";
+import forgotIntro from "@salesforce/label/c.PMS_Forgot_Intro";
+import forgotSubmit from "@salesforce/label/c.PMS_Forgot_Submit";
+import forgotSending from "@salesforce/label/c.PMS_Forgot_Sending";
+import forgotSent from "@salesforce/label/c.PMS_Forgot_Sent";
+import forgotBack from "@salesforce/label/c.PMS_Forgot_Back";
+import setPwTitle from "@salesforce/label/c.PMS_SetPw_Title";
+import setPwIntro from "@salesforce/label/c.PMS_SetPw_Intro";
+import setPwCurrent from "@salesforce/label/c.PMS_SetPw_Current";
+import setPwNew from "@salesforce/label/c.PMS_SetPw_New";
+import setPwConfirm from "@salesforce/label/c.PMS_SetPw_Confirm";
+import setPwSubmit from "@salesforce/label/c.PMS_SetPw_Submit";
+import setPwSaving from "@salesforce/label/c.PMS_SetPw_Saving";
+import setPwShort from "@salesforce/label/c.PMS_SetPw_Short";
+import setPwMismatch from "@salesforce/label/c.PMS_SetPw_Mismatch";
+import setPwFailed from "@salesforce/label/c.PMS_SetPw_Failed";
+import setPwDone from "@salesforce/label/c.PMS_SetPw_Done";
+import landingOpenAccount from "@salesforce/label/c.PMS_Landing_Open_Account";
+import stepSearch from "@salesforce/label/c.PMS_Step_Search";
+import stepDetails from "@salesforce/label/c.PMS_Step_Details";
+import stepExtras from "@salesforce/label/c.PMS_Step_Extras";
+import stepPayment from "@salesforce/label/c.PMS_Step_Payment";
+import stepConfirmed from "@salesforce/label/c.PMS_Step_Confirmed";
 export const LABELS = {
   loading,
   retry,
@@ -418,5 +467,55 @@ export const LABELS = {
   checkinSignConsent,
   checkinSignClear,
   checkinSignPadAria,
-  checkinSignRequired
+  checkinSignRequired,
+  siteBrandDefault,
+  siteSignIn,
+  siteSignOut,
+  siteSkip,
+  siteHeaderAria,
+  siteNavAria,
+  siteSidebarAria,
+  landingEyebrow,
+  landingHeadline,
+  landingText,
+  heroHeadline,
+  heroSubtitle,
+  heroManage,
+  heroCheckin,
+  authEyebrow,
+  authHeadline,
+  authText,
+  loginTitle,
+  loginIntro,
+  loginEmail,
+  loginPassword,
+  loginShowPassword,
+  loginHidePassword,
+  loginForgot,
+  loginSigningIn,
+  loginError,
+  loginGuest,
+  forgotTitle,
+  forgotIntro,
+  forgotSubmit,
+  forgotSending,
+  forgotSent,
+  forgotBack,
+  setPwTitle,
+  setPwIntro,
+  setPwCurrent,
+  setPwNew,
+  setPwConfirm,
+  setPwSubmit,
+  setPwSaving,
+  setPwShort,
+  setPwMismatch,
+  setPwFailed,
+  setPwDone,
+  landingOpenAccount,
+  stepSearch,
+  stepDetails,
+  stepExtras,
+  stepPayment,
+  stepConfirmed
 };

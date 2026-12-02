@@ -4,7 +4,7 @@
   "contentBody": {
     "activeViewId": "bookings",
     "configurationTags": [],
-    "pageAccess": "UseParent",
+    "pageAccess": "RequiresLogin",
     "routeType": "custom-bookings",
     "urlPrefix": "bookings"
   },

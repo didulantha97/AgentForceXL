@@ -32,7 +32,7 @@
   max-height: 90vh;
   overflow: auto;
   padding: 1.25rem;
-  background: #fff;
+  background: var(--pms-surface);
   border-radius: 0.5rem;
 }
 
@@ -44,15 +44,15 @@
 .dialog-keep {
   min-height: 2rem;
   padding: 0 1rem;
-  border: 1px solid #747474;
+  border: 1px solid var(--pms-input-border);
   border-radius: 0.25rem;
-  background: #fff;
+  background: var(--pms-surface);
   cursor: pointer;
 }
 
 .dialog-keep:focus-visible {
-  outline: 2px solid #0176d3;
-  outline-offset: 2px;
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
 }
 
 .intro,
@@ -68,7 +68,7 @@
 .erasure {
   margin-top: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #c9c9c9;
+  border-top: 1px solid var(--pms-border);
 }
 
 .row {

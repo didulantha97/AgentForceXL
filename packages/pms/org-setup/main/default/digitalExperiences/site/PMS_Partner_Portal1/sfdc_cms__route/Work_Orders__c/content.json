@@ -4,7 +4,7 @@
   "contentBody": {
     "activeViewId": "workOrders",
     "configurationTags": [],
-    "pageAccess": "UseParent",
+    "pageAccess": "RequiresLogin",
     "routeType": "custom-work-orders",
     "urlPrefix": "work-orders"
   },

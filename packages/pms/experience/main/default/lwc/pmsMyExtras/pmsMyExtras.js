@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getMyExtras from "@salesforce/apex/PMS_PortalExtrasController.getMyExtras";
 import getBookingExtras from "@salesforce/apex/PMS_PortalExtrasController.getBookingExtras";
@@ -40,6 +41,7 @@ export default class PmsMyExtras extends PmsPortalBase {
   actionError;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

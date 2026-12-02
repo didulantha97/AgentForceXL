@@ -25,36 +25,14 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Customer care",
+                        "headline": "Make yourself at home.",
+                        "text": "Your bookings, payments and everyday essentials, thoughtfully connected.",
+                        "defaultStartUrl": "/overview"
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "ee7417df-7e78-4288-85b3-ac24f654a411",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "forgotPasswordLabel": "Forgot your password?",
-                        "forgotPasswordUrl": "/ForgotPassword",
-                        "loginButtonLabel": "Log In",
-                        "passwordLabel": "Password",
-                        "selfRegisterLabel": "Not a member?",
-                        "selfRegisterUrl": "/SelfRegister",
-                        "startUrl": "",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:loginForm",
-                      "id": "de0f9c4e-9b70-4961-88eb-3101d5dd512e",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "employeeLoginLinkLabel": "Are you an employee? Log in"
-                      },
-                      "definition": "community_login:employeeLoginLink",
-                      "id": "b6a88264-ca8f-4aed-b0b0-b2b2a809d162",
+                      "definition": "c:pmsLoginForm",
+                      "id": "94609f2b-6b15-4ece-b885-5342f0fcb969",
                       "type": "component"
                     }
                   ],

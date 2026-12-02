@@ -12,7 +12,7 @@
  * Personas
  *   Admin   PMS_Core_Admin + PMS_App_Access + the Experience admin sets (see ADMIN_SETS)
  *   Staff   PMS_Standard_User permission set group, minus PMS_Standard_User_Muting
- *   Portal  PMS_Customer_Portal, PMS_Partner_Portal, PMS_Guest_Check_In, PMS_Public_Booking
+ *   Portal  PMS_Customer_Portal, PMS_Partner_Portal, PMS_Guest_Check_In, PMS_Public_Booking, PMS_Site_Login_Guest
  *
  * Policies (a violation is a "GAP" row; the script exits 1 under --check):
  *   Admin   must have every custom object CRUD, every settable field (edit unless formula/roll-up/auto
@@ -69,7 +69,8 @@ const PORTAL_SETS = [
   "PMS_Customer_Portal",
   "PMS_Partner_Portal",
   "PMS_Guest_Check_In",
-  "PMS_Public_Booking"
+  "PMS_Public_Booking",
+  "PMS_Site_Login_Guest"
 ];
 // Granted to the PMS Payments site guest user by profile / PMS_Payment_Link; not a persona but a portal class.
 const OTHER_PORTAL_SETS = ["PMS_Payment_Link"];
@@ -917,11 +918,16 @@ const PORTAL_EXPECT = {
     "PMS_PortalExtrasController",
     "PMS_PortalMoneyController",
     "PMS_PortalPrivacyController",
-    "PMS_PortalV2Controller"
+    "PMS_PortalV2Controller",
+    "PMS_SiteLoginController"
   ],
-  PMS_Partner_Portal: ["PMS_PartnerPortalController"],
+  PMS_Partner_Portal: [
+    "PMS_PartnerPortalController",
+    "PMS_SiteLoginController"
+  ],
   PMS_Guest_Check_In: ["PMS_GuestCheckInController"],
-  PMS_Public_Booking: ["PMS_PublicBookingController"]
+  PMS_Public_Booking: ["PMS_PublicBookingController"],
+  PMS_Site_Login_Guest: ["PMS_SiteLoginController"]
 };
 for (const [set, expect] of Object.entries(PORTAL_EXPECT)) {
   for (const c of expect) {
@@ -956,9 +962,9 @@ for (const [site, set] of Object.entries(siteLwcs)) {
     sitePages.push({ site, lwc: l, apex: needs });
     for (const a of needs) {
       if ((GUEST_LINK_ONLY[site] || []).includes(a)) continue;
-      const personaSets = [SITE_SET[site]].concat(
-        site === "PMS_Booking1" ? ["PMS_Guest_Check_In"] : []
-      );
+      const personaSets = [SITE_SET[site]]
+        .concat(site === "PMS_Booking1" ? ["PMS_Guest_Check_In"] : [])
+        .concat(["PMS_Site_Login_Guest"]);
       if (!personaSets.some((s) => SETS[s] && SETS[s].classes.has(a))) {
         gap(
           "Portal",

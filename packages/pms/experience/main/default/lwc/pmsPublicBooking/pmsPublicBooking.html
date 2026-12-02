@@ -1,9 +1,33 @@
 <template>
   <div class={rootClass} style={rootStyle}>
-    <header class="pms-header">
-      <h1 class="pms-title">{heading}</h1>
-      <p class="pms-intro">{intro}</p>
-    </header>
+    <template lwc:if={showHero}>
+      <header class="pms-header">
+        <h1 class="pms-title">{heading}</h1>
+        <p class="pms-intro">{intro}</p>
+        <template lwc:if={showSteps}>
+          <ol class="pms-steps" aria-label="Booking progress">
+            <template for:each={steps} for:item="st">
+              <li key={st.key} class={st.className} aria-current={st.current}>
+                {st.label}
+              </li>
+            </template>
+          </ol>
+        </template>
+      </header>
+    </template>
+    <template lwc:else>
+      <div class="pms-steps-bar">
+        <template lwc:if={showSteps}>
+          <ol class="pms-steps" aria-label="Booking progress">
+            <template for:each={steps} for:item="st">
+              <li key={st.key} class={st.className} aria-current={st.current}>
+                {st.label}
+              </li>
+            </template>
+          </ol>
+        </template>
+      </div>
+    </template>
 
     <template lwc:if={loading}>
       <div class="pms-loading">

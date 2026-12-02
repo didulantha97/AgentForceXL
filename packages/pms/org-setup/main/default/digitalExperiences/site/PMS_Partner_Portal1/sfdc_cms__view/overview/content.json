@@ -1,0 +1,78 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Overview",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"657f0d58-8975-48f3-ac48-2a0888cafca8\",\"columns\":[{\"UUID\":\"ae35e42c-1642-4882-88e2-b63e1b8a6f01\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:pmsPartnerPortal",
+                      "id": "dd98ec83-d63b-4c2e-a8d9-1b3a4365cd9e",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "ae35e42c-1642-4882-88e2-b63e1b8a6f01",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "657f0d58-8975-48f3-ac48-2a0888cafca8",
+              "type": "component"
+            }
+          ],
+          "id": "a75c9ecb-d91a-4014-9b6c-c20dcc210c8f",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Overview",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "8f9ea126-6004-42a2-824e-7630c4a1c86d",
+              "type": "component"
+            }
+          ],
+          "id": "76be87af-b01c-4f2f-a030-228d759c038f",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "c8ade440-c159-4143-b261-17b401c33289",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-overview"
+  },
+  "urlName": "overview"
+}

@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getBooking from "@salesforce/apex/PMS_BookingManageController.getBooking";
 import quoteCancel from "@salesforce/apex/PMS_BookingManageController.quoteCancel";
@@ -38,6 +39,7 @@ export default class PmsMyBookingManage extends PmsPortalBase {
   actionError;
 
   connectedCallback() {
+    loadPortalFonts(this);
     const p = new URLSearchParams(window.location.search || "");
     this.bookingId = p.get("bookingId") || p.get("id") || undefined;
     this.accessKey = p.get("key") || p.get("k") || undefined;

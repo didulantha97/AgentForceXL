@@ -4,10 +4,10 @@
     <containerType>Network</containerType>
     <label>Default Navigation</label>
     <navigationMenuItem>
-        <label>Home</label>
+        <label>Overview</label>
         <position>1</position>
         <publiclyAvailable>false</publiclyAvailable>
-        <target>/</target>
+        <target>/overview</target>
         <type>InternalLink</type>
     </navigationMenuItem>
     <navigationMenuItem>

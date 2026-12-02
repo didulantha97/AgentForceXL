@@ -25,26 +25,13 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Stays & experiences",
+                        "headline": "Find your next escape.",
+                        "text": "Book exceptional stays and experiences, all in one place."
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "13f99611-d8a1-4e3b-8514-95bcbe251f9d",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "cancelButtonLabel": "Cancel",
-                        "checkEmailUrl": "./CheckPasswordResetEmail",
-                        "instructionsLabel": "To reset your password, enter your username. We'll send a reset-password link to the email address associated with your account.",
-                        "submitButtonLabel": "Reset",
-                        "titleLabel": "Forgot your password?",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:forgotPassword",
-                      "id": "2868f1ba-0af2-41af-b372-ffbe905b4d24",
+                      "definition": "c:pmsForgotPassword",
+                      "id": "cb87b9c6-8954-4e85-be2e-a24f9235b715",
                       "type": "component"
                     }
                   ],

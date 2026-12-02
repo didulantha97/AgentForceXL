@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Overview",
+  "contentBody": {
+    "activeViewId": "overview",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-overview",
+    "urlPrefix": "overview"
+  },
+  "urlName": "overview"
+}

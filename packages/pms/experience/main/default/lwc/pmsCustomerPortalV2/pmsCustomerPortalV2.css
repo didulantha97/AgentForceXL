@@ -1,13 +1,20 @@
+@import "c/pmsUiStyles";
+
 .portal {
-  max-width: 1000px;
+  max-width: var(--pms-max-w);
   margin: 0 auto;
   padding: 1rem;
-  color: #1f2933;
-  font-size: 0.95rem;
+  background: var(--pms-page);
+  color: var(--pms-text);
+  font-family: var(--pms-font);
+  font-size: 1rem;
 }
 .hero h1 {
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-family: var(--pms-display-font);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   margin: 0;
 }
 .hero {
@@ -18,7 +25,7 @@
   min-height: 6rem;
 }
 .muted {
-  color: #616e7c;
+  color: var(--pms-muted);
 }
 .small {
   font-size: 0.85rem;
@@ -33,9 +40,9 @@
   white-space: pre-wrap;
 }
 .card {
-  background: #fff;
-  border: 1px solid #e4e7eb;
-  border-radius: 10px;
+  background: var(--pms-surface);
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius-card);
   padding: 1rem 1.25rem;
   margin: 0.75rem 0;
 }
@@ -71,9 +78,9 @@
   margin-top: 0.8rem;
 }
 .panel {
-  background: #f8fafc;
-  border: 1px solid #e4e7eb;
-  border-radius: 8px;
+  background: var(--pms-soft);
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius-input);
   padding: 0.8rem 1rem;
   margin-top: 0.8rem;
 }
@@ -81,9 +88,9 @@
   width: 100%;
   max-width: 520px;
   height: 160px;
-  border: 1px dashed #9aa5b1;
+  border: 1px dashed var(--pms-input-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--pms-surface);
   touch-action: none;
   display: block;
 }
@@ -96,57 +103,57 @@
 .badge {
   display: inline-block;
   padding: 0.1rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--pms-radius-pill);
   font-size: 0.75rem;
   font-weight: 600;
-  background: #eef0f3;
-  color: #3e4c59;
+  background: var(--pms-neutral-bg);
+  color: var(--pms-neutral-text);
   white-space: nowrap;
 }
 .badge-new {
-  background: #e0e8ff;
-  color: #1d3a8a;
+  background: var(--pms-info-bg);
+  color: var(--pms-info-text);
 }
 .badge-active {
-  background: #fff1d6;
-  color: #8a5a00;
+  background: var(--pms-warning-bg);
+  color: var(--pms-warning-text);
 }
 .badge-wait {
-  background: #f0e8ff;
-  color: #5b2a9e;
+  background: var(--pms-gold-bg);
+  color: var(--pms-gold-text);
 }
 .badge-done {
-  background: #dcf5e7;
-  color: #136c3a;
+  background: var(--pms-success-bg);
+  color: var(--pms-success-text);
 }
 .badge-bad {
-  background: #ffe1e1;
-  color: #a1161b;
+  background: var(--pms-error-bg);
+  color: var(--pms-error-text);
 }
 .badge-muted {
-  background: #eef0f3;
-  color: #7b8794;
+  background: var(--pms-neutral-bg);
+  color: var(--pms-muted);
 }
 .alert {
   padding: 0.7rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--pms-radius-input);
   margin: 0.5rem 0;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
 }
 .alert-error {
-  background: #ffe8e8;
-  color: #8a1116;
+  background: var(--pms-error-bg);
+  color: var(--pms-error-text);
 }
 .alert-ok {
-  background: #e3f8ef;
-  color: #0f5132;
+  background: var(--pms-success-bg);
+  color: var(--pms-success-text);
 }
 .link {
   background: none;
   border: none;
-  color: #0b5cab;
+  color: var(--pms-accent);
   cursor: pointer;
   padding: 0;
   font: inherit;
@@ -159,13 +166,13 @@
 .table th {
   text-align: left;
   font-size: 0.78rem;
-  color: #616e7c;
+  color: var(--pms-muted);
   font-weight: 600;
-  border-bottom: 1px solid #e4e7eb;
+  border-bottom: 1px solid var(--pms-border);
   padding: 0.4rem 0.5rem;
 }
 .table td {
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--pms-border);
   padding: 0.45rem 0.5rem;
   vertical-align: top;
 }
@@ -179,14 +186,14 @@
 }
 .progress {
   height: 8px;
-  background: #eef0f3;
-  border-radius: 999px;
+  background: var(--pms-neutral-bg);
+  border-radius: var(--pms-radius-pill);
   overflow: hidden;
   margin-top: 0.3rem;
 }
 .bar {
   height: 100%;
-  background: #0b5cab;
+  background: var(--pms-accent);
 }
 .decide {
   display: flex;
@@ -196,6 +203,6 @@
   margin-top: 0.4rem;
 }
 .approval {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--pms-border);
   padding: 0.6rem 0;
 }

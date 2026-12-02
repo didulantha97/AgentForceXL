@@ -24,9 +24,23 @@
                 {
                   "children": [
                     {
-                      "attributes": {},
-                      "definition": "c:pmsPartnerPortal",
-                      "id": "b33b344a-7a0c-4f69-80cf-11d546b410fb",
+                      "attributes": {
+                        "eyebrow": "A better way to work together",
+                        "headline": "A partnership built on clarity.",
+                        "text": "See your portfolio, track financial performance and manage service work in one connected workspace.",
+                        "primaryLabel": "Access partner workspace",
+                        "signedInUrl": "/overview",
+                        "sectionEyebrow": "Designed around you",
+                        "sectionTitle": "Everything in view.",
+                        "feature1Title": "Property owners",
+                        "feature1Text": "Track income, occupancy, statements and maintenance.",
+                        "feature2Title": "Service vendors",
+                        "feature2Text": "Accept assignments, quote, complete work and submit invoices.",
+                        "feature3Title": "Connected operations",
+                        "feature3Text": "Keep documents and communications together."
+                      },
+                      "definition": "c:pmsLandingPage",
+                      "id": "83bd1886-22ca-4958-88c8-9f60b877933a",
                       "type": "component"
                     }
                   ],

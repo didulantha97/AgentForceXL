@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Landing Page</masterLabel>
+    <description
+  >Public portal home: headline, buttons, image and up to three feature cards.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="eyebrow" type="String" label="Eyebrow" />
+            <property name="headline" type="String" label="Headline" />
+            <property name="text" type="String" label="Paragraph" />
+            <property
+        name="primaryLabel"
+        type="String"
+        label="Primary button label"
+      />
+            <property
+        name="primaryUrl"
+        type="String"
+        label="Primary button URL (default: site login)"
+      />
+            <property
+        name="secondaryLabel"
+        type="String"
+        label="Secondary button label"
+      />
+            <property
+        name="secondaryUrl"
+        type="String"
+        label="Secondary button URL (button hidden if empty)"
+      />
+            <property
+        name="imageUrl"
+        type="String"
+        label="Image URL (https)"
+        description="Leave empty for a neutral placeholder."
+      />
+            <property name="imageAlt" type="String" label="Image description" />
+            <property
+        name="sectionEyebrow"
+        type="String"
+        label="Section eyebrow"
+      />
+            <property name="sectionTitle" type="String" label="Section title" />
+            <property
+        name="feature1Title"
+        type="String"
+        label="Feature 1 title"
+      />
+            <property
+        name="feature1Text"
+        type="String"
+        label="Feature 1 text"
+      />
+            <property
+        name="feature2Title"
+        type="String"
+        label="Feature 2 title"
+      />
+            <property
+        name="feature2Text"
+        type="String"
+        label="Feature 2 text"
+      />
+            <property
+        name="feature3Title"
+        type="String"
+        label="Feature 3 title"
+      />
+            <property
+        name="feature3Text"
+        type="String"
+        label="Feature 3 text"
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

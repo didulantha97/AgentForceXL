@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Set password",
+  "contentBody": {
+    "activeViewId": "setPassword",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-set-password",
+    "urlPrefix": "set-password"
+  },
+  "urlName": "set-password"
+}

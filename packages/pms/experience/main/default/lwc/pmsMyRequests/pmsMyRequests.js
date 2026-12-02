@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getRequests from "@salesforce/apex/PMS_PortalController.getRequests";
 import getBookings from "@salesforce/apex/PMS_PortalController.getBookings";
@@ -31,6 +32,7 @@ export default class PmsMyRequests extends PmsPortalBase {
   entryPermission = false;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

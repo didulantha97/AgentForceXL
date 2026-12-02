@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import basePath from "@salesforce/community/basePath";
 import PmsPortalBase from "c/pmsPortalBase";
 import getContext from "@salesforce/apex/PMS_PortalController.getContext";
@@ -28,6 +29,7 @@ export default class PmsPortalWelcome extends PmsPortalBase {
   context;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

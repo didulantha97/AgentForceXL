@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Site Shell</masterLabel>
+    <description
+  >Theme layout: branded header with site navigation, sign in/out, optional portal sidebar.</description>
+    <targets>
+        <target>lightningCommunity__Theme_Layout</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="brandName" type="String" label="Brand name" />
+            <property
+        name="showAccentDot"
+        type="Boolean"
+        label="Show accent dot"
+        default="false"
+      />
+            <property name="subtitle" type="String" label="Subtitle" />
+            <property
+        name="navMenuName"
+        type="String"
+        label="Header navigation menu (name)"
+      />
+            <property
+        name="showSidebar"
+        type="Boolean"
+        label="Show sidebar when signed in (portals)"
+        default="false"
+      />
+            <property
+        name="sidebarMenuName"
+        type="String"
+        label="Sidebar navigation menu (name)"
+      />
+            <property name="footerText" type="String" label="Footer text" />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

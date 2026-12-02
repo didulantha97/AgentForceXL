@@ -25,26 +25,13 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Partner network",
+                        "headline": "Built on partnership.",
+                        "text": "A clearer view of your properties, finances and service operations."
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "6634018f-36a3-4473-b56b-866e00b834ec",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "cancelButtonLabel": "Cancel",
-                        "checkEmailUrl": "./CheckPasswordResetEmail",
-                        "instructionsLabel": "To reset your password, enter your username. We'll send a reset-password link to the email address associated with your account.",
-                        "submitButtonLabel": "Reset",
-                        "titleLabel": "Forgot your password?",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:forgotPassword",
-                      "id": "43854e14-767c-4921-adef-2ba51567b32f",
+                      "definition": "c:pmsForgotPassword",
+                      "id": "ca23275a-7936-40c7-acfe-c31d75eee1bf",
                       "type": "component"
                     }
                   ],

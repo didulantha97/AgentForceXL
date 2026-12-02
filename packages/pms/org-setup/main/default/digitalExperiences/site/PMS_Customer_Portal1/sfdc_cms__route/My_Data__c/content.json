@@ -4,7 +4,7 @@
   "contentBody": {
     "activeViewId": "myData",
     "configurationTags": [],
-    "pageAccess": "UseParent",
+    "pageAccess": "RequiresLogin",
     "routeType": "custom-my-data",
     "urlPrefix": "my-data"
   },

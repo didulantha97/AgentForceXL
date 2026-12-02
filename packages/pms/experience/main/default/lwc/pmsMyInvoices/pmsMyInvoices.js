@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getInvoices from "@salesforce/apex/PMS_PortalController.getInvoices";
 import payInvoice from "@salesforce/apex/PMS_PortalController.payInvoice";
@@ -30,6 +31,7 @@ export default class PmsMyInvoices extends PmsPortalBase {
   actionError;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

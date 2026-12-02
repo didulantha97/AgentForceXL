@@ -1,6 +1,8 @@
+@import "c/pmsUiStyles";
+
 .money {
   font-family: inherit;
-  color: #222;
+  color: var(--pms-text);
 }
 h2 {
   font-size: 1.25rem;
@@ -16,7 +18,7 @@ h3 {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--pms-border);
   border-radius: 6px;
 }
 .row {
@@ -25,13 +27,13 @@ h3 {
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--pms-border);
 }
 .row:first-child {
   border-top: none;
 }
 .overdue {
-  background: #fff5f5;
+  background: var(--pms-error-bg);
 }
 .main,
 .side {
@@ -51,7 +53,7 @@ h3 {
   white-space: nowrap;
 }
 .muted {
-  color: #666;
+  color: var(--pms-muted);
   font-size: 0.875rem;
 }
 .small {
@@ -62,9 +64,9 @@ h3 {
   display: inline-block;
   align-self: flex-start;
   padding: 0.0625rem 0.5rem;
-  border-radius: 999px;
-  background: #fdf1e0;
-  color: #8c4b02;
+  border-radius: var(--pms-radius-pill);
+  background: var(--pms-warning-bg);
+  color: var(--pms-warning-text);
   font-size: 0.75rem;
 }
 .side .badge {
@@ -72,19 +74,24 @@ h3 {
 }
 .pay {
   margin-top: 0.25rem;
-  padding: 0.375rem 0.875rem;
+  min-height: var(--pms-btn-h);
+  padding: 0.375rem 1.0625rem;
   border: none;
-  border-radius: 4px;
-  background: #0b5cab;
-  color: #fff;
-  font-weight: 600;
+  border-radius: var(--pms-radius-btn);
+  background: var(--pms-accent);
+  color: var(--pms-on-accent);
+  font-weight: 650;
   cursor: pointer;
 }
 .pay:hover {
-  background: #014486;
+  filter: brightness(0.92);
+}
+.pay:focus-visible {
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
 }
 .error {
-  color: #b00020;
+  color: var(--pms-error);
 }
 @media (max-width: 480px) {
   .row {

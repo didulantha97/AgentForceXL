@@ -5,6 +5,14 @@ import getInvoices from "@salesforce/apex/PMS_PortalController.getInvoices";
 import getRequests from "@salesforce/apex/PMS_PortalController.getRequests";
 import payInvoice from "@salesforce/apex/PMS_PortalController.payInvoice";
 import createRequest from "@salesforce/apex/PMS_PortalController.createRequest";
+import { loadPortalFonts } from "c/pmsPortalFonts";
+
+const TABS = [
+  { value: "overview", label: "Overview" },
+  { value: "bookings", label: "My bookings" },
+  { value: "invoices", label: "Invoices" },
+  { value: "requests", label: "Requests" }
+];
 
 const STATUS_THEME = {
   Paid: "success",
@@ -64,7 +72,10 @@ export default class PmsCustomerPortal extends LightningElement {
   formError;
 
   connectedCallback() {
-    this.activeTab = this.defaultTab || "overview";
+    loadPortalFonts(this);
+    this.activeTab = TABS.some((t) => t.value === this.defaultTab)
+      ? this.defaultTab
+      : "overview";
     this.loadAll();
   }
 
@@ -163,8 +174,29 @@ export default class PmsCustomerPortal extends LightningElement {
 
   // ---------- handlers ----------
 
-  handleTab(event) {
-    this.activeTab = event.target.value;
+  handleNav(event) {
+    this.activeTab = event.currentTarget.dataset.tab;
+  }
+
+  get navItems() {
+    return TABS.map((t) => ({
+      ...t,
+      className:
+        "nav-item" + (t.value === this.activeTab ? " nav-item_on" : ""),
+      current: t.value === this.activeTab ? "page" : undefined
+    }));
+  }
+  get isOverview() {
+    return this.activeTab === "overview";
+  }
+  get isBookings() {
+    return this.activeTab === "bookings";
+  }
+  get isInvoices() {
+    return this.activeTab === "invoices";
+  }
+  get isRequests() {
+    return this.activeTab === "requests";
   }
 
   goInvoices() {

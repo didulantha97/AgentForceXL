@@ -25,36 +25,14 @@
                   "children": [
                     {
                       "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
+                        "brandName": "unified",
+                        "subtitle": "Stays & experiences",
+                        "headline": "Find your next escape.",
+                        "text": "Book exceptional stays and experiences, all in one place.",
+                        "guestUrl": "/"
                       },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "7723e4ef-209d-42d9-97d4-0e94028cd0d6",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "forgotPasswordLabel": "Forgot your password?",
-                        "forgotPasswordUrl": "/ForgotPassword",
-                        "loginButtonLabel": "Log In",
-                        "passwordLabel": "Password",
-                        "selfRegisterLabel": "Not a member?",
-                        "selfRegisterUrl": "/SelfRegister",
-                        "startUrl": "",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:loginForm",
-                      "id": "b4d2d474-689f-40f8-8dbf-63e11e9f86fc",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "employeeLoginLinkLabel": "Are you an employee? Log in"
-                      },
-                      "definition": "community_login:employeeLoginLink",
-                      "id": "8f250883-cf43-4364-9725-17f47c1de055",
+                      "definition": "c:pmsLoginForm",
+                      "id": "5395bf9b-42e8-4702-8398-321c2e990a67",
                       "type": "component"
                     }
                   ],

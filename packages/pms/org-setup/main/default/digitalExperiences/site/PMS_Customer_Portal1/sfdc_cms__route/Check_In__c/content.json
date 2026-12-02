@@ -4,7 +4,7 @@
   "contentBody": {
     "activeViewId": "checkIn",
     "configurationTags": [],
-    "pageAccess": "UseParent",
+    "pageAccess": "RequiresLogin",
     "routeType": "custom-check-in",
     "urlPrefix": "check-in"
   },

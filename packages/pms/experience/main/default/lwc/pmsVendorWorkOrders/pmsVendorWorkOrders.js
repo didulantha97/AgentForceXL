@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import basePath from "@salesforce/community/basePath";
 import PmsPortalBase from "c/pmsPortalBase";
 import getHome from "@salesforce/apex/PMS_PartnerPortalController.getHome";
@@ -98,6 +99,7 @@ export default class PmsVendorWorkOrders extends PmsPortalBase {
   pendingFile;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.filter = FILTERS.includes(this.defaultFilter)
       ? this.defaultFilter
       : "open";

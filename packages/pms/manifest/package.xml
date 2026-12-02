@@ -103,6 +103,8 @@
         <members>PMS_RentNotices</members>
         <members>PMS_RentReviewController</members>
         <members>PMS_RevenueHomeController</members>
+        <members>PMS_SiteLoginController</members>
+        <members>PMS_SiteLoginControllerTest</members>
         <members>PMS_StripeCheckout</members>
         <members>PMS_StripeClient</members>
         <members>PMS_StripePayLinkProvider</members>
@@ -1231,8 +1233,10 @@
     </types>
     <types>
         <members>pmsAccessConsole</members>
+        <members>pmsAuthLayout</members>
         <members>pmsAppHome</members>
         <members>pmsBookingGuarantee</members>
+        <members>pmsBookingHero</members>
         <members>pmsBookingWizard</members>
         <members>pmsChannexPanel</members>
         <members>pmsCheckInForm</members>
@@ -1240,10 +1244,13 @@
         <members>pmsCustomerPortalV2</members>
         <members>pmsDateUtils</members>
         <members>pmsFrontDeskToday</members>
+        <members>pmsForgotPassword</members>
         <members>pmsGanttChart</members>
         <members>pmsGuestCheckIn</members>
         <members>pmsHomeChart</members>
         <members>pmsInvoiceDunning</members>
+        <members>pmsLandingPage</members>
+        <members>pmsLoginForm</members>
         <members>pmsPartnerPortal</members>
         <members>pmsPortalMoney</members>
         <members>pmsPractitionerCalendar</members>
@@ -1253,6 +1260,8 @@
         <members>pmsRentRoll</members>
         <members>pmsRevenueAttention</members>
         <members>pmsRoomGrid</members>
+        <members>pmsSiteShell</members>
+        <members>pmsSetPassword</members>
         <members>pmsStripePayLink</members>
         <name>LightningComponentBundle</name>
     </types>
@@ -1356,6 +1365,7 @@
         <members>PMS_Payment_Link</members>
         <members>PMS_Public_Booking</members>
         <members>PMS_Rent_Review</members>
+        <members>PMS_Site_Login_Guest</members>
         <members>PMS_Stripe_Access</members>
         <name>PermissionSet</name>
     </types>

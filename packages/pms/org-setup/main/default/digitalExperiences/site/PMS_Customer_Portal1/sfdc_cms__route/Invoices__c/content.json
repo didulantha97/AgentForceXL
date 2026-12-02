@@ -4,7 +4,7 @@
   "contentBody": {
     "activeViewId": "invoices",
     "configurationTags": [],
-    "pageAccess": "UseParent",
+    "pageAccess": "RequiresLogin",
     "routeType": "custom-invoices",
     "urlPrefix": "invoices"
   },

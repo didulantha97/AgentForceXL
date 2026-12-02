@@ -4,6 +4,10 @@
         <apexClass>PMS_PartnerPortalController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>PMS_SiteLoginController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description
   >Partner portal users (owners and vendors): access to the portal&apos;s Apex controller. Assigned automatically to users on the PMS Partner Portal User profile.</description>
     <hasActivationRequired>false</hasActivationRequired>

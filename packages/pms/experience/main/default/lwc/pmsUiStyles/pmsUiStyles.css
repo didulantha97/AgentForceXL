@@ -1,42 +1,86 @@
 /*
- * Shared PMS portal design system. Import with: @import "c/pmsUiStyles";
- * Every colour, font and radius is read from the site's branding set (--dxp-g-* / --dxp-s-*)
- * with a neutral fallback, so the Experience Builder theme drives the look. The optional
- * per-component accent (--pms-accent-override) wins over the branding colour.
+ * Shared PMS portal design system ("Unified" theme). Import with: @import "c/pmsUiStyles";
+ * Every colour, font, radius and size is a --pms-* variable. Each reads the matching site
+ * branding hook (--dxp-g-* / --dxp-s-*) where one exists, with the Unified design value as the
+ * fallback, so the Experience Builder branding set drives the look. The optional per-component
+ * accent (--pms-accent-override) wins over the branding colour. The variables are declared on
+ * :host as well as .pms-root so any component that imports this file resolves them even when it
+ * is not inside a .pms-root element. Gold is decorative only: never use it for text or focus.
  * Mobile first: one column by default, columns open up from 48em.
  */
+:host,
 .pms-root {
   --pms-accent: var(
     --pms-accent-override,
-    var(--dxp-g-brand, var(--lwc-brandAccessible, #0b5cab))
+    var(--dxp-g-brand, var(--lwc-brandAccessible, #193c36))
   );
   --pms-on-accent: var(--dxp-g-brand-contrast, #ffffff);
-  --pms-text: var(--dxp-g-root-contrast, #181818);
-  --pms-surface: var(--dxp-g-root, #ffffff);
-  --pms-muted: #5c6670;
-  --pms-border: #dde1e6;
-  --pms-soft: #f4f6f9;
+  --pms-text: var(--dxp-g-root-contrast, #202723);
+  --pms-page: var(--dxp-g-root, #f6f4ef);
+  --pms-surface: #ffffff;
+  --pms-surface-alt: var(--dxp-g-root-1, #fffefa);
+  --pms-muted: var(--dxp-g-neutral-3, #5e6b64);
+  --pms-border: var(--dxp-g-neutral-1, #dedfd8);
+  --pms-input-border: var(--dxp-s-form-element-color-border, #8a988f);
+  --pms-soft: var(--dxp-g-neutral, #f1f0ea);
+  --pms-gold: #b49a70;
+  --pms-pill-bg: #e6f1e8;
+  --pms-pill-text: #255a43;
+  --pms-notice: #e8f0ea;
   --pms-success: var(--dxp-g-success, #2e844a);
   --pms-warning: var(--dxp-g-warning, #a96404);
   --pms-error: var(--dxp-g-error, #ba0517);
-  --pms-radius: var(
-    --dxp-s-card-radius,
-    var(--dxp-s-text-input-radius, 0.5rem)
+  /* tinted semantic backgrounds with matching readable text (badges, messages) */
+  --pms-success-bg: var(--pms-pill-bg);
+  --pms-success-text: var(--pms-pill-text);
+  --pms-warning-bg: #fdf1e0;
+  --pms-warning-text: #8c4b02;
+  --pms-error-bg: #fbe9e6;
+  --pms-error-text: #8c1d06;
+  --pms-error-border: #f0b9ae;
+  --pms-info-bg: var(--pms-notice);
+  --pms-info-text: var(--pms-accent);
+  --pms-gold-bg: #f3ede1;
+  --pms-gold-text: #6b5632;
+  --pms-neutral-bg: #eceee9;
+  --pms-neutral-text: #4a5650;
+  --pms-radius-btn: var(--dxp-s-button-radius-border, 7px);
+  --pms-radius-input: var(--dxp-s-form-element-radius-border, 6px);
+  --pms-radius-card: var(--dxp-s-card-radius, 10px);
+  --pms-radius-pill: 5px;
+  --pms-radius: var(--pms-radius-card);
+  --pms-btn-h: 44px;
+  --pms-input-h: 46px;
+  --pms-focus: var(--pms-accent);
+  --pms-shadow: 0 2px 6px #20352c06;
+  --pms-shadow-lg: 0 8px 30px #152e2914;
+  --pms-max-w: 1320px;
+  --pms-sidebar-w: 225px;
+  --pms-font: var(
+    --dxp-s-body-font-family,
+    "DM Sans",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif
   );
-  --pms-font: var(--dxp-s-body-font-family, inherit);
-  --pms-heading-font: var(--dxp-s-h3-font-family, var(--pms-font));
+  --pms-heading-font: var(
+    --dxp-s-h3-font-family,
+    "Manrope",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif
+  );
+  --pms-display-font: Georgia, "Times New Roman", serif;
+}
+.pms-root {
   display: block;
   color: var(--pms-text);
   font-family: var(--pms-font);
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.55;
   box-sizing: border-box;
-}
-@supports (color: color-mix(in srgb, red, blue)) {
-  .pms-root {
-    --pms-muted: color-mix(in srgb, var(--pms-text) 68%, var(--pms-surface));
-    --pms-border: color-mix(in srgb, var(--pms-text) 16%, var(--pms-surface));
-    --pms-soft: color-mix(in srgb, var(--pms-text) 4%, var(--pms-surface));
-  }
 }
 .pms-root *,
 .pms-root *::before,
@@ -110,7 +154,7 @@
 .pms-v-card .pms-item {
   padding: 1rem;
   border: 1px solid var(--pms-border);
-  border-radius: var(--pms-radius);
+  border-radius: var(--pms-radius-card);
   background: var(--pms-surface);
 }
 .pms-v-list .pms-items,
@@ -169,7 +213,7 @@
   gap: 0.125rem;
   padding: 1rem;
   border: 1px solid var(--pms-border);
-  border-radius: var(--pms-radius);
+  border-radius: var(--pms-radius-card);
   background: var(--pms-surface);
   color: inherit;
   text-decoration: none;
@@ -205,14 +249,14 @@ a.pms-tile:hover {
   width: 100%;
   height: 8rem;
   border: 1px dashed var(--pms-border);
-  border-radius: var(--pms-radius);
+  border-radius: var(--pms-radius-card);
   background: var(--pms-surface);
   touch-action: none;
   cursor: crosshair;
 }
 .pms-pad:focus-visible {
-  outline: 2px solid var(--pms-accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
 }
 .pms-notice {
   display: flex;
@@ -221,10 +265,10 @@ a.pms-tile:hover {
   gap: 0.5rem;
   margin: 0 0 0.75rem;
   padding: 0.625rem 0.75rem;
-  border-radius: var(--pms-radius);
+  border-radius: var(--pms-radius-card);
   border: 1px solid var(--pms-success);
   color: var(--pms-text);
-  background: var(--pms-soft);
+  background: var(--pms-notice);
 }
 .pms-link {
   padding: 0.25rem;
@@ -238,8 +282,8 @@ a.pms-tile:hover {
 .pms-link:focus-visible,
 .pms-tile:focus-visible,
 .pms-chip:focus-visible {
-  outline: 2px solid var(--pms-accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
 }
 .pms-chips {
   display: flex;
@@ -250,7 +294,7 @@ a.pms-tile:hover {
 .pms-chip {
   padding: 0.375rem 0.75rem;
   border: 1px solid var(--pms-border);
-  border-radius: 999px;
+  border-radius: var(--pms-radius-pill);
   background: var(--pms-surface);
   color: var(--pms-text);
   font: inherit;
@@ -276,4 +320,79 @@ a.pms-tile:hover {
   margin: 1rem 0 0.5rem;
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+/* ---- shared controls: button, input, focus, pill, card ---- */
+.pms-btn {
+  min-height: var(--pms-btn-h);
+  padding: 11px 17px;
+  border: 1px solid var(--pms-accent);
+  border-radius: var(--pms-radius-btn);
+  background: var(--pms-accent);
+  color: var(--pms-on-accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    filter 0.18s,
+    transform 0.18s;
+}
+.pms-btn:hover {
+  filter: brightness(0.92);
+}
+.pms-btn:active {
+  transform: translateY(1px);
+}
+.pms-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pms-btn-secondary {
+  background: var(--pms-surface);
+  border-color: var(--pms-border);
+  color: var(--pms-text);
+}
+.pms-input {
+  display: block;
+  width: 100%;
+  min-height: var(--pms-input-h);
+  padding: 11px;
+  border: 1px solid var(--pms-input-border);
+  border-radius: var(--pms-radius-input);
+  background: var(--pms-surface);
+  color: var(--pms-text);
+  font: inherit;
+}
+.pms-btn:focus-visible,
+.pms-input:focus-visible,
+.pms-card:focus-visible {
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
+}
+.pms-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--pms-radius-pill);
+  background: var(--pms-pill-bg);
+  color: var(--pms-pill-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pms-card {
+  min-width: 0;
+  padding: 25px;
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius-card);
+  background: var(--pms-surface);
+  box-shadow: var(--pms-shadow);
+}
+@media (max-width: 800px) {
+  .pms-card {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pms-btn {
+    transition: none;
+  }
 }

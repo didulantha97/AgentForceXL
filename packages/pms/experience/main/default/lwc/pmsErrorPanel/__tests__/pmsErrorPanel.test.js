@@ -1,6 +1,8 @@
 import { createElement } from "lwc";
 import PmsErrorPanel from "c/pmsErrorPanel";
 
+jest.mock("c/pmsUiStyles", () => [], { virtual: true });
+
 const q = (el, s) => el.shadowRoot.querySelector(s);
 
 describe("c-pms-error-panel", () => {

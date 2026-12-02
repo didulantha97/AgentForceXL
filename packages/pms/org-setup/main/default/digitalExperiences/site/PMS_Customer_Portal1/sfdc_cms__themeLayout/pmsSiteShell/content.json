@@ -1,0 +1,20 @@
+{
+  "type": "sfdc_cms__themeLayout",
+  "title": "PMS Site Shell",
+  "contentBody": {
+    "component": {
+      "attributes": {
+        "brandName": "unified",
+        "showAccentDot": true,
+        "subtitle": "Customer care",
+        "showSidebar": true,
+        "sidebarMenuName": "Portal Sidebar"
+      },
+      "children": [],
+      "definition": "c:pmsSiteShell",
+      "id": "77645d72-33ab-4572-8353-2b9f6776ce4d",
+      "type": "component"
+    }
+  },
+  "urlName": "pms-site-shell"
+}

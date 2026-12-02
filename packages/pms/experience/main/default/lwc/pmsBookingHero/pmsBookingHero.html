@@ -1,0 +1,27 @@
+<template>
+  <div class="pms-root wrap" style={rootStyle}>
+    <template lwc:if={hasTopRow}>
+      <div class="top">
+        <p class="location">{locationEyebrow}</p>
+        <div class="links">
+          <template lwc:if={manageHref}>
+            <a class="btn" href={manageHref}>{labels.heroManage}</a>
+          </template>
+          <template lwc:if={checkinHref}>
+            <a class="btn" href={checkinHref}>{labels.heroCheckin}</a>
+          </template>
+        </div>
+      </div>
+    </template>
+    <section class="hero" style={heroStyle}>
+      <div class="shade"></div>
+      <div class="text">
+        <template lwc:if={eyebrow}>
+          <p class="eyebrow">{eyebrow}</p>
+        </template>
+        <h1 class="headline">{headlineText}</h1>
+        <p class="sub">{subtitleText}</p>
+      </div>
+    </section>
+  </div>
+</template>

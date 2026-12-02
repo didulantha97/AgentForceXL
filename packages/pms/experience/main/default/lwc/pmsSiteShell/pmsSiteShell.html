@@ -1,0 +1,62 @@
+<template>
+  <div class="pms-root shell" style={rootStyle}>
+    <a class="skip" href="#pms-main" onclick={handleSkip}>{labels.siteSkip}</a>
+    <header class="header" aria-label={labels.siteHeaderAria}>
+      <div class="header-inner">
+        <a class="brand" href={homeUrl}>
+          <span class="wordmark">{brand}</span>
+          <template lwc:if={accentDotOn}>
+            <span class="dot" aria-hidden="true"></span>
+          </template>
+          <template lwc:if={subtitle}>
+            <span class="subtitle">{subtitle}</span>
+          </template>
+        </a>
+        <nav class="nav" aria-label={labels.siteNavAria}>
+          <template lwc:if={hasNav}>
+            <ul class="nav-list">
+              <template for:each={navLinks} for:item="l">
+                <li key={l.key}>
+                  <a
+                    class={l.className}
+                    href={l.href}
+                    aria-current={l.ariaCurrent}
+                    >{l.label}</a
+                  >
+                </li>
+              </template>
+            </ul>
+          </template>
+          <template lwc:if={isGuest}>
+            <a class="btn" href={loginUrl}>{labels.siteSignIn}</a>
+          </template>
+          <template lwc:else>
+            <a class="btn" href={logoutUrl}>{labels.siteSignOut}</a>
+          </template>
+        </nav>
+      </div>
+    </header>
+    <div class={bodyClass}>
+      <template lwc:if={sidebarOn}>
+        <nav class="sidebar" aria-label={labels.siteSidebarAria}>
+          <ul class="side-list">
+            <template for:each={sidebarLinks} for:item="l">
+              <li key={l.key}>
+                <a
+                  class={l.className}
+                  href={l.href}
+                  aria-current={l.ariaCurrent}
+                  >{l.label}</a
+                >
+              </li>
+            </template>
+          </ul>
+        </nav>
+      </template>
+      <main id="pms-main" class="main" tabindex="-1"><slot></slot></main>
+    </div>
+    <template lwc:if={footerText}>
+      <footer class="footer">{footerText}</footer>
+    </template>
+  </div>
+</template>

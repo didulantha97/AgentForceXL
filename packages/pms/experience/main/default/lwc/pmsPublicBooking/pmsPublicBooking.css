@@ -1,30 +1,71 @@
+@import "c/pmsUiStyles";
+
 :host {
   display: block;
-  --pms-accent: var(--dxp-g-brand, #0b5cab);
-  --pms-text: var(--dxp-g-root-contrast, #181818);
-  --pms-muted: #5c6670;
-  --pms-border: #dde1e6;
-  --pms-surface: var(--dxp-g-root, #ffffff);
-  --pms-soft: #f4f6f9;
+  background: var(--pms-page);
 }
 .pms {
-  max-width: 1040px;
+  max-width: var(--pms-max-w);
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
   color: var(--pms-text);
+  font-family: var(--pms-font);
+  font-size: 1rem;
+  line-height: 1.55;
 }
+/* Hero: accent gradient (no external imagery), display heading, step indicator */
 .pms-header {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+  padding: 3.5rem 1.5rem;
+  min-height: 15rem;
+  border-radius: 4px;
+  background: var(--pms-accent);
+  color: var(--pms-on-accent);
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .pms-header {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--pms-accent) 88%, black),
+      color-mix(in srgb, var(--pms-accent) 70%, white)
+    );
+  }
 }
 .pms-title {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
-  margin: 0 0 0.25rem;
+  max-width: 42rem;
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--pms-display-font);
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
 }
 .pms-intro {
-  color: var(--pms-muted);
+  max-width: 32rem;
   margin: 0;
+  font-size: 1.1875rem;
+  color: var(--pms-on-accent);
+  opacity: 0.92;
+}
+.pms-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pms-step {
+  padding: 7px 12px;
+  border-radius: var(--pms-radius-pill);
+  background: var(--pms-neutral-bg);
+  color: var(--pms-neutral-text);
+  font-size: 0.75rem;
+}
+.pms-step_on {
+  background: var(--pms-surface);
+  color: var(--pms-accent);
+  font-weight: 700;
 }
 .pms-loading {
   position: relative;
@@ -38,13 +79,20 @@
   flex-wrap: wrap;
 }
 .pms-tab {
+  min-height: var(--pms-btn-h);
   border: 1px solid var(--pms-border);
   background: var(--pms-surface);
   color: var(--pms-text);
-  border-radius: 999px;
+  border-radius: var(--pms-radius-btn);
   padding: 0.5rem 1.1rem;
-  font-size: 0.95rem;
+  font: inherit;
+  font-weight: 650;
   cursor: pointer;
+}
+.pms-tab:focus-visible,
+.pms-slot:focus-visible {
+  outline: 3px solid var(--pms-focus);
+  outline-offset: 4px;
 }
 .pms-tab:hover {
   border-color: var(--pms-accent);
@@ -52,22 +100,48 @@
 .pms-tab_active {
   background: var(--pms-accent);
   border-color: var(--pms-accent);
-  color: #fff;
+  color: var(--pms-on-accent);
 }
 
 .pms-card {
   position: relative;
   background: var(--pms-surface);
   border: 1px solid var(--pms-border);
-  border-radius: 12px;
-  padding: 1.25rem;
+  border-radius: var(--pms-radius-card);
+  box-shadow: var(--pms-shadow);
+  padding: 25px;
   margin-bottom: 1rem;
 }
+/* search card overlaps the hero when it follows it directly */
+.pms-header + .pms-stay-search,
+.pms-header + .pms-appt-search {
+  margin: -42px 38px 1.5rem;
+  padding: 24px 30px;
+  box-shadow: var(--pms-shadow-lg);
+}
+/* overlapHero: first block overlaps a hero above the component */
+.pms-overlap > :first-child {
+  position: relative;
+  z-index: 1;
+  margin-top: -42px;
+}
+.pms-steps-bar .pms-step_on {
+  border: 1px solid var(--pms-accent);
+}
+.pms-steps-bar .pms-steps {
+  margin: 0 0 1rem;
+}
+/* informational / empty messages use the notice treatment */
+.pms-card.pms-muted {
+  background: var(--pms-notice);
+  color: var(--pms-text);
+  box-shadow: none;
+}
 .pms-alert {
-  background: #fef1ee;
-  border: 1px solid #f3b8aa;
-  color: #8c1d06;
-  border-radius: 8px;
+  background: var(--pms-error-bg);
+  border: 1px solid var(--pms-error-border);
+  color: var(--pms-error-text);
+  border-radius: var(--pms-radius-input);
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
 }
@@ -107,8 +181,9 @@
   min-width: 0;
 }
 .pms-option-title {
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-family: var(--pms-heading-font);
+  font-size: 1.25rem;
+  font-weight: 650;
   margin: 0 0 0.35rem;
 }
 .pms-option-price {
@@ -120,8 +195,8 @@
   gap: 0.35rem;
 }
 .pms-price {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 750;
 }
 .pms-desc {
   margin: 0.5rem 0 0;
@@ -134,13 +209,13 @@
   font-size: 0.85rem;
 }
 .pms-few {
-  color: #a34d00;
+  color: var(--pms-warning-text);
   font-size: 0.85rem;
   font-weight: 600;
 }
 .pms-badge {
   background: var(--pms-soft);
-  border-radius: 999px;
+  border-radius: var(--pms-radius-pill);
   padding: 0.25rem 0.75rem;
   color: var(--pms-muted);
 }
@@ -154,7 +229,8 @@
   border: 1px solid var(--pms-accent);
   color: var(--pms-accent);
   background: var(--pms-surface);
-  border-radius: 8px;
+  border-radius: var(--pms-radius-btn);
+  min-height: var(--pms-btn-h);
   padding: 0.45rem 0.9rem;
   font-size: 0.95rem;
   cursor: pointer;
@@ -163,7 +239,7 @@
 .pms-slot:hover,
 .pms-slot:focus {
   background: var(--pms-accent);
-  color: #fff;
+  color: var(--pms-on-accent);
 }
 
 .pms-two-col {
@@ -208,6 +284,12 @@
   overflow: hidden;
 }
 
+@media (max-width: 1000px) {
+  .pms-header + .pms-stay-search,
+  .pms-header + .pms-appt-search {
+    margin-inline: 8px;
+  }
+}
 @media (max-width: 760px) {
   .pms-grid,
   .pms-details .pms-grid {
@@ -222,6 +304,29 @@
   .pms-option-price {
     align-items: flex-start;
     text-align: left;
+  }
+}
+@media (max-width: 800px) {
+  .pms {
+    padding: 1rem 1rem 2rem;
+  }
+  .pms-header {
+    padding: 2rem 1.5rem;
+    min-height: 12rem;
+  }
+  .pms-header + .pms-stay-search,
+  .pms-header + .pms-appt-search {
+    margin: -25px 8px 1.5rem;
+    padding: 18px;
+  }
+  .pms-card {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pms-tab,
+  .pms-btn {
+    transition: none;
   }
 }
 @media (max-width: 480px) {
@@ -243,7 +348,7 @@
   width: 8rem;
   height: 6rem;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .pms-v-list .pms-list .pms-card {
   margin-bottom: 0;
@@ -283,7 +388,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--pms-border, #dde1e6);
+  border-bottom: 1px solid var(--pms-border);
 }
 .pms-extra-main {
   display: flex;

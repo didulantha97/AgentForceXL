@@ -1,14 +1,16 @@
+@import "c/pmsUiStyles";
+
 :host {
   display: inline-block;
 }
 .badge {
-  --tone: var(--pms-accent, #0b5cab);
+  --tone: var(--pms-accent);
   display: inline-block;
   padding: 0.125rem 0.625rem;
   border: 1px solid var(--tone);
-  border-radius: 999px;
-  background: var(--pms-surface, #ffffff);
-  color: var(--pms-text, #181818);
+  border-radius: var(--pms-radius-pill);
+  background: var(--pms-surface);
+  color: var(--pms-text);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
@@ -16,22 +18,18 @@
 }
 @supports (color: color-mix(in srgb, red, blue)) {
   .badge {
-    background: color-mix(
-      in srgb,
-      var(--tone) 12%,
-      var(--pms-surface, #ffffff)
-    );
+    background: color-mix(in srgb, var(--tone) 12%, var(--pms-surface));
   }
 }
 .badge_success {
-  --tone: var(--pms-success, #2e844a);
+  --tone: var(--pms-success);
 }
 .badge_error {
-  --tone: var(--pms-error, #ba0517);
+  --tone: var(--pms-error);
 }
 .badge_warning {
-  --tone: var(--pms-warning, #a96404);
+  --tone: var(--pms-warning);
 }
 .badge_neutral {
-  --tone: var(--pms-muted, #5c6670);
+  --tone: var(--pms-muted);
 }

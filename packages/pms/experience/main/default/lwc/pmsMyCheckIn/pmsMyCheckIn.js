@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getCheckIns from "@salesforce/apex/PMS_PortalCheckInController.getCheckIns";
 import submitCheckIn from "@salesforce/apex/PMS_PortalCheckInController.submitCheckIn";
@@ -23,6 +24,7 @@ export default class PmsMyCheckIn extends PmsPortalBase {
   formErrors = {};
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

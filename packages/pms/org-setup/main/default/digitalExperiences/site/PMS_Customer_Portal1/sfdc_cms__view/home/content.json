@@ -25,12 +25,22 @@
                   "children": [
                     {
                       "attributes": {
-                        "bookingsLink": "/bookings",
-                        "invoicesLink": "/invoices",
-                        "requestsLink": "/requests"
+                        "eyebrow": "Your experience, connected",
+                        "headline": "Make yourself at home.",
+                        "text": "Manage your stay, home, appointments and projects. Everything you need, whenever you need it.",
+                        "primaryLabel": "Access my account",
+                        "signedInUrl": "/overview",
+                        "sectionEyebrow": "Designed around you",
+                        "sectionTitle": "Less admin. More living.",
+                        "feature1Title": "Manage your bookings",
+                        "feature1Text": "View stays and appointments, prepare for arrival and manage your reservation.",
+                        "feature2Title": "Stay on top of payments",
+                        "feature2Text": "View invoices, pay outstanding balances and access receipts.",
+                        "feature3Title": "Get support",
+                        "feature3Text": "Send requests, sign documents and stay informed."
                       },
-                      "definition": "c:pmsPortalWelcome",
-                      "id": "caec1c56-a390-46a1-bd8c-a6951d06767d",
+                      "definition": "c:pmsLandingPage",
+                      "id": "b5917986-2472-4662-8a0b-beb2d534c9ef",
                       "type": "component"
                     }
                   ],
@@ -42,82 +52,6 @@
               ],
               "definition": "community_layout:section",
               "id": "fa3d3b2b-6cb0-47f0-8d3b-16163805009a",
-              "type": "component"
-            },
-            {
-              "attributes": {
-                "backgroundImageConfig": "",
-                "backgroundImageOverlay": "rgba(0,0,0,0)",
-                "componentSpacerSize": "",
-                "layoutDirectionDesktop": "row",
-                "layoutDirectionMobile": "column",
-                "layoutDirectionTablet": "column",
-                "maxContentWidth": "",
-                "sectionColumnGutterWidth": "",
-                "sectionConfig": "{\"UUID\":\"a6814bfd-230b-4955-9ed4-68515bd92786\",\"columns\":[{\"UUID\":\"c94e2666-98f4-4f0a-a51d-15be413cd9aa\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
-                "sectionMinHeight": "",
-                "sectionVerticalAlign": "flex-start"
-              },
-              "children": [
-                {
-                  "children": [
-                    {
-                      "attributes": {
-                        "variant": "compact",
-                        "maxItems": 3,
-                        "upcomingOnly": true,
-                        "heading": "Upcoming stays"
-                      },
-                      "definition": "c:pmsMyBookings",
-                      "id": "e2a02843-9b36-4016-ac0e-f91e1a8e82c6",
-                      "type": "component"
-                    }
-                  ],
-                  "id": "c94e2666-98f4-4f0a-a51d-15be413cd9aa",
-                  "name": "col1",
-                  "title": "Column 1",
-                  "type": "region"
-                }
-              ],
-              "definition": "community_layout:section",
-              "id": "a6814bfd-230b-4955-9ed4-68515bd92786",
-              "type": "component"
-            },
-            {
-              "attributes": {
-                "backgroundImageConfig": "",
-                "backgroundImageOverlay": "rgba(0,0,0,0)",
-                "componentSpacerSize": "",
-                "layoutDirectionDesktop": "row",
-                "layoutDirectionMobile": "column",
-                "layoutDirectionTablet": "column",
-                "maxContentWidth": "",
-                "sectionColumnGutterWidth": "",
-                "sectionConfig": "{\"UUID\":\"a7111290-b02a-4c45-a612-6b99c2f01c36\",\"columns\":[{\"UUID\":\"b429755f-3cce-4153-851c-b7d572387a59\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
-                "sectionMinHeight": "",
-                "sectionVerticalAlign": "flex-start"
-              },
-              "children": [
-                {
-                  "children": [
-                    {
-                      "attributes": {
-                        "variant": "compact",
-                        "maxItems": 3
-                      },
-                      "definition": "c:pmsMyInvoices",
-                      "id": "4e0a2764-9e86-4a82-8517-6b03e90c7994",
-                      "type": "component"
-                    }
-                  ],
-                  "id": "b429755f-3cce-4153-851c-b7d572387a59",
-                  "name": "col1",
-                  "title": "Column 1",
-                  "type": "region"
-                }
-              ],
-              "definition": "community_layout:section",
-              "id": "a7111290-b02a-4c45-a612-6b99c2f01c36",
               "type": "component"
             }
           ],

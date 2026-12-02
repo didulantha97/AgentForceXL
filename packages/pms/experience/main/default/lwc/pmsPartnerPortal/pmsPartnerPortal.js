@@ -8,6 +8,7 @@ import startWork from "@salesforce/apex/PMS_PartnerPortalController.startWork";
 import completeWork from "@salesforce/apex/PMS_PartnerPortalController.completeWork";
 import submitBill from "@salesforce/apex/PMS_PartnerPortalController.submitBill";
 import uploadFile from "@salesforce/apex/PMS_PartnerPortalController.uploadFile";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 
 const MAX_BYTES = 3500000;
 const MAX_IMAGE_EDGE = 1800;
@@ -140,8 +141,10 @@ export default class PmsPartnerPortal extends LightningElement {
   form = {};
   activeForm; // { woId, type: 'quote' | 'bill' | 'complete' | 'photo' }
   pendingFile;
+  activeTab; // "properties" | "statements" | "orders"; first available when unset
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 
@@ -166,8 +169,54 @@ export default class PmsPartnerPortal extends LightningElement {
 
   // ------------------------------------------------------------------ view models
 
+  get availableTabs() {
+    const tabs = [];
+    if (this.home && this.home.isOwner) {
+      tabs.push({ value: "properties", label: "My properties" });
+      tabs.push({ value: "statements", label: "Statements" });
+    }
+    if (this.home && this.home.isVendor) {
+      tabs.push({ value: "orders", label: "Work orders" });
+    }
+    return tabs;
+  }
+  get currentTab() {
+    const tabs = this.availableTabs;
+    return tabs.some((t) => t.value === this.activeTab)
+      ? this.activeTab
+      : tabs.length
+        ? tabs[0].value
+        : undefined;
+  }
+  get navItems() {
+    const current = this.currentTab;
+    return this.availableTabs.map((t) => ({
+      ...t,
+      className: "nav-item" + (t.value === current ? " nav-item_on" : ""),
+      current: t.value === current ? "page" : undefined
+    }));
+  }
+  get isProperties() {
+    return this.currentTab === "properties";
+  }
+  get isStatements() {
+    return this.currentTab === "statements";
+  }
+  get isOrders() {
+    return this.currentTab === "orders";
+  }
+  handleNav(event) {
+    const tab = event.currentTarget.dataset.tab;
+    if (tab !== this.currentTab) this.cancelForm();
+    this.activeTab = tab;
+  }
+
   get ready() {
     return !this.loading && this.home;
+  }
+
+  get hasTabs() {
+    return !!this.ready && (this.home.isOwner || this.home.isVendor);
   }
 
   get nothingYet() {

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS Booking Hero</masterLabel>
+    <description
+  >Image hero for the booking page with Manage booking and Guest check-in shortcuts.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="locationEyebrow"
+        type="String"
+        label="Location eyebrow"
+      />
+            <property
+        name="manageUrl"
+        type="String"
+        label="Manage booking URL (button hidden if empty)"
+      />
+            <property
+        name="checkinUrl"
+        type="String"
+        label="Guest check-in URL (button hidden if empty)"
+      />
+            <property
+        name="imageUrl"
+        type="String"
+        label="Hero image URL (https)"
+        description="Leave empty for an accent gradient."
+      />
+            <property name="eyebrow" type="String" label="Hero eyebrow" />
+            <property name="headline" type="String" label="Headline" />
+            <property name="subtitle" type="String" label="Subtitle" />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

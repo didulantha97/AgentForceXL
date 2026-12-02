@@ -1,4 +1,5 @@
 import { api } from "lwc";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import PmsPortalBase from "c/pmsPortalBase";
 import getHome from "@salesforce/apex/PMS_PartnerPortalController.getHome";
 import getStatement from "@salesforce/apex/PMS_PartnerPortalController.getStatement";
@@ -41,6 +42,7 @@ export default class PmsOwnerStatements extends PmsPortalBase {
   actionError;
 
   connectedCallback() {
+    loadPortalFonts(this);
     this.load();
   }
 

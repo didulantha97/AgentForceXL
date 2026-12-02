@@ -1,0 +1,98 @@
+@import "c/pmsUiStyles";
+
+:host {
+  display: block;
+}
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--pms-page);
+}
+.visual {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 3rem;
+  overflow: hidden;
+  background-color: var(--pms-accent);
+  background-size: cover;
+  background-position: center;
+  color: var(--pms-surface);
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--pms-text) 85%, transparent),
+    color-mix(in srgb, var(--pms-text) 30%, transparent)
+  );
+}
+.visual-text {
+  position: relative;
+  max-width: 34rem;
+}
+.eyebrow,
+.panel-eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.headline {
+  margin: 0 0 1rem;
+  font-family: var(--pms-display-font);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.lead {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  background: var(--pms-surface-alt);
+}
+.panel-inner {
+  width: 100%;
+  max-width: 26rem;
+}
+.panel-eyebrow {
+  color: var(--pms-muted);
+}
+.panel-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--pms-display-font);
+  font-size: 2.25rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+.panel-intro {
+  margin: 0 0 1.5rem;
+  color: var(--pms-muted);
+}
+@media (max-width: 850px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .visual {
+    min-height: 14rem;
+    padding: 1.5rem;
+  }
+  .headline {
+    font-size: 2rem;
+  }
+  .lead {
+    display: none;
+  }
+  .panel {
+    padding: 2rem 1.25rem 3rem;
+  }
+}

@@ -1,12 +1,14 @@
+@import "c/pmsUiStyles";
+
 :host {
   display: block;
 }
 .card {
   padding: 1rem;
-  border: 1px solid var(--pms-border, #dde1e6);
+  border: 1px solid var(--pms-border);
   border-radius: var(--pms-radius, 0.5rem);
-  background: var(--pms-surface, #ffffff);
-  color: var(--pms-text, #181818);
+  background: var(--pms-surface);
+  color: var(--pms-text);
 }
 .card-header {
   display: flex;

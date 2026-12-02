@@ -1,6 +1,7 @@
 import { LightningElement, api, wire } from "lwc";
 import { errorText, flag, format, isTrue, safeColor } from "c/pmsUiUtils";
 import { LABELS } from "c/pmsUiLabels";
+import { loadPortalFonts } from "c/pmsPortalFonts";
 import getCatalog from "@salesforce/apex/PMS_PublicBookingController.getCatalog";
 import searchStays from "@salesforce/apex/PMS_PublicBookingController.searchStays";
 import bookStay from "@salesforce/apex/PMS_PublicBookingController.bookStay";
@@ -34,6 +35,10 @@ export default class PmsPublicBooking extends LightningElement {
   @api accentColor;
   /** Offers the site's extras (upsells) between the details and the payment. Unset counts as on. */
   @api showExtras;
+  /** true hides the built-in gradient hero (use with c/pmsBookingHero above). Default false. */
+  @api hideHero;
+  /** true pulls the first card up so it overlaps a hero placed directly above this component. */
+  @api overlapHero;
 
   labels = LABELS;
   extras;
@@ -71,6 +76,10 @@ export default class PmsPublicBooking extends LightningElement {
   error;
   booking;
   caseNumber;
+
+  connectedCallback() {
+    loadPortalFonts(this);
+  }
 
   @wire(getCatalog)
   wiredCatalog({ data, error }) {
@@ -118,6 +127,32 @@ export default class PmsPublicBooking extends LightningElement {
       selected: m.key === this.mode ? "true" : "false"
     }));
   }
+  get showSteps() {
+    return !this.loading && !this.loadError && !this.nothingToBook;
+  }
+  get steps() {
+    // Display only: Extras exists only for hotel stays, Payment not for home enquiries.
+    const keys = ["browse", "details"];
+    if (this.mode === STAY && flag(this.showExtras)) keys.push("extras");
+    if (this.mode !== HOMES) keys.push("paying");
+    keys.push("done");
+    const labels = {
+      browse: LABELS.stepSearch,
+      details: LABELS.stepDetails,
+      extras: LABELS.stepExtras,
+      paying: LABELS.stepPayment,
+      done: LABELS.stepConfirmed
+    };
+    let current = keys.indexOf(this.step);
+    if (current < 0)
+      current = this.step === "extras" ? keys.indexOf("paying") : 0;
+    return keys.map((k, i) => ({
+      key: k,
+      label: labels[k],
+      className: "pms-step" + (i === current ? " pms-step_on" : ""),
+      current: i === current ? "step" : undefined
+    }));
+  }
   get showTabs() {
     return this.modes.length > 1 && this.step === "browse";
   }
@@ -140,7 +175,10 @@ export default class PmsPublicBooking extends LightningElement {
     const v = ["card", "list", "compact"].includes(this.variant)
       ? this.variant
       : "card";
-    return `pms pms-v-${v}`;
+    return `pms pms-v-${v}${isTrue(this.overlapHero) ? " pms-overlap" : ""}`;
+  }
+  get showHero() {
+    return !isTrue(this.hideHero);
   }
   get rootStyle() {
     const c = safeColor(this.accentColor);

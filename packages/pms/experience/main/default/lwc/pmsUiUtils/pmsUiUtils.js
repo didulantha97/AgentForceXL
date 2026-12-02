@@ -53,7 +53,7 @@ export function safeColor(value) {
 export function isSafeLink(url, allowRelative) {
   const u = String(url || "").trim();
   if (/^https:\/\/[^\s]+$/i.test(u)) return true;
-  return !!allowRelative && /^\/(?!\/)[^\s]*$/.test(u);
+  return !!allowRelative && /^\/(?![/\\])[^\s\\]*$/.test(u);
 }
 
 export function parseDate(value) {

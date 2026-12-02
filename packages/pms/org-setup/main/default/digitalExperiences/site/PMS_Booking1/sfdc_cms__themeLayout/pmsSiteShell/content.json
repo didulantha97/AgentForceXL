@@ -1,0 +1,20 @@
+{
+  "type": "sfdc_cms__themeLayout",
+  "title": "PMS Site Shell",
+  "contentBody": {
+    "component": {
+      "attributes": {
+        "brandName": "unified",
+        "showAccentDot": true,
+        "subtitle": "Stays & experiences",
+        "showSidebar": false,
+        "navMenuName": "Default Navigation"
+      },
+      "children": [],
+      "definition": "c:pmsSiteShell",
+      "id": "cd8d882a-9781-4c37-aa7c-2c21eaa21170",
+      "type": "component"
+    }
+  },
+  "urlName": "pms-site-shell"
+}
