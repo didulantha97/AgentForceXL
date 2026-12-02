@@ -1,0 +1,81 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "My bookings",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"192d91dc-2c2b-4cac-90aa-8a2e2c9ebf4f\",\"columns\":[{\"UUID\":\"97c5e230-9b1f-4ef7-bcb8-f3badc55aa72\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "variant": "card",
+                        "maxItems": 0
+                      },
+                      "definition": "c:pmsMyBookings",
+                      "id": "7f3e3eaa-7ea3-4a88-8605-4df85fbedf20",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "97c5e230-9b1f-4ef7-bcb8-f3badc55aa72",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "192d91dc-2c2b-4cac-90aa-8a2e2c9ebf4f",
+              "type": "component"
+            }
+          ],
+          "id": "25f55ff9-d401-4b7e-986d-b8306ab87d02",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "My bookings",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "04ea66a8-58eb-4343-9d8d-3c712591bd99",
+              "type": "component"
+            }
+          ],
+          "id": "e15667c5-a68c-416d-b775-9b648462ce50",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "d91c9b87-6547-4396-a456-4ea534fc725f",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-bookings"
+  },
+  "urlName": "bookings"
+}

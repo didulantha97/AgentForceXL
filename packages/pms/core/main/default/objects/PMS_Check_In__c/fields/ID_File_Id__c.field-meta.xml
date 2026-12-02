@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ID_File_Id__c</fullName>
+    <description
+  >ContentDocument Id of the uploaded ID image. Cleared when the file is deleted after the ID retention period.</description>
+    <inlineHelpText
+  >Deleted automatically at check-out date plus the ID retention days in PMS Settings.</inlineHelpText>
+    <label>ID File Id</label>
+    <length>18</length>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

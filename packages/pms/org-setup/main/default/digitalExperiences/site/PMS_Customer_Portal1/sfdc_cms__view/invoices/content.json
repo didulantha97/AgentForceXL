@@ -1,0 +1,80 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "My invoices",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"68b0bb51-2b81-4957-ab76-b389dd93b00e\",\"columns\":[{\"UUID\":\"038de980-7b60-4dd0-bb3a-d2a2cbcbc51c\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "maxItems": 0
+                      },
+                      "definition": "c:pmsMyInvoices",
+                      "id": "658caef9-6623-49c2-81df-c40ce61df721",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "038de980-7b60-4dd0-bb3a-d2a2cbcbc51c",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "68b0bb51-2b81-4957-ab76-b389dd93b00e",
+              "type": "component"
+            }
+          ],
+          "id": "a9b463be-c39d-43b1-9a0a-299f0f47fb12",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "My invoices",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "737cf490-146e-42f1-8f51-0c60d494eea7",
+              "type": "component"
+            }
+          ],
+          "id": "0c576f9e-5dfe-4774-90ba-17628dfd6c18",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "1dec4d6d-8e9c-48ba-a865-289e3dd234ba",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-invoices"
+  },
+  "urlName": "invoices"
+}

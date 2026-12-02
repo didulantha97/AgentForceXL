@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Work orders",
+  "contentBody": {
+    "activeViewId": "workOrders",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-work-orders",
+    "urlPrefix": "work-orders"
+  },
+  "urlName": "work-orders"
+}

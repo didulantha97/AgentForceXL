@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS My Invoices</masterLabel>
+    <description>The customer's invoices with a pay-now button.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: My invoices"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="maxItems"
+        type="Integer"
+        label="Max items (0 = all)"
+        default="10"
+      />
+            <property
+        name="columns"
+        type="String"
+        label="Columns (card variant)"
+        datasource="1,2,3,4"
+        default="2"
+      />
+            <property
+        name="emptyText"
+        type="String"
+        label="Empty-state text"
+        description="Leave blank for the default: You have no invoices to show."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+            <property
+        name="showPaid"
+        type="Boolean"
+        label="Show paid and closed invoices"
+        default="true"
+      />
+            <property
+        name="showPayButton"
+        type="Boolean"
+        label="Show Pay now button"
+        default="true"
+      />
+            <property
+        name="showDueDate"
+        type="Boolean"
+        label="Show due date"
+        default="true"
+      />
+            <property
+        name="showBooking"
+        type="Boolean"
+        label="Show booking reference"
+        default="true"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

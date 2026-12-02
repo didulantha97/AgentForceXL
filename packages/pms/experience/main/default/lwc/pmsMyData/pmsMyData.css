@@ -1,0 +1,78 @@
+@import "c/pmsUiStyles";
+
+:host {
+  display: block;
+}
+
+.summary {
+  margin: 0 0 1rem;
+}
+
+.summary dt {
+  font-weight: 600;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(30rem, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 0.5rem;
+}
+
+.dialog-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.dialog-keep {
+  min-height: 2rem;
+  padding: 0 1rem;
+  border: 1px solid #747474;
+  border-radius: 0.25rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.dialog-keep:focus-visible {
+  outline: 2px solid #0176d3;
+  outline-offset: 2px;
+}
+
+.intro,
+.erasure p {
+  margin: 0 0 0.5rem;
+}
+
+.section-title {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.erasure {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #c9c9c9;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.25rem 1rem;
+}

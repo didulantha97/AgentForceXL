@@ -1,0 +1,47 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingText}>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="1"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:else>
+        <template lwc:if={accountLine}>
+          <p class="pms-muted">{accountLine}</p>
+        </template>
+        <template lwc:if={hasTiles}>
+          <ul class="pms-tiles" role="list">
+            <template for:each={tiles} for:item="t">
+              <li key={t.key}>
+                <template lwc:if={t.href}>
+                  <a class={t.className} href={t.href}>
+                    <span class="pms-tile-value">{t.value}</span>
+                    <span class="pms-strong">{t.label}</span>
+                    <span class="pms-muted pms-small pms-extra"
+                      >{t.detail}</span
+                    >
+                  </a>
+                </template>
+                <template lwc:else>
+                  <div class={t.className}>
+                    <span class="pms-tile-value">{t.value}</span>
+                    <span class="pms-strong">{t.label}</span>
+                    <span class="pms-muted pms-small pms-extra"
+                      >{t.detail}</span
+                    >
+                  </div>
+                </template>
+              </li>
+            </template>
+          </ul>
+        </template>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

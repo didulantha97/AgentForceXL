@@ -1,0 +1,1691 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomLabels xmlns="http://soap.sforce.com/2006/04/metadata">
+    <labels>
+        <fullName>PMS_UI_Loading</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Loading</shortDescription>
+        <value>Loading</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Retry</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Retry</shortDescription>
+        <value>Try again</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Error_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Error Title</shortDescription>
+        <value>We could not load this section.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Error_Generic</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Error Generic</shortDescription>
+        <value>Something went wrong. Please try again.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Dismiss</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Dismiss</shortDescription>
+        <value>Dismiss</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Cancel</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Cancel</shortDescription>
+        <value>Cancel</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Back</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Back</shortDescription>
+        <value>Back</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Close</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Close</shortDescription>
+        <value>Close</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Show</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Show</shortDescription>
+        <value>Open</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Hide</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Hide</shortDescription>
+        <value>Hide</value>
+    </labels>
+    <labels>
+        <fullName>PMS_UI_Date_Range</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS UI Date Range</shortDescription>
+        <value>{0} to {1}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Welcome</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Welcome</shortDescription>
+        <value>Welcome</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Welcome_Name</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Welcome Name</shortDescription>
+        <value>Welcome, {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Tile_Bookings</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Tile Bookings</shortDescription>
+        <value>Active bookings</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Tile_Balance</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Tile Balance</shortDescription>
+        <value>To pay</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Tile_Balance_Detail</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Tile Balance Detail</shortDescription>
+        <value>{0} open, {1} overdue</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Tile_Requests</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Tile Requests</shortDescription>
+        <value>Open requests</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Bookings_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Bookings Title</shortDescription>
+        <value>My bookings</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Bookings_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Bookings Empty</shortDescription>
+        <value>You have no bookings yet.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Balance</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Balance</shortDescription>
+        <value>Balance</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Total</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Total</shortDescription>
+        <value>Total</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Invoices_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Invoices Title</shortDescription>
+        <value>My invoices</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Invoices_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Invoices Empty</shortDescription>
+        <value>You have no invoices to show.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Invoice_Number</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Invoice Number</shortDescription>
+        <value>Invoice {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Invoice_Due</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Invoice Due</shortDescription>
+        <value>Due {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Invoice_Overdue</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Invoice Overdue</shortDescription>
+        <value>Overdue {0} d</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Now</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Now</shortDescription>
+        <value>Pay now</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Failed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Failed</shortDescription>
+        <value>The payment page could not be opened. Please try again.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Requests_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Requests Title</shortDescription>
+        <value>My requests</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Requests_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Requests Empty</shortDescription>
+        <value>You have no requests.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_New</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request New</shortDescription>
+        <value>New request</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Subject</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Subject</shortDescription>
+        <value>Subject</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Description</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Description</shortDescription>
+        <value>Description</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Booking</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Booking</shortDescription>
+        <value>Related booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_No_Booking</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request No Booking</shortDescription>
+        <value>Not about a specific booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Entry</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Entry</shortDescription>
+        <value>You may enter when I am not home</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Submit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Submit</shortDescription>
+        <value>Send request</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Sending</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Sending</shortDescription>
+        <value>Sending...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Thanks</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Thanks</shortDescription>
+        <value
+    >Thanks. Your request {0} has been logged and our team will be in touch.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Opened</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Opened</shortDescription>
+        <value>Opened {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Docs_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Docs Title</shortDescription>
+        <value>My documents</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Docs_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Docs Empty</shortDescription>
+        <value>There are no documents for you right now.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_View</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc View</shortDescription>
+        <value>View</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Sign</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Sign</shortDescription>
+        <value>Review and sign</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Decline</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Decline</shortDescription>
+        <value>Decline</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signed_Copy</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signed Copy</shortDescription>
+        <value>Download signed copy</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Name</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Name</shortDescription>
+        <value>Type your full name</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Consent</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Consent</shortDescription>
+        <value>I agree to sign this document electronically</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signature</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signature</shortDescription>
+        <value>Draw your signature in the box</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Clear</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Clear</shortDescription>
+        <value>Clear</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Typed_Signature</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Typed Signature</shortDescription>
+        <value>Use typed signature</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Typed_Help</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Typed Help</shortDescription>
+        <value
+    >Prefer not to draw? Type your full name above, then use the typed signature.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Typed_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Typed Aria</shortDescription>
+        <value>Signature: typed name {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Confirm_Sign</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Confirm Sign</shortDescription>
+        <value>Sign document</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Reason</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Reason</shortDescription>
+        <value>Why are you declining?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Send_Decline</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Send Decline</shortDescription>
+        <value>Send</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signed_Thanks</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signed Thanks</shortDescription>
+        <value>Thank you, the document is signed.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signed_Copy_Ready</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signed Copy Ready</shortDescription>
+        <value
+    >Thank you, the document is signed. A signed copy is ready to download.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signed_Copy_Later</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signed Copy Later</shortDescription>
+        <value
+    >Thank you, the document is signed. We will add the signed copy shortly.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Declined_Thanks</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Declined Thanks</shortDescription>
+        <value>Thanks, we have let the team know.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Respond_By</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Respond By</shortDescription>
+        <value>Please respond by {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Doc_Signed_By</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Doc Signed By</shortDescription>
+        <value>Signed by {0} on {1}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Title</shortDescription>
+        <value>Owner statements</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Empty</shortDescription>
+        <value>There are no statements yet.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Gross</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Gross</shortDescription>
+        <value>Gross income</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Expenses</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Expenses</shortDescription>
+        <value>Expenses</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Fee</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Fee</shortDescription>
+        <value>Management fee</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Fee_Pct</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Fee Pct</shortDescription>
+        <value>Management fee ({0} %)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Net</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Net</shortDescription>
+        <value>Net to you</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Occupancy</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Occupancy</shortDescription>
+        <value>Occupancy</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Arrears</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Arrears</shortDescription>
+        <value>Arrears</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Open</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Open</shortDescription>
+        <value>View statement</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Back</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Back</shortDescription>
+        <value>Back to statements</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Income</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Income</shortDescription>
+        <value>Income</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Costs</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Costs</shortDescription>
+        <value>Costs</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_None</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt None</shortDescription>
+        <value>Nothing in this period.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Print</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Print</shortDescription>
+        <value>Print</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Stmt_Month_To_Date</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Stmt Month To Date</shortDescription>
+        <value>This month so far</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Title</shortDescription>
+        <value>Work orders</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Empty</shortDescription>
+        <value>There are no work orders to show.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Filter_Open</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Filter Open</shortDescription>
+        <value>Open ({0})</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Filter_Done</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Filter Done</shortDescription>
+        <value>Done ({0})</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Filter_All</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Filter All</shortDescription>
+        <value>All ({0})</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Accept</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Accept</shortDescription>
+        <value>Accept job</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Quote</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Quote</shortDescription>
+        <value>Send quote</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Start</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Start</shortDescription>
+        <value>Start work</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Complete</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Complete</shortDescription>
+        <value>Mark completed</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Bill</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Bill</shortDescription>
+        <value>Send invoice</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_File</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO File</shortDescription>
+        <value>Add photo or file</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Amount</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Amount</shortDescription>
+        <value>Amount (excl. tax)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Tax</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Tax</shortDescription>
+        <value>Tax</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Description</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Description</shortDescription>
+        <value>Description</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Valid_Until</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Valid Until</shortDescription>
+        <value>Valid until</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Invoice_Number</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Invoice Number</shortDescription>
+        <value>Your invoice number</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Bill_Date</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Bill Date</shortDescription>
+        <value>Invoice date</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Due_Date</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Due Date</shortDescription>
+        <value>Due date</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Notes</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Notes</shortDescription>
+        <value>Notes</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Choose_File</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Choose File</shortDescription>
+        <value>Attach a file (photo or PDF, max 3.5 MB)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_No_File</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO No File</shortDescription>
+        <value>No file chosen</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Choose_First</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Choose First</shortDescription>
+        <value>Choose a photo or PDF first.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Submit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Submit</shortDescription>
+        <value>Submit</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Accepted</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Accepted</shortDescription>
+        <value>Job accepted. Thank you!</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Started</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Started</shortDescription>
+        <value>Marked as in progress.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Quoted</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Quoted</shortDescription>
+        <value>Quote sent. We will let you know when it is approved.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Completed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Completed</shortDescription>
+        <value>Marked as completed. You can now send your invoice.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Billed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Billed</shortDescription>
+        <value>Invoice sent.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_File_Added</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO File Added</shortDescription>
+        <value>File added.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Scheduled</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Scheduled</shortDescription>
+        <value>Scheduled {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Nte</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Nte</shortDescription>
+        <value>Not to exceed {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Quotes</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Quotes</shortDescription>
+        <value>Quotes</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Bills</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Bills</shortDescription>
+        <value>Invoices</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Files</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Files</shortDescription>
+        <value>Files</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_Complete_Notes</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO Complete Notes</shortDescription>
+        <value>Notes for the property manager (optional)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_File_Too_Big</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO File Too Big</shortDescription>
+        <value
+    >The file is larger than 3.5 MB. Please send a smaller file.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_WO_File_Unreadable</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS WO File Unreadable</shortDescription>
+        <value>The file could not be read.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Title</shortDescription>
+        <value>Manage your booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Not_Found</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Not Found</shortDescription>
+        <value
+    >We could not find this booking. Check the link in your confirmation email.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Room</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Room</shortDescription>
+        <value>Room</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Arrival</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Arrival</shortDescription>
+        <value>Arrival</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Departure</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Departure</shortDescription>
+        <value>Departure</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Paid</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Paid</shortDescription>
+        <value>Paid</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Terms</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Terms</shortDescription>
+        <value>Booking terms</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Free_Until</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Free Until</shortDescription>
+        <value>Free cancellation until {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Non_Refundable</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Non Refundable</shortDescription>
+        <value>Non-refundable rate: cancelling charges the full stay.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Change_Dates</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Change Dates</shortDescription>
+        <value>Change dates</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Cancel_Booking</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Cancel Booking</shortDescription>
+        <value>Cancel booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Check_Price</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Check Price</shortDescription>
+        <value>Check new price</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Checking</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Checking</shortDescription>
+        <value>Checking...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Working</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Working</shortDescription>
+        <value>Working...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_New_Total</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage New Total</shortDescription>
+        <value>New total</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Difference</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Difference</shortDescription>
+        <value>Difference</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Additional_Due</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Additional Due</shortDescription>
+        <value>You will need to pay {0} more.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Refund_Due</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Refund Due</shortDescription>
+        <value>You will be refunded {0}.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Refund_Manual</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Refund Manual</shortDescription>
+        <value>The property will arrange your refund of {0} manually.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_No_Refund</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage No Refund</shortDescription>
+        <value>No refund is due.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Fee</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Fee</shortDescription>
+        <value>Cancellation fee: {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Owed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Owed</shortDescription>
+        <value>You will be invoiced {0}.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_No_Price_Change</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage No Price Change</shortDescription>
+        <value>The price does not change.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Room_Changed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Room Changed</shortDescription>
+        <value>You will be moved to a similar room.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Confirm_Cancel_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Confirm Cancel Title</shortDescription>
+        <value>Cancel this booking?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Confirm_Cancel_Body</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Confirm Cancel Body</shortDescription>
+        <value>This cannot be undone.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Confirm_Change_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Confirm Change Title</shortDescription>
+        <value>Change your dates?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Keep</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Keep</shortDescription>
+        <value>Keep booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Confirm_Cancel</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Confirm Cancel</shortDescription>
+        <value>Yes, cancel booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Confirm_Change</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Confirm Change</shortDescription>
+        <value>Confirm new dates</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Reason</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Reason</shortDescription>
+        <value>Reason (optional)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Cancelled</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Cancelled</shortDescription>
+        <value>Your booking has been cancelled.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Changed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Changed</shortDescription>
+        <value>Your dates have been changed.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Manage_Pay_Extra</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Pay Extra</shortDescription>
+        <value>Please pay the extra {0} under My invoices.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Title</shortDescription>
+        <value>My data</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Intro</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Intro</shortDescription>
+        <value>This is the personal data we hold about you.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Contact</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Contact</shortDescription>
+        <value>Your details</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Bookings</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Bookings</shortDescription>
+        <value>Bookings</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Invoices</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Invoices</shortDescription>
+        <value>Invoices</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Empty</shortDescription>
+        <value>We hold no data for you.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Export_Json</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Export Json</shortDescription>
+        <value>Download JSON</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Export_Csv</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Export Csv</shortDescription>
+        <value>Download CSV</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Truncated</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Truncated</shortDescription>
+        <value>Only the latest {0} rows are included.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Erasure_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Erasure Title</shortDescription>
+        <value>Erase my data</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Erasure_Text</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Erasure Text</shortDescription>
+        <value
+    >We respond within 30 days. Booking and invoice records are kept as required by accounting law (Bokforingslagen, 7 years) and are anonymised where possible.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Reason</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Reason</shortDescription>
+        <value>Reason (optional)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Request</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Request</shortDescription>
+        <value>Request erasure</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Requested</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Requested</shortDescription>
+        <value
+    >Your request was received. We will respond within 30 days.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Open</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Open</shortDescription>
+        <value>Open request: {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Anonymised</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Anonymised</shortDescription>
+        <value>Your personal data has been anonymised.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Confirm_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Confirm Title</shortDescription>
+        <value>Request erasure of your data?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Confirm_Body</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Confirm Body</shortDescription>
+        <value
+    >We will review your request. Records we must keep by law are anonymised, not deleted.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Data_Confirm</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Data Confirm</shortDescription>
+        <value>Send request</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Title</shortDescription>
+        <value>Extras</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Empty</shortDescription>
+        <value>No extras are available for your booking right now.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Add</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Add</shortDescription>
+        <value>Add</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Remove</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Remove</shortDescription>
+        <value>Remove</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Qty_For</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Qty For</shortDescription>
+        <value>Quantity of {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_On_Booking</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras On Booking</shortDescription>
+        <value>On your booking: {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Sold_Out</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Sold Out</shortDescription>
+        <value>Sold out</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Closed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Closed</shortDescription>
+        <value>No longer available to add online</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Pay_At_Property</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Pay At Property</shortDescription>
+        <value>Pay at the property</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Incl_Tax</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Incl Tax</shortDescription>
+        <value>incl. tax</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Basis_Stay</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Basis Stay</shortDescription>
+        <value>per stay</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Basis_Night</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Basis Night</shortDescription>
+        <value>per night</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Basis_Person</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Basis Person</shortDescription>
+        <value>per person</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Basis_Person_Night</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Basis Person Night</shortDescription>
+        <value>per person per night</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Add_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Add Aria</shortDescription>
+        <value>Add {0} to your booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Remove_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Remove Aria</shortDescription>
+        <value>Remove {0} from your booking</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Added_Notice</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Added Notice</shortDescription>
+        <value>Added to your booking: {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Removed_Notice</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Removed Notice</shortDescription>
+        <value>Removed from your booking.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Step_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Step Title</shortDescription>
+        <value>Add extras to your stay</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Step_Intro</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Step Intro</shortDescription>
+        <value
+    >Optional. Extras are added to the amount you pay now, except those paid at the property.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Add_Continue</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Add Continue</shortDescription>
+        <value>Add extras and continue to payment</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Extras_Skip</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Extras Skip</shortDescription>
+        <value>No thanks, continue to payment</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Title</shortDescription>
+        <value>Online check-in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Empty</shortDescription>
+        <value>You have no stays to check in to right now.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Done</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Done</shortDescription>
+        <value>Checked in</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Thanks</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Thanks</shortDescription>
+        <value>Thank you! We have your details.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Heading</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Heading</shortDescription>
+        <value>ID document</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Label</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Label</shortDescription>
+        <value
+    >Upload a photo or scan of your ID (JPG, PNG or PDF, up to 1.5 MB)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Help</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Help</shortDescription>
+        <value
+    >Only our staff can see it, and it is deleted automatically after your stay.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Selected</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Selected</shortDescription>
+        <value>Selected file: {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Required</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Required</shortDescription>
+        <value>Please upload your ID to continue.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Type_Error</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Type Error</shortDescription>
+        <value>Choose a JPG, PNG or PDF file.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Size_Error</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Size Error</shortDescription>
+        <value
+    >That file is larger than 1.5 MB. Choose a smaller file or a lower-resolution photo.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Id_Read_Error</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Id Read Error</shortDescription>
+        <value>The file could not be read. Please try again.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Heading</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Heading</shortDescription>
+        <value>Registration card signature</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Name</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Name</shortDescription>
+        <value>Type your full name as your signature</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Draw</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Draw</shortDescription>
+        <value>Optionally, draw your signature as well:</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Consent</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Consent</shortDescription>
+        <value
+    >I agree that my typed name is my signature on this registration card (terms version {0}).</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Clear</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Clear</shortDescription>
+        <value>Clear drawing</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Pad_Aria</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Pad Aria</shortDescription>
+        <value
+    >Signature drawing area. Optional: typing your name above is enough.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_CheckIn_Sign_Required</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS CheckIn Sign Required</shortDescription>
+        <value
+    >Please type your full name and agree to sign electronically.</value>
+    </labels>
+</CustomLabels>

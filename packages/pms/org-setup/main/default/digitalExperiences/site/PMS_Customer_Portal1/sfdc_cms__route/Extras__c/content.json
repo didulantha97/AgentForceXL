@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Extras",
+  "contentBody": {
+    "activeViewId": "extras",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-extras",
+    "urlPrefix": "extras"
+  },
+  "urlName": "extras"
+}

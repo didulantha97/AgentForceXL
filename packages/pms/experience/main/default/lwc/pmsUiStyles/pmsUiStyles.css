@@ -1,0 +1,279 @@
+/*
+ * Shared PMS portal design system. Import with: @import "c/pmsUiStyles";
+ * Every colour, font and radius is read from the site's branding set (--dxp-g-* / --dxp-s-*)
+ * with a neutral fallback, so the Experience Builder theme drives the look. The optional
+ * per-component accent (--pms-accent-override) wins over the branding colour.
+ * Mobile first: one column by default, columns open up from 48em.
+ */
+.pms-root {
+  --pms-accent: var(
+    --pms-accent-override,
+    var(--dxp-g-brand, var(--lwc-brandAccessible, #0b5cab))
+  );
+  --pms-on-accent: var(--dxp-g-brand-contrast, #ffffff);
+  --pms-text: var(--dxp-g-root-contrast, #181818);
+  --pms-surface: var(--dxp-g-root, #ffffff);
+  --pms-muted: #5c6670;
+  --pms-border: #dde1e6;
+  --pms-soft: #f4f6f9;
+  --pms-success: var(--dxp-g-success, #2e844a);
+  --pms-warning: var(--dxp-g-warning, #a96404);
+  --pms-error: var(--dxp-g-error, #ba0517);
+  --pms-radius: var(
+    --dxp-s-card-radius,
+    var(--dxp-s-text-input-radius, 0.5rem)
+  );
+  --pms-font: var(--dxp-s-body-font-family, inherit);
+  --pms-heading-font: var(--dxp-s-h3-font-family, var(--pms-font));
+  display: block;
+  color: var(--pms-text);
+  font-family: var(--pms-font);
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .pms-root {
+    --pms-muted: color-mix(in srgb, var(--pms-text) 68%, var(--pms-surface));
+    --pms-border: color-mix(in srgb, var(--pms-text) 16%, var(--pms-surface));
+    --pms-soft: color-mix(in srgb, var(--pms-text) 4%, var(--pms-surface));
+  }
+}
+.pms-root *,
+.pms-root *::before,
+.pms-root *::after {
+  box-sizing: inherit;
+}
+
+/* ---- text ---- */
+.pms-muted {
+  color: var(--pms-muted);
+}
+.pms-small {
+  font-size: 0.8125rem;
+}
+.pms-strong {
+  font-weight: 600;
+}
+.pms-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pms-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- item lists (variant: card | list | compact) ---- */
+.pms-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.pms-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.pms-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.pms-item-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pms-item-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pms-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pms-v-card .pms-item {
+  padding: 1rem;
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius);
+  background: var(--pms-surface);
+}
+.pms-v-list .pms-items,
+.pms-v-compact .pms-items {
+  gap: 0;
+}
+.pms-v-list .pms-item,
+.pms-v-compact .pms-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--pms-border);
+}
+.pms-v-list .pms-item:last-child,
+.pms-v-compact .pms-item:last-child {
+  border-bottom: 0;
+}
+.pms-v-compact .pms-item {
+  padding: 0.375rem 0;
+  gap: 0.25rem;
+}
+.pms-v-compact .pms-extra {
+  display: none;
+}
+@media (min-width: 40em) {
+  .pms-v-list .pms-item,
+  .pms-v-compact .pms-item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .pms-v-list .pms-item-main,
+  .pms-v-compact .pms-item-main {
+    flex: 1 1 auto;
+  }
+}
+@media (min-width: 48em) {
+  .pms-v-card .pms-items {
+    grid-template-columns: repeat(var(--pms-cols, 2), minmax(0, 1fr));
+  }
+}
+
+/* ---- tiles ---- */
+.pms-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (min-width: 48em) {
+  .pms-tiles {
+    grid-template-columns: repeat(var(--pms-cols, 3), minmax(0, 1fr));
+  }
+}
+.pms-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 1rem;
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius);
+  background: var(--pms-surface);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.pms-tile_alert {
+  border-color: var(--pms-error);
+}
+.pms-tile-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pms-accent);
+}
+.pms-v-compact .pms-tile {
+  padding: 0.5rem 0.75rem;
+}
+.pms-v-compact .pms-tile-value {
+  font-size: 1.125rem;
+}
+a.pms-tile:hover {
+  border-color: var(--pms-accent);
+}
+
+/* ---- forms and messages ---- */
+.pms-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.pms-pad {
+  display: block;
+  width: 100%;
+  height: 8rem;
+  border: 1px dashed var(--pms-border);
+  border-radius: var(--pms-radius);
+  background: var(--pms-surface);
+  touch-action: none;
+  cursor: crosshair;
+}
+.pms-pad:focus-visible {
+  outline: 2px solid var(--pms-accent);
+  outline-offset: 2px;
+}
+.pms-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--pms-radius);
+  border: 1px solid var(--pms-success);
+  color: var(--pms-text);
+  background: var(--pms-soft);
+}
+.pms-link {
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--pms-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pms-link:focus-visible,
+.pms-tile:focus-visible,
+.pms-chip:focus-visible {
+  outline: 2px solid var(--pms-accent);
+  outline-offset: 2px;
+}
+.pms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.pms-chip {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--pms-border);
+  border-radius: 999px;
+  background: var(--pms-surface);
+  color: var(--pms-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.pms-chip[aria-pressed="true"] {
+  border-color: var(--pms-accent);
+  background: var(--pms-accent);
+  color: var(--pms-on-accent);
+}
+.pms-dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.pms-dl dd {
+  margin: 0;
+  text-align: right;
+}
+.pms-subtitle {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

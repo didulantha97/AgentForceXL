@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Registration_Terms_Version__c</fullName>
+    <label>Registration Terms Version</label>
+    <description
+  >Version label stored with each signed registration card. Change it when the house rules or terms change.</description>
+    <inlineHelpText>For example 2027-01. Blank is stored as 1.</inlineHelpText>
+    <type>Text</type>
+    <length>40</length>
+</CustomField>

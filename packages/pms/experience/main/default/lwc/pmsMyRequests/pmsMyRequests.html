@@ -1,0 +1,109 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard} with-actions={canCreate}>
+      <template lwc:if={canCreate}>
+        <template lwc:if={showNewButton}>
+          <lightning-button
+            slot="actions"
+            variant="brand"
+            label={labels.requestNew}
+            onclick={openForm}
+          ></lightning-button>
+        </template>
+      </template>
+
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+
+      <template lwc:if={formOpen}>
+        <form class="pms-form" onsubmit={handleSubmit} novalidate>
+          <template lwc:if={formError}>
+            <c-pms-error-panel message={formError}></c-pms-error-panel>
+          </template>
+          <lightning-input
+            label={labels.requestSubject}
+            value={subject}
+            required
+            maxlength="200"
+            onchange={handleSubject}
+          ></lightning-input>
+          <lightning-textarea
+            label={labels.requestDescription}
+            value={description}
+            maxlength="4000"
+            onchange={handleDescription}
+          ></lightning-textarea>
+          <template lwc:if={pickerVisible}>
+            <lightning-combobox
+              label={labels.requestBooking}
+              value={bookingId}
+              options={bookingOptions}
+              onchange={handleBooking}
+            ></lightning-combobox>
+          </template>
+          <template lwc:if={selectedIsLease}>
+            <lightning-input
+              type="checkbox"
+              label={labels.requestEntry}
+              checked={entryPermission}
+              onchange={handleEntry}
+            ></lightning-input>
+          </template>
+          <div class="pms-item-actions">
+            <lightning-button
+              type="submit"
+              variant="brand"
+              label={submitLabel}
+              disabled={submitDisabled}
+            ></lightning-button>
+            <lightning-button
+              label={labels.cancel}
+              onclick={cancelForm}
+              disabled={saving}
+            ></lightning-button>
+          </div>
+        </form>
+      </template>
+
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="r">
+            <li key={r.id} class="pms-item">
+              <div class="pms-item-main">
+                <span class="pms-item-title">{r.subject}</span>
+                <span class="pms-muted pms-small">{r.metaLabel}</span>
+                <template lwc:if={r.placeLabel}>
+                  <span class="pms-muted pms-small pms-extra"
+                    >{r.placeLabel}</span
+                  >
+                </template>
+              </div>
+              <div class="pms-item-side">
+                <c-pms-status-badge status={r.status}></c-pms-status-badge>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

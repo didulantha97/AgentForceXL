@@ -1,0 +1,81 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Classic portal",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"54e9e9d2-a29a-4542-8d25-6e8a3d6a87eb\",\"columns\":[{\"UUID\":\"0c022245-0d8f-4700-bf81-252619a64386\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "defaultTab": "overview",
+                        "showHeader": false
+                      },
+                      "definition": "c:pmsCustomerPortal",
+                      "id": "2fac53ed-9a0f-47bc-86ed-dd93897be7ae",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "0c022245-0d8f-4700-bf81-252619a64386",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "54e9e9d2-a29a-4542-8d25-6e8a3d6a87eb",
+              "type": "component"
+            }
+          ],
+          "id": "b947685e-40a1-44ab-9a04-8f8e894aed38",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Classic portal",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "b4d15f73-f5cd-468a-aa78-478c9a33ddd2",
+              "type": "component"
+            }
+          ],
+          "id": "090c46e0-455f-401f-8aed-1c5cf1dc1d05",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "9e562bfb-c5c4-4e73-807a-750a720376b2",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-classic"
+  },
+  "urlName": "classic"
+}

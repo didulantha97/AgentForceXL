@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>PMS My Check-In</masterLabel>
+    <description
+  >Online check-in for the signed-in customer: arrival details, ID upload, signed registration card and extras.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="heading"
+        type="String"
+        label="Title"
+        description="Leave blank for the default title: Online check-in"
+      />
+            <property
+        name="showHeading"
+        type="Boolean"
+        label="Show title"
+        default="true"
+      />
+            <property
+        name="variant"
+        type="String"
+        label="Variant"
+        datasource="card,list,compact"
+        default="card"
+        description="card: bordered cards; list: divided rows; compact: dense rows with less detail"
+      />
+            <property
+        name="requireId"
+        type="Boolean"
+        label="Require ID upload"
+        default="false"
+        description="Hotel stays: the guest must upload a photo or scan of an ID (JPG, PNG or PDF). Deleted automatically after the ID retention period."
+      />
+            <property
+        name="requireSignature"
+        type="Boolean"
+        label="Require signed registration card"
+        default="false"
+        description="Hotel stays: the guest must type their name and agree to sign electronically."
+      />
+            <property
+        name="showExtras"
+        type="Boolean"
+        label="Offer extras at check-in"
+        default="true"
+        description="Hotel stays: shows extras set as bookable at check-in (or both)."
+      />
+            <property
+        name="accentColor"
+        type="Color"
+        label="Accent colour (optional)"
+        description="Overrides the site brand colour for this section only"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

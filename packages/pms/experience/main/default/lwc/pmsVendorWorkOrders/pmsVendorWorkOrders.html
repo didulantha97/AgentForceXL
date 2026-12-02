@@ -1,0 +1,317 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <template lwc:if={visibleToUser}>
+      <c-pms-card heading={headingForCard}>
+        <template lwc:if={notice}>
+          <div class="pms-notice" role="status" aria-live="polite">
+            <span>{notice}</span>
+            <button type="button" class="pms-link" onclick={dismissNotice}>
+              {labels.dismiss}
+            </button>
+          </div>
+        </template>
+        <template lwc:if={actionError}>
+          <c-pms-error-panel message={actionError}></c-pms-error-panel>
+        </template>
+
+        <template lwc:if={loading}>
+          <c-pms-skeleton rows="3"></c-pms-skeleton>
+        </template>
+        <template lwc:elseif={error}>
+          <c-pms-error-panel
+            message={error}
+            retryable
+            onretry={load}
+          ></c-pms-error-panel>
+        </template>
+        <template lwc:else>
+          <template lwc:if={filtersVisible}>
+            <div class="pms-chips" role="group" aria-label={headingText}>
+              <template for:each={filterOptions} for:item="o">
+                <button
+                  key={o.value}
+                  type="button"
+                  class="pms-chip"
+                  aria-pressed={o.pressed}
+                  data-value={o.value}
+                  onclick={setFilter}
+                >
+                  {o.label}
+                </button>
+              </template>
+            </div>
+          </template>
+
+          <template lwc:if={isEmpty}>
+            <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+          </template>
+          <template lwc:else>
+            <ul class="pms-items">
+              <template for:each={rows} for:item="w">
+                <li key={w.id} class="pms-item pms-wo">
+                  <div class="pms-wo-head">
+                    <div class="pms-item-main">
+                      <span class="pms-item-title">{w.subject}</span>
+                      <span class="pms-muted pms-small">{w.metaLabel}</span>
+                      <template lwc:if={w.location}>
+                        <span class="pms-muted pms-small pms-extra"
+                          >{w.location}</span
+                        >
+                      </template>
+                    </div>
+                    <div class="pms-item-side">
+                      <template lwc:if={w.urgent}>
+                        <c-pms-status-badge
+                          status={w.priority}
+                          tone="error"
+                        ></c-pms-status-badge>
+                      </template>
+                      <c-pms-status-badge
+                        status={w.status}
+                      ></c-pms-status-badge>
+                      <button
+                        type="button"
+                        class="pms-link"
+                        data-id={w.id}
+                        aria-expanded={w.expandedAttr}
+                        onclick={toggleWorkOrder}
+                      >
+                        {w.toggleLabel}
+                      </button>
+                    </div>
+                  </div>
+
+                  <template lwc:if={w.expanded}>
+                    <div class="pms-wo-body">
+                      <template lwc:if={w.description}>
+                        <p>{w.description}</p>
+                      </template>
+                      <template lwc:if={w.accessInstructions}>
+                        <p class="pms-muted pms-small">
+                          {w.accessInstructions}
+                        </p>
+                      </template>
+
+                      <template lwc:if={financialsVisible}>
+                        <template lwc:if={w.hasQuotes}>
+                          <h3 class="pms-subtitle">{labels.woQuotes}</h3>
+                          <ul class="pms-plain">
+                            <template for:each={w.quotes} for:item="q">
+                              <li key={q.id}>
+                                <span class="pms-amount">{q.totalLabel}</span>
+                                <c-pms-status-badge
+                                  status={q.status}
+                                ></c-pms-status-badge>
+                                <span class="pms-muted pms-small"
+                                  >{q.validLabel}</span
+                                >
+                              </li>
+                            </template>
+                          </ul>
+                        </template>
+                        <template lwc:if={w.hasBills}>
+                          <h3 class="pms-subtitle">{labels.woBills}</h3>
+                          <ul class="pms-plain">
+                            <template for:each={w.bills} for:item="b">
+                              <li key={b.id}>
+                                <span class="pms-amount">{b.totalLabel}</span>
+                                <c-pms-status-badge
+                                  status={b.status}
+                                ></c-pms-status-badge>
+                                <span class="pms-muted pms-small"
+                                  >{b.dateLabel}</span
+                                >
+                              </li>
+                            </template>
+                          </ul>
+                        </template>
+                      </template>
+
+                      <template lwc:if={filesVisible}>
+                        <template lwc:if={w.hasFiles}>
+                          <h3 class="pms-subtitle">{labels.woFiles}</h3>
+                          <ul class="pms-plain">
+                            <template for:each={w.files} for:item="f">
+                              <li key={f.versionId}>
+                                <a href={f.url} target="_blank" rel="noopener"
+                                  >{f.label}</a
+                                >
+                              </li>
+                            </template>
+                          </ul>
+                        </template>
+                      </template>
+
+                      <!-- actions -->
+                      <template lwc:if={w.noForm}>
+                        <div class="pms-item-actions">
+                          <template lwc:if={w.canAccept}>
+                            <lightning-button
+                              variant="brand"
+                              label={labels.woAccept}
+                              data-id={w.id}
+                              onclick={accept}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                          <template lwc:if={w.canQuote}>
+                            <lightning-button
+                              label={labels.woQuote}
+                              data-id={w.id}
+                              data-type="quote"
+                              onclick={showForm}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                          <template lwc:if={w.canStart}>
+                            <lightning-button
+                              variant="brand"
+                              label={labels.woStart}
+                              data-id={w.id}
+                              onclick={start}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                          <template lwc:if={w.canComplete}>
+                            <lightning-button
+                              variant="brand"
+                              label={labels.woComplete}
+                              data-id={w.id}
+                              data-type="complete"
+                              onclick={showForm}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                          <template lwc:if={w.canBill}>
+                            <lightning-button
+                              variant="brand"
+                              label={labels.woBill}
+                              data-id={w.id}
+                              data-type="bill"
+                              onclick={showForm}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                          <template lwc:if={w.canUpload}>
+                            <lightning-button
+                              label={labels.woFile}
+                              data-id={w.id}
+                              data-type="photo"
+                              onclick={showForm}
+                              disabled={busy}
+                            ></lightning-button>
+                          </template>
+                        </div>
+                      </template>
+
+                      <template lwc:if={w.formOpen}>
+                        <div class="pms-form">
+                          <template lwc:if={w.showMoney}>
+                            <lightning-input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              label={labels.woAmount}
+                              data-field="amount"
+                              value={form.amount}
+                              onchange={handleField}
+                              required
+                            ></lightning-input>
+                            <lightning-input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              label={labels.woTax}
+                              data-field="tax"
+                              value={form.tax}
+                              onchange={handleField}
+                            ></lightning-input>
+                          </template>
+                          <template lwc:if={w.showQuoteForm}>
+                            <lightning-textarea
+                              label={labels.woDescription}
+                              data-field="description"
+                              value={form.description}
+                              onchange={handleField}
+                            ></lightning-textarea>
+                            <lightning-input
+                              type="date"
+                              label={labels.woValidUntil}
+                              data-field="validUntil"
+                              value={form.validUntil}
+                              onchange={handleField}
+                            ></lightning-input>
+                          </template>
+                          <template lwc:if={w.showBillForm}>
+                            <lightning-input
+                              label={labels.woInvoiceNumber}
+                              data-field="invoiceNumber"
+                              value={form.invoiceNumber}
+                              onchange={handleField}
+                            ></lightning-input>
+                            <lightning-input
+                              type="date"
+                              label={labels.woBillDate}
+                              data-field="billDate"
+                              value={form.billDate}
+                              onchange={handleField}
+                              required
+                            ></lightning-input>
+                            <lightning-input
+                              type="date"
+                              label={labels.woDueDate}
+                              data-field="dueDate"
+                              value={form.dueDate}
+                              onchange={handleField}
+                            ></lightning-input>
+                            <lightning-textarea
+                              label={labels.woNotes}
+                              data-field="notes"
+                              value={form.notes}
+                              onchange={handleField}
+                            ></lightning-textarea>
+                          </template>
+                          <template lwc:if={w.showCompleteForm}>
+                            <lightning-textarea
+                              label={labels.woCompleteNotes}
+                              data-field="notes"
+                              value={form.notes}
+                              onchange={handleField}
+                            ></lightning-textarea>
+                          </template>
+                          <template lwc:if={w.showFile}>
+                            <lightning-input
+                              type="file"
+                              label={labels.woChooseFile}
+                              accept="image/*,.pdf"
+                              onchange={handleFile}
+                              disabled={busy}
+                            ></lightning-input>
+                            <span class="pms-muted pms-small">{fileLabel}</span>
+                          </template>
+                          <div class="pms-item-actions">
+                            <lightning-button
+                              variant="brand"
+                              label={labels.woSubmit}
+                              onclick={submitForm}
+                              disabled={busy}
+                            ></lightning-button>
+                            <lightning-button
+                              label={labels.cancel}
+                              onclick={cancelForm}
+                              disabled={busy}
+                            ></lightning-button>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </li>
+              </template>
+            </ul>
+          </template>
+        </template>
+      </c-pms-card>
+    </template>
+  </div>
+</template>

@@ -1,0 +1,8 @@
+@import "c/pmsUiStyles";
+
+:host {
+  display: block;
+}
+.pms-root .pms-item.pms-checkin {
+  align-items: stretch;
+}

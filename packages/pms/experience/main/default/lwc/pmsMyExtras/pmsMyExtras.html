@@ -1,0 +1,102 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={actionError}>
+        <c-pms-error-panel message={actionError}></c-pms-error-panel>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <template for:each={groups} for:item="g">
+          <section key={g.key} class="pms-group">
+            <h3 class="pms-group-title">{g.title}</h3>
+            <template lwc:if={g.dates}>
+              <p class="pms-muted pms-small">{g.dates}</p>
+            </template>
+            <ul class="pms-items">
+              <template for:each={g.offers} for:item="o">
+                <li key={o.key} class="pms-item pms-extra">
+                  <div class="pms-item-main">
+                    <span class="pms-item-title">{o.name}</span>
+                    <template lwc:if={o.description}>
+                      <span class="pms-muted pms-small">{o.description}</span>
+                    </template>
+                    <span class="pms-small">{o.priceText}</span>
+                    <template lwc:if={o.payAtProperty}>
+                      <span class="pms-muted pms-small"
+                        >{labels.extrasPayAtProperty}</span
+                      >
+                    </template>
+                    <template lwc:if={o.onBookingText}>
+                      <span class="pms-strong pms-small"
+                        >{o.onBookingText}</span
+                      >
+                    </template>
+                    <template lwc:if={o.note}>
+                      <span class="pms-muted pms-small">{o.note}</span>
+                    </template>
+                  </div>
+                  <div class="pms-item-actions">
+                    <template lwc:if={o.canAdd}>
+                      <lightning-input
+                        class="pms-qty"
+                        type="number"
+                        min="1"
+                        max={o.max}
+                        step="1"
+                        label={o.qtyLabel}
+                        value={o.value}
+                        data-extra={o.extraId}
+                        data-max={o.max}
+                        onchange={handleQty}
+                      ></lightning-input>
+                      <lightning-button
+                        variant="brand"
+                        label={labels.extrasAdd}
+                        aria-label={o.addAria}
+                        data-booking={o.bookingId}
+                        data-extra={o.extraId}
+                        onclick={handleAdd}
+                        disabled={o.working}
+                      ></lightning-button>
+                    </template>
+                    <template lwc:if={o.canRemove}>
+                      <lightning-button
+                        variant="destructive-text"
+                        label={labels.extrasRemove}
+                        aria-label={o.removeAria}
+                        data-booking={o.bookingId}
+                        data-extra={o.extraId}
+                        onclick={handleRemove}
+                        disabled={o.working}
+                      ></lightning-button>
+                    </template>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </section>
+        </template>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

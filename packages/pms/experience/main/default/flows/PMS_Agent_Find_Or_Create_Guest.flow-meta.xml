@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <actionCalls>
+        <name>Find_Or_Create_Guest</name>
+        <label>Find or Create Guest</label>
+        <locationX>182</locationX>
+        <locationY>134</locationY>
+        <actionName>PMS_GuestMatchInvocable</actionName>
+        <actionType>apex</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>firstName</name>
+            <value>
+                <elementReference>firstName</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>lastName</name>
+            <value>
+                <elementReference>lastName</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>email</name>
+            <value>
+                <elementReference>email</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>phone</name>
+            <value>
+                <elementReference>phone</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>partyRole</name>
+            <value>
+                <elementReference>partyRole</elementReference>
+            </value>
+        </inputParameters>
+        <outputParameters>
+            <assignToReference>contactId</assignToReference>
+            <name>contactId</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>accountId</assignToReference>
+            <name>accountId</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>isNew</assignToReference>
+            <name>isNew</name>
+        </outputParameters>
+    </actionCalls>
+    <description
+  >Finds a guest/tenant/client contact through PMS guest matching (exact email, never OTA relay addresses). If none matches, creates a person account record (Account + Contact) with the given PMS party role and flags possible duplicates for staff review. Returns accountId and contactId for bookings.</description>
+    <formulas>
+        <name>guestFullName</name>
+        <dataType>String</dataType>
+        <expression
+    >TRIM({!firstName} &amp; &quot; &quot; &amp; {!lastName})</expression>
+    </formulas>
+    <interviewLabel>PMS Agent Guest {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>PMS Agent: Find or Create Guest</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Find_Or_Create_Guest</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+    <variables>
+        <description>Account Id to use on the booking</description>
+        <name>accountId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+    <variables>
+        <description>Contact Id to use on the booking</description>
+        <name>contactId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+    <variables>
+        <description
+    >Guest email address, used to find an existing guest</description>
+        <name>email</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>existingContact</name>
+        <dataType>SObject</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <objectType>Contact</objectType>
+    </variables>
+    <variables>
+        <description>Guest first name</description>
+        <name>firstName</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>True if a new guest record was created</description>
+        <name>isNew</name>
+        <dataType>Boolean</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+    <variables>
+        <description>Guest last name (required)</description>
+        <name>lastName</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>Guest, Tenant or Practice Client</description>
+        <name>partyRole</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+        <value>
+            <stringValue>Guest</stringValue>
+        </value>
+    </variables>
+    <variables>
+        <description>Guest phone number (optional)</description>
+        <name>phone</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>

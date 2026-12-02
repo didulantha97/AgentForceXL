@@ -1,0 +1,125 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isAnonymised}>
+        <c-pms-empty-state message={labels.dataAnonymised}></c-pms-empty-state>
+      </template>
+      <template lwc:elseif={hasData}>
+        <p class="intro">{labels.dataIntro}</p>
+
+        <section aria-label={labels.dataContact}>
+          <h3 class="section-title">{labels.dataContact}</h3>
+          <dl class="summary">
+            <template for:each={contactRows} for:item="r">
+              <div key={r.key} class="row">
+                <dt>{r.key}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            </template>
+          </dl>
+        </section>
+        <p class="pms-muted pms-small">{bookingsHeading}</p>
+        <p class="pms-muted pms-small">{invoicesHeading}</p>
+        <template lwc:if={truncatedText}>
+          <p class="pms-muted pms-small">{truncatedText}</p>
+        </template>
+
+        <template lwc:if={exportVisible}>
+          <div class="pms-item-actions">
+            <lightning-button
+              label={labels.dataExportJson}
+              onclick={downloadJson}
+            ></lightning-button>
+            <lightning-button
+              label={labels.dataExportCsv}
+              onclick={downloadCsv}
+            ></lightning-button>
+          </div>
+        </template>
+      </template>
+      <template lwc:else>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+
+      <template lwc:if={actionError}>
+        <c-pms-error-panel message={actionError}></c-pms-error-panel>
+      </template>
+
+      <template lwc:if={erasureVisible}>
+        <section class="erasure" aria-label={labels.dataErasureTitle}>
+          <h3 class="section-title">{labels.dataErasureTitle}</h3>
+          <p>{labels.dataErasureText}</p>
+          <template lwc:if={openText}>
+            <p class="open-request" role="status">{openText}</p>
+          </template>
+          <template lwc:if={canRequest}>
+            <lightning-textarea
+              label={labels.dataReason}
+              maxlength="2000"
+              value={reason}
+              onchange={handleReason}
+            ></lightning-textarea>
+            <lightning-button
+              variant="destructive-text"
+              label={labels.dataRequest}
+              onclick={openConfirm}
+            ></lightning-button>
+          </template>
+        </section>
+      </template>
+    </c-pms-card>
+
+    <template lwc:if={confirming}>
+      <div class="overlay">
+        <section
+          class="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="erase-title"
+          onkeydown={handleKeydown}
+        >
+          <h2 id="erase-title" class="dialog-title">
+            {labels.dataConfirmTitle}
+          </h2>
+          <p>{labels.dataConfirmBody}</p>
+          <p>{labels.dataErasureText}</p>
+          <div class="pms-item-actions">
+            <button
+              type="button"
+              class="dialog-keep"
+              data-first
+              onclick={closeConfirm}
+              disabled={busy}
+            >
+              {labels.cancel}
+            </button>
+            <lightning-button
+              variant="brand"
+              label={confirmLabel}
+              onclick={send}
+              disabled={busy}
+            ></lightning-button>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+</template>

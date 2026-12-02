@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>PMS Erasure Request</label>
+    <pluralLabel>PMS Erasure Requests</pluralLabel>
+    <description
+  >A guest's request, made in the portal, to have their personal data erased. Staff approve or reject it; approval runs the anonymisation.</description>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <enableActivities>false</enableActivities>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+    <enableBulkApi>true</enableBulkApi>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>false</enableStreamingApi>
+    <externalSharingModel>Private</externalSharingModel>
+    <sharingModel>ReadWrite</sharingModel>
+    <nameField>
+        <displayFormat>ER-{00000}</displayFormat>
+        <label>Request Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+</CustomObject>
