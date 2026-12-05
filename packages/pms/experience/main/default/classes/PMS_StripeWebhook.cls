@@ -233,7 +233,13 @@ global without sharing class PMS_StripeWebhook {
     String invoiceNumber = str(md, 'invoiceNumber');
     if (String.isNotBlank(invoiceNumber)) {
       List<PMS_Invoice__c> invs = [
-        SELECT Id, Account__c, Booking__c, Status__c
+        SELECT
+          Id,
+          Account__c,
+          Booking__c,
+          Status__c,
+          Booking__r.Status__c,
+          Booking__r.Channel__c
         FROM PMS_Invoice__c
         WHERE Name = :invoiceNumber
         LIMIT 1
@@ -269,8 +275,18 @@ global without sharing class PMS_StripeWebhook {
     // expired): the money is real, so record it as unapplied booking credit, not against the dead
     // invoice, and flag the booking for a manual refund (Refund Status = Manual, Refund Due).
     Boolean toRefund = false;
+    // Same for a website hold that was released (booking Cancelled, nights back on sale) while its invoice
+    // somehow stayed open: the room may already be re-sold, so never confirm it; flag the money for refund.
+    Boolean releasedHold =
+      inv != null &&
+      inv.Booking__c != null &&
+      inv.Booking__r.Channel__c == PMS_WebBookingHold.CHANNEL &&
+      inv.Booking__r.Status__c == 'Cancelled';
     if (
-      inv != null && (inv.Status__c == 'Void' || inv.Status__c == 'Credited')
+      inv != null &&
+      (inv.Status__c == 'Void' ||
+      inv.Status__c == 'Credited' ||
+      releasedHold)
     ) {
       toRefund = status == 'Succeeded';
       if (bkg == null && inv.Booking__c != null) {

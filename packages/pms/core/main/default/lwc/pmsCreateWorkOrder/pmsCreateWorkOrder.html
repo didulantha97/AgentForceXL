@@ -1,0 +1,53 @@
+<template>
+  <lightning-quick-action-panel header="Create Work Order">
+    <template lwc:if={loading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="medium"
+      ></lightning-spinner>
+    </template>
+    <template lwc:if={error}>
+      <div class="slds-text-color_error slds-m-bottom_small" role="alert">
+        {error}
+      </div>
+    </template>
+    <template lwc:if={ready}>
+      <p class="slds-m-bottom_small">
+        <strong>{subject}</strong>
+        <template lwc:if={siteName}> at {siteName}</template>
+      </p>
+      <lightning-combobox
+        name="vendor"
+        label="Vendor"
+        placeholder="Select a vendor"
+        options={vendors}
+        value={vendorId}
+        required
+        onchange={handleVendor}
+      ></lightning-combobox>
+      <lightning-textarea
+        name="description"
+        label="Description for the vendor"
+        field-level-help="Vendors see this text. Remove guest contact details."
+        value={description}
+        max-length="32000"
+        required
+        onchange={handleDescription}
+      ></lightning-textarea>
+    </template>
+    <div slot="footer">
+      <lightning-button
+        label="Cancel"
+        onclick={handleCancel}
+        disabled={saving}
+      ></lightning-button>
+      <lightning-button
+        class="slds-m-left_x-small"
+        variant="brand"
+        label="Create"
+        onclick={handleCreate}
+        disabled={createDisabled}
+      ></lightning-button>
+    </div>
+  </lightning-quick-action-panel>
+</template>

@@ -36,7 +36,22 @@ public inherited sharing class PMS_RefundService {
     public Decimal sent = 0; // accepted by Stripe, awaiting the webhook
     public Decimal manual = 0; // staff must refund
     public Boolean stripeFailed = false;
+    public Boolean alreadyRefunded = false; // Stripe says the charge is already (fully) refunded or the amount is too large
     public String message;
+  }
+
+  /** Stripe error codes meaning the money is already back with the guest: not a failure staff must fix. */
+  public static final Set<String> ALREADY_REFUNDED_CODES = new Set<String>{
+    'charge_already_refunded',
+    'amount_too_large'
+  };
+
+  public static Boolean isAlreadyRefunded(Exception e) {
+    if (e instanceof PMS_StripeClient.StripeException) {
+      String code = ((PMS_StripeClient.StripeException) e).code;
+      return code != null && ALREADY_REFUNDED_CODES.contains(code);
+    }
+    return false;
   }
 
   public static Plan plan(Id bookingId) {
@@ -129,6 +144,7 @@ public inherited sharing class PMS_RefundService {
         room -= part;
       } catch (Exception e) {
         o.stripeFailed = true;
+        o.alreadyRefunded = isAlreadyRefunded(e);
         o.message = e.getMessage();
         break;
       }

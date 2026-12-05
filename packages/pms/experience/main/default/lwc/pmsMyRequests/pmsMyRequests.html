@@ -39,6 +39,12 @@
             maxlength="4000"
             onchange={handleDescription}
           ></lightning-textarea>
+          <lightning-combobox
+            label={labels.requestCategory}
+            value={category}
+            options={categoryOptions}
+            onchange={handleCategory}
+          ></lightning-combobox>
           <template lwc:if={pickerVisible}>
             <lightning-combobox
               label={labels.requestBooking}
@@ -98,7 +104,13 @@
                 </template>
               </div>
               <div class="pms-item-side">
-                <c-pms-status-badge status={r.status}></c-pms-status-badge>
+                <c-pms-status-badge
+                  status={r.status}
+                  label={r.customerStatus}
+                ></c-pms-status-badge>
+                <template lwc:if={r.scheduledLabel}>
+                  <span class="pms-muted pms-small">{r.scheduledLabel}</span>
+                </template>
               </div>
             </li>
           </template>

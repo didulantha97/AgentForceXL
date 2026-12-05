@@ -1191,6 +1191,14 @@
         <value>Your dates have been changed.</value>
     </labels>
     <labels>
+        <fullName>PMS_Manage_Refund_Processing</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Manage Refund Processing</shortDescription>
+        <value>Your refund of {0} is being processed.</value>
+    </labels>
+    <labels>
         <fullName>PMS_Manage_Pay_Extra</fullName>
         <categories>PMS Experience</categories>
         <language>en_US</language>
@@ -2091,5 +2099,62 @@
         <protected>true</protected>
         <shortDescription>PMS Step Confirmed</shortDescription>
         <value>Confirmed</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Slot_Taken_Stay</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Slot Taken Stay</shortDescription>
+        <value
+    >Sorry, that room was just booked by someone else. Please choose other dates or another room.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Slot_Taken_Appointment</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Slot Taken Appointment</shortDescription>
+        <value>That time slot was just taken. Please pick another time.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Category</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Category</shortDescription>
+        <value>Category</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Cat_Maintenance</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Category Maintenance</shortDescription>
+        <value>Maintenance</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Cat_Billing</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Category Billing</shortDescription>
+        <value>Billing</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Cat_General</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Category General</shortDescription>
+        <value>General</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Request_Scheduled</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Request Scheduled</shortDescription>
+        <value>Scheduled for {0}</value>
     </labels>
 </CustomLabels>

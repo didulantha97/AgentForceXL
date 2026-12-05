@@ -34,6 +34,11 @@ import requestSubject from "@salesforce/label/c.PMS_Request_Subject";
 import requestDescription from "@salesforce/label/c.PMS_Request_Description";
 import requestBooking from "@salesforce/label/c.PMS_Request_Booking";
 import requestNoBooking from "@salesforce/label/c.PMS_Request_No_Booking";
+import requestCategory from "@salesforce/label/c.PMS_Request_Category";
+import requestCatMaintenance from "@salesforce/label/c.PMS_Request_Cat_Maintenance";
+import requestCatBilling from "@salesforce/label/c.PMS_Request_Cat_Billing";
+import requestCatGeneral from "@salesforce/label/c.PMS_Request_Cat_General";
+import requestScheduled from "@salesforce/label/c.PMS_Request_Scheduled";
 import requestEntry from "@salesforce/label/c.PMS_Request_Entry";
 import requestSubmit from "@salesforce/label/c.PMS_Request_Submit";
 import requestSending from "@salesforce/label/c.PMS_Request_Sending";
@@ -147,6 +152,7 @@ import manageConfirmChange from "@salesforce/label/c.PMS_Manage_Confirm_Change";
 import manageReason from "@salesforce/label/c.PMS_Manage_Reason";
 import manageCancelled from "@salesforce/label/c.PMS_Manage_Cancelled";
 import manageChanged from "@salesforce/label/c.PMS_Manage_Changed";
+import manageRefundProcessing from "@salesforce/label/c.PMS_Manage_Refund_Processing";
 import managePayExtra from "@salesforce/label/c.PMS_Manage_Pay_Extra";
 import dataTitle from "@salesforce/label/c.PMS_Data_Title";
 import dataIntro from "@salesforce/label/c.PMS_Data_Intro";
@@ -257,6 +263,8 @@ import stepSearch from "@salesforce/label/c.PMS_Step_Search";
 import stepDetails from "@salesforce/label/c.PMS_Step_Details";
 import stepExtras from "@salesforce/label/c.PMS_Step_Extras";
 import stepPayment from "@salesforce/label/c.PMS_Step_Payment";
+import slotTakenStay from "@salesforce/label/c.PMS_Slot_Taken_Stay";
+import slotTakenAppointment from "@salesforce/label/c.PMS_Slot_Taken_Appointment";
 import stepConfirmed from "@salesforce/label/c.PMS_Step_Confirmed";
 export const LABELS = {
   loading,
@@ -295,6 +303,11 @@ export const LABELS = {
   requestBooking,
   requestNoBooking,
   requestEntry,
+  requestCategory,
+  requestCatMaintenance,
+  requestCatBilling,
+  requestCatGeneral,
+  requestScheduled,
   requestSubmit,
   requestSending,
   requestThanks,
@@ -407,6 +420,7 @@ export const LABELS = {
   manageReason,
   manageCancelled,
   manageChanged,
+  manageRefundProcessing,
   managePayExtra,
   dataTitle,
   dataIntro,
@@ -517,5 +531,7 @@ export const LABELS = {
   stepDetails,
   stepExtras,
   stepPayment,
-  stepConfirmed
+  stepConfirmed,
+  slotTakenStay,
+  slotTakenAppointment
 };

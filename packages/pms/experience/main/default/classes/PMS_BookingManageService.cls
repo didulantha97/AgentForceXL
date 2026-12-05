@@ -12,12 +12,15 @@
  *   Change   allowed until Free_Change_Hours (fallback Free_Cancellation_Hours). The price difference is only
  *            settled when the stay was prepaid (room nights already Posted): an increase becomes an invoiced
  *            Extra charge, a decrease is refunded. Stays billed at the property need no adjustment.
- * Order inside every write: lock the booking (and inventory rows), re-check, make Stripe callouts (no DML
- * allowed before them), then DML under a savepoint. Stripe idempotency keys make a retry after a failed
- * DML safe.
+ * Order inside a cancel: lock the booking, re-check, make Stripe callouts (no DML allowed before them), then DML
+ * under a savepoint. Stripe idempotency keys make a retry after a failed DML safe.
+ * Order inside a date change: lock the booking, inventory rows and rooms, re-check, then all DML under a
+ * savepoint with the refund marked Pending. No callout runs while rows are locked: after the DML the refund is
+ * sent by PMS_RefundJob (Queueable). If the change fails nothing is refunded.
  */
 public inherited sharing class PMS_BookingManageService {
   public static final Integer MAX_NIGHTS = 30;
+  private static final String ROOM_TAKEN_MESSAGE = 'That room is no longer free for your new dates. Your booking is unchanged.';
   private static final Set<String> OPEN_STATUSES = new Set<String>{
     'Confirmed',
     'Tentative'
@@ -269,6 +272,8 @@ public inherited sharing class PMS_BookingManageService {
       : p.Free_Cancellation_Hours__c;
   }
 
+  private static final String REFUND_PENDING_MESSAGE = 'A refund for this booking is still being processed. Please try again later.';
+
   /** Null when the booking can be cancelled now, else the reason shown to the guest. */
   private static String cancelBlock(PMS_Booking__c b, Datetime now) {
     if (b.Status__c == 'Cancelled') {
@@ -279,6 +284,10 @@ public inherited sharing class PMS_BookingManageService {
     }
     if (b.Start__c == null || b.Start__c <= now) {
       return 'The stay has started, so it can no longer be cancelled online. Please contact the property.';
+    }
+    if (b.Refund_Status__c == 'Pending') {
+      // A second cancel or change now would plan a refund on top of one Stripe has not yet confirmed.
+      return REFUND_PENDING_MESSAGE;
     }
     return null;
   }
@@ -302,9 +311,6 @@ public inherited sharing class PMS_BookingManageService {
       return 'Dates can only be changed online until ' +
         hours.setScale(0) +
         ' hours before arrival. Please contact the property.';
-    }
-    if (b.Refund_Status__c == 'Pending') {
-      return 'A refund for this booking is still being processed. Please try again later.';
     }
     return null;
   }
@@ -601,31 +607,73 @@ public inherited sharing class PMS_BookingManageService {
       tz
     );
     q.newSpaceId = b.Space__c;
-    if (
-      b.Space__c != null &&
-      !PMS_AvailabilityService.isSpaceAvailable(b.Space__c, s, e, b.Id)
-    ) {
-      q.newSpaceId = null;
-      Integer guests =
-        (b.Adults__c == null ? 0 : b.Adults__c.intValue()) +
-        (b.Children__c == null ? 0 : b.Children__c.intValue());
-      for (
-        PMS_Space__c sp : PMS_AvailabilityService.findAvailableSpaces(
-          b.Site__c,
-          typeId,
+    // On the write path the room and every replacement candidate are locked in ONE call (Id order, no deadlock)
+    // and re-checked, so a concurrent booking cannot slip in.
+    Integer guests =
+      (b.Adults__c == null ? 0 : b.Adults__c.intValue()) +
+      (b.Children__c == null ? 0 : b.Children__c.intValue());
+    List<PMS_Space__c> candidates = new List<PMS_Space__c>();
+    Set<Id> candidateIds = new Set<Id>();
+    Boolean ownFree = true;
+    Set<Id> stillFree = candidateIds;
+    if (b.Space__c != null) {
+      if (lockRows) {
+        for (
+          PMS_Space__c sp : PMS_AvailabilityService.findAvailableSpaces(
+            b.Site__c,
+            typeId,
+            s,
+            e,
+            guests
+          )
+        ) {
+          if (sp.Id != b.Space__c) {
+            candidates.add(sp);
+            candidateIds.add(sp.Id);
+          }
+        }
+        Set<Id> toLock = new Set<Id>(candidateIds);
+        toLock.add(b.Space__c);
+        stillFree = PMS_AvailabilityService.lockAndCheck(toLock, s, e, b.Id);
+        ownFree = stillFree.contains(b.Space__c);
+      } else {
+        ownFree = PMS_AvailabilityService.isSpaceAvailable(
+          b.Space__c,
           s,
           e,
-          guests
-        )
-      ) {
-        if (sp.Id != b.Space__c) {
+          b.Id
+        );
+      }
+    }
+    if (!ownFree) {
+      q.newSpaceId = null;
+      if (!lockRows) {
+        for (
+          PMS_Space__c sp : PMS_AvailabilityService.findAvailableSpaces(
+            b.Site__c,
+            typeId,
+            s,
+            e,
+            guests
+          )
+        ) {
+          if (sp.Id != b.Space__c) {
+            candidates.add(sp);
+            candidateIds.add(sp.Id);
+          }
+        }
+      }
+      for (PMS_Space__c sp : candidates) {
+        if (stillFree.contains(sp.Id)) {
           q.newSpaceId = sp.Id;
           q.roomChanged = true;
           break;
         }
       }
       if (q.newSpaceId == null) {
-        q.blockedReason = 'Your room is not free for those dates and no similar room is available.';
+        q.blockedReason = lockRows
+          ? ROOM_TAKEN_MESSAGE
+          : 'Your room is not free for those dates and no similar room is available.';
         return q;
       }
     }
@@ -676,21 +724,25 @@ public inherited sharing class PMS_BookingManageService {
   ) {
     authorised(bookingId, accessKey);
     PMS_Booking__c b = lockAndReload(bookingId);
-    ChangeQuote q = buildChangeQuote(b, newStart, newEnd, true);
+    ChangeQuote q;
+    try {
+      q = buildChangeQuote(b, newStart, newEnd, true);
+    } catch (PMS_SlotTakenException ex) {
+      throw new PMS_Exception(ROOM_TAKEN_MESSAGE);
+    }
     if (!q.allowed) {
       throw new PMS_Exception(q.blockedReason);
     }
     PMS_RefundService.Plan pl;
     PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+    String scope; // fixed after the change commits (below) so a retry of the job reuses it
     if (q.refund > 0) {
       pl = PMS_RefundService.plan(b.Id);
       q.refund = Math.min(q.refund, pl.netPaid);
-      String scope =
-        'chg-' +
-        String.valueOf(newStart) +
-        '-' +
-        String.valueOf(newEnd);
-      o = PMS_RefundService.refund(b, pl, q.refund, scope);
+      // The card part goes to Stripe from a Queueable after commit (no callout while rows are locked).
+      // Anything Stripe cannot take (non-card payments) is flagged for staff right here.
+      o.sent = Math.min(q.refund, pl.stripeAvailable);
+      o.manual = q.refund - o.sent;
     }
     Savepoint sp = Database.setSavepoint();
     Boolean prev = PMS_TriggerBypass.policyFees;
@@ -718,12 +770,28 @@ public inherited sharing class PMS_BookingManageService {
         PMS_WebBookingHold.invoiceHotelStay(b.Id);
       }
       if (pl != null) {
+        // Pending + Refund Requested for the card part, Manual + Refund Due + Task for the rest.
         PMS_RefundService.applyTo(upd, b, pl, o);
         touched = true;
       }
       if (touched) {
         update upd;
+        // Per-change nonce: the booking's own LastModifiedDate after this change. The job's retries reuse the
+        // scope (so Stripe's Idempotency-Key de-duplicates them), while a later A-B-A-B change gets a new one.
+        scope =
+          'chg-' +
+          String.valueOf(newStart) +
+          '-' +
+          String.valueOf(newEnd) +
+          '-' +
+          String.valueOf(
+            [SELECT LastModifiedDate FROM PMS_Booking__c WHERE Id = :b.Id]
+              .LastModifiedDate.getTime()
+          );
       }
+    } catch (PMS_SlotTakenException e) {
+      Database.rollback(sp);
+      throw new PMS_Exception(ROOM_TAKEN_MESSAGE);
     } catch (Exception e) {
       Database.rollback(sp);
       System.debug(LoggingLevel.ERROR, 'Date change failed: ' + e.getMessage());
@@ -733,13 +801,58 @@ public inherited sharing class PMS_BookingManageService {
     } finally {
       PMS_TriggerBypass.policyFees = prev;
     }
+    Boolean queued = true;
+    if (o.sent > 0) {
+      queued = sendRefund(b, pl, o.sent, scope);
+    }
     ActionResult r = new ActionResult();
     r.success = true;
     r.additionalDue = q.additionalDue;
     r.refund = q.refund;
-    r.refundStatus = o.manual > 0
+    // If the card refund could not be queued it was handed to staff, so report Manual, not Pending.
+    r.refundStatus = (o.manual > 0 || !queued)
       ? 'Manual'
       : (o.sent > 0 ? 'Pending' : 'None');
     return r;
+  }
+
+  /**
+   * The dates are already changed and committed-to-be. The Stripe refund runs in PMS_RefundJob. If it cannot
+   * be queued (queueable limit) the amount is handed to staff instead, so it is never lost.
+   * Returns true when queued, false when it fell back to Manual.
+   */
+  private static Boolean sendRefund(
+    PMS_Booking__c b,
+    PMS_RefundService.Plan pl,
+    Decimal amount,
+    String scope
+  ) {
+    try {
+      if (Limits.getQueueableJobs() >= Limits.getLimitQueueableJobs()) {
+        throw new PMS_Exception('No queueable capacity.');
+      }
+      System.enqueueJob(new PMS_RefundJob(b.Id, amount, scope));
+      return true;
+    } catch (Exception e) {
+      System.debug(LoggingLevel.ERROR, 'Refund not queued: ' + e.getMessage());
+      PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+      o.manual = amount;
+      o.stripeFailed = true;
+      o.message = 'The refund could not be queued: ' + e.getMessage();
+      PMS_Booking__c reloaded = PMS_PolicyService.loadOne(b.Id);
+      PMS_Booking__c upd = new PMS_Booking__c(
+        Id = b.Id,
+        Refund_Requested__c = pl.recorded
+      );
+      Boolean prev = PMS_TriggerBypass.policyFees;
+      PMS_TriggerBypass.policyFees = true;
+      try {
+        PMS_RefundService.applyTo(upd, reloaded, pl, o);
+        update upd;
+      } finally {
+        PMS_TriggerBypass.policyFees = prev;
+      }
+      return false;
+    }
   }
 }

@@ -61,8 +61,11 @@ private class PMS_BookingServiceTest {
         PMS_TestDataFactory.hotelRequest(h, d.addDays(1), 1)
       );
       Assert.fail('Expected no availability');
-    } catch (PMS_Exception e) {
-      Assert.isTrue(e.getMessage().contains('free'));
+    } catch (PMS_SlotTakenException e) {
+      Assert.areEqual(
+        'Nothing of that type is free for those dates.',
+        e.getMessage()
+      );
     }
     PMS_BookingService.BookingRequest direct = PMS_TestDataFactory.hotelRequest(
       h,
@@ -73,8 +76,11 @@ private class PMS_BookingServiceTest {
     try {
       PMS_BookingService.createBooking(direct);
       Assert.fail('Expected the space to be booked');
-    } catch (PMS_Exception e) {
-      Assert.isTrue(e.getMessage().contains('already booked'));
+    } catch (PMS_SlotTakenException e) {
+      Assert.areEqual(
+        'That space is already booked for those dates.',
+        e.getMessage()
+      );
     }
     Datetime s = PMS_DateUtil.toDatetime(
       d.addDays(1),

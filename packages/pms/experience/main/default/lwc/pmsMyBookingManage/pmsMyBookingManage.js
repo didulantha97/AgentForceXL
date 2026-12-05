@@ -375,6 +375,13 @@ export default class PmsMyBookingManage extends PmsPortalBase {
         });
         this.notice =
           this.labels.manageChanged +
+          (r && r.refund > 0 && r.refundStatus === "Pending"
+            ? " " +
+              format(
+                this.labels.manageRefundProcessing,
+                formatMoney(r.refund, this.view.currencyCode)
+              )
+            : "") +
           (r && r.additionalDue > 0
             ? " " +
               format(

@@ -267,7 +267,8 @@ public without sharing class PMS_ChannexBookings {
           i + 1
         );
       }
-      update new PMS_Booking__c(
+      Boolean keptDates = datesKept.contains(b.Id);
+      PMS_Booking__c ota = new PMS_Booking__c(
         Id = b.Id,
         Channel__c = 'OTA',
         Channex_Booking_Id__c = bookingId,
@@ -278,23 +279,37 @@ public without sharing class PMS_ChannexBookings {
           PMS_ChannexClient.str(rev, 'ota_reservation_code'),
           80
         ),
-        Total_Amount__c = amount,
-        Rate_Amount__c = amount == null ||
-          arrive.daysBetween(depart) <= 0
-          ? null
-          : (amount / arrive.daysBetween(depart)).setScale(2),
         Guarantee__c = PMS_ChannexClient.str(rev, 'payment_collect') == 'ota'
           ? 'Prepaid'
           : 'None',
         Account__c = guest.AccountId,
         Primary_Contact__c = guest.Id
       );
-      applyNightlyAmounts(
-        b.Id,
-        PMS_ChannexClient.asMap(room.get('days')),
-        site,
-        plan
-      );
+      if (keptDates) {
+        // The old dates stay, so the old amounts stay; staff see the OTA's figure in the note.
+        notes.add(
+          'Room ' +
+            (i + 1) +
+            ': amounts kept; OTA amount ' +
+            (amount == null ? 'not given' : String.valueOf(amount)) +
+            '.'
+        );
+      } else {
+        ota.Total_Amount__c = amount;
+        ota.Rate_Amount__c = amount == null ||
+          arrive.daysBetween(depart) <= 0
+          ? null
+          : (amount / arrive.daysBetween(depart)).setScale(2);
+      }
+      update ota;
+      if (!keptDates) {
+        applyNightlyAmounts(
+          b.Id,
+          PMS_ChannexClient.asMap(room.get('days')),
+          site,
+          plan
+        );
+      }
       if (firstBooking == null) {
         firstBooking = b.Id;
       }
@@ -372,6 +387,8 @@ public without sharing class PMS_ChannexBookings {
     Savepoint sp = Database.setSavepoint();
     try {
       return PMS_BookingService.createBooking(req);
+    } catch (PMS_SlotTakenException e) {
+      Database.rollback(sp); // the OTA booking is never rejected: saved below, flagged OVERBOOKED
     } catch (PMS_Exception e) {
       if (e.getMessage() == null || !e.getMessage().contains('free')) {
         throw e;
@@ -417,6 +434,9 @@ public without sharing class PMS_ChannexBookings {
     );
     return b;
   }
+
+  /** Bookings whose current dates were kept in this transaction (checked-in guest, room clash). */
+  private static Set<Id> datesKept = new Set<Id>();
 
   private static PMS_Booking__c modify(
     PMS_Booking__c b,
@@ -484,13 +504,21 @@ public without sharing class PMS_ChannexBookings {
       !wrongRoom &&
       (s != b.Start__c ||
       e != b.End__c) &&
-      !PMS_AvailabilityService.isSpaceAvailable(b.Space__c, s, e, b.Id)
+      !roomStillFree(b.Space__c, s, e, b.Id)
     ) {
       if (inHouse) {
+        // Keep the room AND its current dates: writing the new dates would overlap another booking.
+        u.Start__c = b.Start__c;
+        u.End__c = b.End__c;
+        datesKept.add(b.Id);
         notes.add(
           'Room ' +
             roomNo +
-            ': the assigned room is not free for the new dates but the guest is checked in, so the room was kept; review it.'
+            ': guest checked in, room and dates kept (OTA asked ' +
+            String.valueOf(arrive) +
+            ' to ' +
+            String.valueOf(depart) +
+            '). Review it.'
         );
       } else {
         u.Space__c = null;
@@ -503,6 +531,26 @@ public without sharing class PMS_ChannexBookings {
     }
     update u;
     return b;
+  }
+
+  /** Locks the room and re-checks it; a lock timeout counts as not free (the caller flags it for staff). */
+  private static Boolean roomStillFree(
+    Id spaceId,
+    Datetime s,
+    Datetime e,
+    Id bookingId
+  ) {
+    try {
+      return PMS_AvailabilityService.lockAndCheck(
+          new Set<Id>{ spaceId },
+          s,
+          e,
+          bookingId
+        )
+        .contains(spaceId);
+    } catch (PMS_SlotTakenException ex) {
+      return false;
+    }
   }
 
   /** OTA nightly amounts become the room night rates (net of VAT when the site's prices include VAT). */

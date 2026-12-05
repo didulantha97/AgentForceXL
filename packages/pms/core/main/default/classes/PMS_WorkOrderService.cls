@@ -112,11 +112,245 @@ public without sharing class PMS_WorkOrderService {
     }
   }
 
+  public static final String CUSTOMER_STATUS_ARRANGING = 'We\'re arranging a technician';
+  private static final Set<String> CLOSED_WO_STATUSES = new Set<String>{
+    'Completed',
+    'Closed',
+    'Cancelled'
+  };
+
+  /**
+   * Staff action on a Case: creates a work order for the vendor (beforeWorkOrders copies the rest from the
+   * Case; the vendor assignment moves it to Assigned and emails the vendor) and tells the customer on the Case.
+   * The optional description replaces the Case text so staff can remove guest personal data first.
+   * Runs in user mode (CRUD, FLS, sharing of the caller). The Case row is locked so two clicks cannot both
+   * pass the duplicate check, and the work order and Case update are rolled back together on failure.
+   */
+  @NamespaceAccessible
+  public static Id createFromCase(
+    Id caseId,
+    Id vendorAccountId,
+    String description
+  ) {
+    if (caseId == null) {
+      throw new PMS_Exception('Choose a case.');
+    }
+    if (vendorAccountId == null) {
+      throw new PMS_Exception('Choose a vendor.');
+    }
+    if (String.isBlank(description)) {
+      // Blank would make the trigger copy the Case Description, which may hold guest personal data.
+      throw new PMS_Exception('Add a description for the vendor.');
+    }
+    if (PMS_Entitlements.isLocked()) {
+      throw new PMS_Exception(
+        'Your PMS licence is not active. PMS is read-only until a valid licence key is entered, so no work order can be created.'
+      );
+    }
+    List<Case> cases = [
+      SELECT Id, PMS_Site__c, PMS_Customer_Status__c, Priority
+      FROM Case
+      WHERE Id = :caseId
+      WITH USER_MODE
+      FOR UPDATE
+    ];
+    if (cases.isEmpty()) {
+      throw new PMS_Exception(
+        'Case not found or you do not have access to it.'
+      );
+    }
+    Case c = cases[0];
+    if (c.PMS_Site__c == null) {
+      throw new PMS_Exception(
+        'Add a site to the case before creating a work order.'
+      );
+    }
+    List<PMS_Work_Order__c> existing = [
+      SELECT Id, Name
+      FROM PMS_Work_Order__c
+      WHERE Case__c = :caseId AND Status__c NOT IN :CLOSED_WO_STATUSES
+      WITH USER_MODE
+      LIMIT 1
+    ];
+    if (!existing.isEmpty()) {
+      throw new PMS_Exception(
+        'Work order ' +
+          existing[0].Name +
+          ' is already open for this case. Update it instead of creating another.'
+      );
+    }
+    List<Account> vendors = [
+      SELECT Id
+      FROM Account
+      WHERE Id = :vendorAccountId AND PMS_Party_Role__c INCLUDES ('Vendor')
+      WITH USER_MODE
+      LIMIT 1
+    ];
+    if (vendors.isEmpty()) {
+      throw new PMS_Exception('Choose an account that is marked as a vendor.');
+    }
+    PMS_Work_Order__c wo = new PMS_Work_Order__c(
+      Case__c = caseId,
+      Vendor_Account__c = vendorAccountId
+    );
+    // The Priority picklist default (Medium) is applied before the trigger runs, so beforeWorkOrders never
+    // sees null and cannot copy the Case value. Set it here so the Case priority wins.
+    if (
+      c.Priority != null &&
+      new Set<String>{ 'Low', 'Medium', 'High' }.contains(c.Priority)
+    ) {
+      wo.Priority__c = c.Priority;
+    }
+    if (String.isNotBlank(description)) {
+      wo.Description__c = description.trim();
+    }
+    Savepoint sp = Database.setSavepoint();
+    try {
+      insert as user wo;
+      c.PMS_Customer_Status__c = CUSTOMER_STATUS_ARRANGING;
+      update as user c;
+    } catch (DmlException e) {
+      Database.rollback(sp);
+      throw new PMS_Exception(e.getDmlMessage(0));
+    } catch (Exception e) {
+      Database.rollback(sp);
+      throw e;
+    }
+    return wo.Id;
+  }
+
+  private static final Map<String, String> CUSTOMER_STATUS_BY_WO_STATUS = new Map<String, String>{
+    'New' => CUSTOMER_STATUS_ARRANGING,
+    'Assigned' => CUSTOMER_STATUS_ARRANGING,
+    'Accepted' => CUSTOMER_STATUS_ARRANGING,
+    'Quote Requested' => CUSTOMER_STATUS_ARRANGING,
+    'Quoted' => CUSTOMER_STATUS_ARRANGING,
+    'Approved' => 'Scheduled',
+    'In Progress' => 'Work in progress',
+    'Completed' => 'Completed',
+    'Closed' => 'Completed',
+    'Cancelled' => 'Under review'
+  };
+  /** Standard Case Status value set in the org. The Case is never closed automatically. */
+  private static final String CASE_STATUS_WORKING = 'Working';
+
+  private static final Set<String> FINISHED_WO_STATUSES = new Set<String>{
+    'Completed',
+    'Closed',
+    'Cancelled'
+  };
+
+  /**
+   * Keeps the customer-facing text on the Case in step with its work orders. Two queries (Cases, then all their
+   * work orders) and at most one update per transaction; only Cases whose value would change are written, so the
+   * Case update cannot loop back here. Closed Cases are skipped entirely.
+   * The text comes from the most relevant work order of the Case, not from the one that triggered: the most
+   * recently modified open one (LastModifiedDate, then CreatedDate, then Id); else "Completed" if any work order
+   * is Completed/Closed; else (all Cancelled) "Under review".
+   * Runs in SYSTEM mode on purpose: vendors move work orders from the partner portal and have no access to
+   * Case, so a user-mode update would fail for exactly the people who trigger it. Only the two
+   * status fields are written, and the work order trigger has already passed PMS_Entitlements.guardWrites()
+   * (a suspended licence never reaches this method).
+   */
+  private static void syncCustomerStatus(
+    List<PMS_Work_Order__c> rows,
+    Map<Id, PMS_Work_Order__c> oldMap
+  ) {
+    Set<Id> caseIds = new Set<Id>();
+    for (PMS_Work_Order__c w : rows) {
+      PMS_Work_Order__c old = oldMap == null ? null : oldMap.get(w.Id);
+      if (
+        w.Case__c != null &&
+        CUSTOMER_STATUS_BY_WO_STATUS.containsKey(w.Status__c) &&
+        (old == null ||
+        old.Status__c != w.Status__c)
+      ) {
+        caseIds.add(w.Case__c);
+      }
+    }
+    if (caseIds.isEmpty()) {
+      return;
+    }
+    Map<Id, Case> openCases = new Map<Id, Case>(
+      [
+        SELECT Id, Status, PMS_Customer_Status__c
+        FROM Case
+        WHERE Id IN :caseIds AND IsClosed = FALSE
+      ]
+    );
+    if (openCases.isEmpty()) {
+      return;
+    }
+    // Newest first, so the first open work order seen per Case is the most relevant one.
+    Map<Id, String> chosenStatus = new Map<Id, String>();
+    Set<Id> hasOpen = new Set<Id>();
+    Set<Id> hasCompleted = new Set<Id>();
+    for (PMS_Work_Order__c w : [
+      SELECT Id, Case__c, Status__c
+      FROM PMS_Work_Order__c
+      WHERE Case__c IN :openCases.keySet()
+      ORDER BY LastModifiedDate DESC, CreatedDate DESC, Id DESC
+    ]) {
+      if (!FINISHED_WO_STATUSES.contains(w.Status__c)) {
+        if (hasOpen.add(w.Case__c)) {
+          chosenStatus.put(w.Case__c, w.Status__c);
+        }
+      } else if (w.Status__c == 'Completed' || w.Status__c == 'Closed') {
+        hasCompleted.add(w.Case__c);
+      }
+    }
+    Boolean workingExists = caseStatusExists(CASE_STATUS_WORKING);
+    List<Case> toUpdate = new List<Case>();
+    for (Case c : openCases.values()) {
+      String chosen = chosenStatus.get(c.Id);
+      String wanted;
+      if (chosen != null) {
+        wanted = CUSTOMER_STATUS_BY_WO_STATUS.get(chosen);
+      } else if (hasCompleted.contains(c.Id)) {
+        wanted = 'Completed';
+      } else {
+        wanted = 'Under review';
+      }
+      Boolean changed = false;
+      if (c.PMS_Customer_Status__c != wanted) {
+        c.PMS_Customer_Status__c = wanted;
+        changed = true;
+      }
+      if (
+        workingExists &&
+        (chosen == 'Approved' ||
+        chosen == 'In Progress') &&
+        c.Status != CASE_STATUS_WORKING
+      ) {
+        c.Status = CASE_STATUS_WORKING;
+        changed = true;
+      }
+      if (changed) {
+        toUpdate.add(c);
+      }
+    }
+    if (!toUpdate.isEmpty()) {
+      update toUpdate; // system mode: see method comment
+    }
+  }
+
+  private static Boolean caseStatusExists(String value) {
+    for (
+      Schema.PicklistEntry e : Case.Status.getDescribe().getPicklistValues()
+    ) {
+      if (e.isActive() && e.getValue() == value) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @NamespaceAccessible
   public static void afterWorkOrders(
     List<PMS_Work_Order__c> rows,
     Map<Id, PMS_Work_Order__c> oldMap
   ) {
+    syncCustomerStatus(rows, oldMap);
     List<PMS_Work_Order__c> toNotify = new List<PMS_Work_Order__c>();
     for (PMS_Work_Order__c w : rows) {
       PMS_Work_Order__c old = oldMap == null ? null : oldMap.get(w.Id);

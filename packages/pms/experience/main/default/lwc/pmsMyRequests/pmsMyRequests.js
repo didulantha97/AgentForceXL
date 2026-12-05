@@ -30,6 +30,7 @@ export default class PmsMyRequests extends PmsPortalBase {
   description = "";
   bookingId = "";
   entryPermission = false;
+  category = "General";
 
   connectedCallback() {
     loadPortalFonts(this);
@@ -83,8 +84,18 @@ export default class PmsMyRequests extends PmsPortalBase {
       ]
         .filter(Boolean)
         .join(" - "),
+      scheduledLabel: r.scheduledDate
+        ? format(this.labels.requestScheduled, formatDate(r.scheduledDate))
+        : "",
       placeLabel: [r.siteName, r.spaceName].filter(Boolean).join(", ")
     }));
+  }
+  get categoryOptions() {
+    return [
+      { label: this.labels.requestCatMaintenance, value: "Maintenance" },
+      { label: this.labels.requestCatBilling, value: "Billing" },
+      { label: this.labels.requestCatGeneral, value: "General" }
+    ];
   }
   get bookingOptions() {
     return [{ label: this.labels.requestNoBooking, value: "" }].concat(
@@ -125,6 +136,7 @@ export default class PmsMyRequests extends PmsPortalBase {
     this.description = "";
     this.bookingId = "";
     this.entryPermission = false;
+    this.category = "General";
     this.formError = undefined;
   }
   handleSubject(e) {
@@ -132,6 +144,9 @@ export default class PmsMyRequests extends PmsPortalBase {
   }
   handleDescription(e) {
     this.description = e.detail.value;
+  }
+  handleCategory(e) {
+    this.category = e.detail.value;
   }
   handleBooking(e) {
     this.bookingId = e.detail.value;
@@ -151,7 +166,8 @@ export default class PmsMyRequests extends PmsPortalBase {
         subject: this.subject,
         description: this.description,
         bookingId: this.bookingId || null,
-        entryPermission: this.entryPermission
+        entryPermission: this.entryPermission,
+        category: this.category
       });
       this.notice = format(this.labels.requestThanks, caseNumber);
       this.formOpen = false;

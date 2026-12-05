@@ -67,6 +67,110 @@ public inherited sharing class PMS_AvailabilityService {
   }
 
   /**
+   * Locks the given spaces (in Id order, so concurrent transactions cannot deadlock),
+   * then re-checks overlaps. Returns the subset that is still free. Callers must insert
+   * the booking in the same transaction. A lock timeout becomes PMS_SlotTakenException.
+   */
+  @NamespaceAccessible
+  public static Set<Id> lockAndCheck(
+    Set<Id> spaceIds,
+    Datetime startDt,
+    Datetime endDt,
+    Id excludeBookingId
+  ) {
+    Set<Id> free = new Set<Id>();
+    if (spaceIds == null || spaceIds.isEmpty()) {
+      return free;
+    }
+    try {
+      // FOR UPDATE locks rows in Id order (no deadlocks); an explicit ORDER BY is not allowed with it.
+      for (PMS_Space__c s : [
+        SELECT Id
+        FROM PMS_Space__c
+        WHERE Id IN :spaceIds
+        FOR UPDATE
+      ]) {
+        free.add(s.Id);
+      }
+    } catch (QueryException e) {
+      // A FOR UPDATE timeout can surface as UNABLE_TO_LOCK_ROW or "Record Currently Unavailable".
+      throw new PMS_SlotTakenException(
+        'That space was just booked by someone else.'
+      );
+    }
+    Set<Id> excluded = excludeBookingId == null
+      ? new Set<Id>()
+      : new Set<Id>{ excludeBookingId };
+    free.removeAll(busySpaceIds(free, startDt, endDt, excluded));
+    return free;
+  }
+
+  /**
+   * Serialises appointment bookings per practitioner: locks the practitioner row, then
+   * throws PMS_SlotTakenException if they already have an overlapping blocking booking.
+   * Callers must insert the booking in the same transaction.
+   */
+  @NamespaceAccessible
+  public static void lockPractitionerAndRequireFree(
+    Id practitionerId,
+    Datetime startDt,
+    Datetime endDt,
+    Id excludeBookingId
+  ) {
+    if (practitionerId == null || startDt == null || endDt == null) {
+      return;
+    }
+    try {
+      List<PMS_Practitioner__c> locked = [
+        SELECT Id
+        FROM PMS_Practitioner__c
+        WHERE Id = :practitionerId
+        FOR UPDATE
+      ];
+      if (locked.isEmpty()) {
+        return;
+      }
+    } catch (QueryException e) {
+      throw new PMS_SlotTakenException(
+        'That time was just booked by someone else.'
+      );
+    }
+    Integer clashes = [
+      SELECT COUNT()
+      FROM PMS_Booking__c
+      WHERE
+        Practitioner__c = :practitionerId
+        AND Start__c < :endDt
+        AND End__c > :startDt
+        AND Status__c NOT IN :NON_BLOCKING_STATUSES
+        AND Id != :excludeBookingId
+    ];
+    if (clashes > 0) {
+      throw new PMS_SlotTakenException(
+        'That time is already booked for this practitioner.'
+      );
+    }
+  }
+
+  /** Single-space form of lockAndCheck: throws PMS_SlotTakenException if the space is not free. */
+  @NamespaceAccessible
+  public static void lockAndRequireFree(
+    Id spaceId,
+    Datetime startDt,
+    Datetime endDt,
+    Id excludeBookingId
+  ) {
+    if (
+      !lockAndCheck(new Set<Id>{ spaceId }, startDt, endDt, excludeBookingId)
+        .contains(spaceId)
+    ) {
+      throw new PMS_SlotTakenException(
+        'That space is already booked for those dates.'
+      );
+    }
+  }
+
+  /**
    * Free, sellable spaces at a site (optionally of one type) for the period,
    * able to hold the given number of occupants.
    */

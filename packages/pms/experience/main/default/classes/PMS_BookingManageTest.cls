@@ -8,6 +8,7 @@ private class PMS_BookingManageTest {
 
   private class StripeMock implements HttpCalloutMock {
     public Boolean fail = false;
+    public String failCode = 'refund_failed'; // a hard failure; charge_already_refunded is a no-op for the job
     public List<HttpRequest> calls = new List<HttpRequest>();
     public HttpResponse respond(HttpRequest req) {
       calls.add(req);
@@ -16,7 +17,9 @@ private class PMS_BookingManageTest {
       if (fail) {
         res.setStatusCode(402);
         res.setBody(
-          '{"error":{"message":"Charge already refunded","code":"charge_already_refunded"}}'
+          '{"error":{"message":"Refund could not be created","code":"' +
+            failCode +
+            '"}}'
         );
       } else {
         res.setStatusCode(200);
@@ -559,9 +562,128 @@ private class PMS_BookingManageTest {
     );
   }
 
+  /** The scope ends in a per-change nonce (millis), so compare prefix and suffix and return the nonce. */
+  private static String assertRefundKey(
+    String key,
+    Id bookingId,
+    Date s,
+    Date e,
+    String pi,
+    Decimal amount
+  ) {
+    String prefix =
+      'refund:' +
+      bookingId +
+      ':chg-' +
+      String.valueOf(s) +
+      '-' +
+      String.valueOf(e) +
+      '-';
+    String suffix = ':' + pi + ':' + String.valueOf((amount * 100).longValue());
+    Assert.isTrue(key.startsWith(prefix), 'key prefix: ' + key);
+    Assert.isTrue(key.endsWith(suffix), 'key suffix: ' + key);
+    String nonce = key.substring(
+      prefix.length(),
+      key.length() - suffix.length()
+    );
+    Assert.isTrue(nonce.isNumeric(), 'per-change nonce: ' + key);
+    return nonce;
+  }
+
+  private static Integer refundJobs() {
+    return [
+      SELECT COUNT()
+      FROM AsyncApexJob
+      WHERE JobType = 'Queueable' AND ApexClass.Name = 'PMS_RefundJob'
+    ];
+  }
+
+  /** Any Stripe status the test wants (the shared StripeMock only knows 200 and 402). */
+  private class StatusMock implements HttpCalloutMock {
+    public Integer status;
+    public List<HttpRequest> calls = new List<HttpRequest>();
+    public StatusMock(Integer status) {
+      this.status = status;
+    }
+    public HttpResponse respond(HttpRequest req) {
+      calls.add(req);
+      HttpResponse res = new HttpResponse();
+      res.setHeader('Content-Type', 'application/json');
+      res.setStatusCode(status);
+      res.setBody('{"error":{"message":"Stripe is down","code":"api_error"}}');
+      return res;
+    }
+  }
+
+  private class FillerJob implements Queueable {
+    public void execute(QueueableContext ctx) {
+    }
+  }
+
+  /** A prepaid 3-night stay at day 10 paid by card, ready to be shortened to 2 nights. */
+  private static PMS_Booking__c prepaidStay(String ref, Decimal paid) {
+    PMS_Booking__c b = booking(10, 3);
+    sitePolicy(policy(24, false, 24).Id);
+    PMS_WebBookingHold.invoiceHotelStay(b.Id);
+    pay(b.Id, paid, ref);
+    return b;
+  }
+
   @isTest
   static void prepaidDecreaseIsRefundedThroughStripe() {
-    PMS_Booking__c b = booking(10, 3);
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Assert.isTrue(r.refund > 0);
+    Assert.areEqual('Pending', r.refundStatus);
+    Assert.areEqual(
+      0,
+      m.calls.size(),
+      'no callout inside the change transaction'
+    );
+    PMS_Booking__c mid = reload(b.Id);
+    Assert.areEqual('Pending', mid.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(
+      r.refund,
+      mid.Refund_Requested__c,
+      'requested'
+    );
+    Test.stopTest();
+    Assert.areEqual(
+      1,
+      m.calls.size(),
+      'the queued job makes the one refund call'
+    );
+    Assert.areEqual('POST', m.calls[0].getMethod());
+    Assert.isTrue(
+      m.calls[0].getEndpoint().endsWith('/v1/refunds'),
+      m.calls[0].getEndpoint()
+    );
+    assertRefundKey(
+      m.calls[0].getHeader('Idempotency-Key'),
+      b.Id,
+      s,
+      s.addDays(2),
+      'pi_test1',
+      r.refund
+    );
+    Assert.areEqual(
+      'Pending',
+      reload(b.Id).Refund_Status__c,
+      'the webhook confirms later'
+    );
+  }
+
+  @isTest
+  static void priceIncreaseQueuesNoRefundJobAndMakesNoCallout() {
+    PMS_Booking__c b = booking(10, 2);
     sitePolicy(policy(24, false, 24).Id);
     PMS_WebBookingHold.invoiceHotelStay(b.Id);
     pay(b.Id, 3000, 'pi_test1');
@@ -572,12 +694,447 @@ private class PMS_BookingManageTest {
       b.Id,
       KEY,
       s,
+      s.addDays(3)
+    );
+    Assert.areEqual(0, m.calls.size());
+    Test.stopTest();
+    Assert.areEqual('None', r.refundStatus);
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual(0, refundJobs());
+    Assert.areEqual(
+      'None',
+      reload(b.Id).Refund_Status__c,
+      'picklist default; no refund started'
+    );
+  }
+
+  @isTest
+  static void mixedCardAndBankPaymentsSplitIntoAJobAndAManualPart() {
+    PMS_Booking__c b = prepaidStay('pi_card', 1000);
+    pay(b.Id, 1000, 'bank-1');
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
       s.addDays(2)
     );
     Test.stopTest();
-    Assert.isTrue(r.refund > 0);
+    Assert.isTrue(
+      r.refund > 1000,
+      'refund is larger than the card part: ' + r.refund
+    );
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual(1, m.calls.size(), 'job queued only for the card amount');
+    assertRefundKey(
+      m.calls[0].getHeader('Idempotency-Key'),
+      b.Id,
+      s,
+      s.addDays(2),
+      'pi_card',
+      1000
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual(
+      'Manual',
+      after.Refund_Status__c,
+      'the manual part keeps the status'
+    );
+    PMS_ExperienceTestFactory.num(
+      r.refund - 1000,
+      after.Refund_Due__c,
+      'bank part is due'
+    );
+    PMS_ExperienceTestFactory.num(
+      1000,
+      after.Refund_Requested__c,
+      'card part requested'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void noStripePaymentsMeansManualRefundAndNoJob() {
+    PMS_Booking__c b = prepaidStay('bank-1', 3000);
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Test.stopTest();
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual(0, refundJobs());
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(r.refund, after.Refund_Due__c, 'due');
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void queueableLimitFallsBackToManualWithATask() {
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    for (Integer i = 0; i < Limits.getLimitQueueableJobs(); i++) {
+      System.enqueueJob(new FillerJob()); // use up every queueable slot of this transaction
+    }
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Test.stopTest();
+    Assert.areEqual(
+      0,
+      m.calls.size(),
+      'nothing could be queued, so nothing was sent'
+    );
+    Assert.areEqual(0, refundJobs());
+    Assert.areEqual(
+      'Manual',
+      r.refundStatus,
+      'the guest is not told it is being processed'
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(
+      r.refund,
+      after.Refund_Due__c,
+      'handed to staff'
+    );
+    PMS_ExperienceTestFactory.num(
+      0,
+      after.Refund_Requested__c == null ? 0 : after.Refund_Requested__c,
+      'nothing in flight'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  // ---------------------------------------------------------------- the refund job
+
+  private static PMS_Booking__c pendingRefund(Decimal amount) {
+    PMS_Booking__c b = booking(10, 2);
+    pay(b.Id, 1000, 'pi_test1');
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Pending',
+      Refund_Requested__c = amount
+    );
+    return b;
+  }
+
+  @isTest
+  static void refundJobSuccessLeavesTheBookingPending() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
     Assert.areEqual(1, m.calls.size());
-    Assert.isTrue(m.calls[0].getHeader('Idempotency-Key').contains(':chg-'));
+    Assert.areEqual(
+      'refund:' + b.Id + ':chg-x:pi_test1:10000',
+      m.calls[0].getHeader('Idempotency-Key')
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Pending', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(100, after.Refund_Requested__c, 'requested');
+    Assert.isTrue(after.Refund_Due__c == null || after.Refund_Due__c == 0);
+    Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundJobStripe4xxBecomesManualWithATask() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    m.fail = true; // 402
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
+    Assert.areEqual(1, m.calls.size());
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(100, after.Refund_Due__c, 'due');
+    PMS_ExperienceTestFactory.num(
+      0,
+      after.Refund_Requested__c == null ? 0 : after.Refund_Requested__c,
+      'reset to recorded'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundJobStripe5xxBecomesManualWithATask() {
+    PMS_Booking__c b = pendingRefund(100);
+    StatusMock m = new StatusMock(500);
+    Test.setMock(HttpCalloutMock.class, m);
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
+    Assert.isTrue(m.calls.size() >= 1);
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(100, after.Refund_Due__c, 'due');
+    PMS_ExperienceTestFactory.num(
+      0,
+      after.Refund_Requested__c == null ? 0 : after.Refund_Requested__c,
+      'reset to recorded'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundJobReRunUsesTheSameKeyAndIsANoOpOnceRecorded() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
+    Assert.areEqual(
+      2,
+      m.calls.size(),
+      'not yet recorded: both runs ask Stripe'
+    );
+    Assert.areEqual(
+      m.calls[0].getHeader('Idempotency-Key'),
+      m.calls[1].getHeader('Idempotency-Key'),
+      'Stripe de-duplicates on the key'
+    );
+    // the charge.refunded webhook records the money
+    PMS_StripeWebhook.handle(
+      new Map<String, Object>{
+        'type' => 'charge.refunded',
+        'created' => 1893456000,
+        'data' => new Map<String, Object>{
+          'object' => new Map<String, Object>{
+            'id' => 'ch_job',
+            'payment_intent' => 'pi_test1',
+            'amount_refunded' => 10000,
+            'currency' => 'sek'
+          }
+        }
+      }
+    );
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+    // a test may start testing only once: run the third job directly (it must return before any callout)
+    new PMS_RefundJob(b.Id, 100, 'chg-x').execute(null);
+    Assert.areEqual(
+      2,
+      m.calls.size(),
+      'recorded refund: the third run does nothing'
+    );
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+  }
+
+  @isTest
+  static void refundJobAlreadyRefundedAtStripeIsANoOp() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    m.fail = true;
+    m.failCode = 'charge_already_refunded';
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
+    Assert.areEqual(1, m.calls.size());
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual(
+      'Pending',
+      after.Refund_Status__c,
+      'left for the webhook to confirm'
+    );
+    PMS_ExperienceTestFactory.num(
+      100,
+      after.Refund_Requested__c,
+      'still requested'
+    );
+    Assert.isTrue(after.Refund_Due__c == null || after.Refund_Due__c == 0);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Task WHERE WhatId = :b.Id],
+      'no staff Task'
+    );
+  }
+
+  @isTest
+  static void refundJobAmountTooLargeIsANoOp() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    m.fail = true;
+    m.failCode = 'amount_too_large';
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
     Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
+    Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundJobRunsAndCallsStripeWhenQueuedByANonAdminUser() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    User u = new User(
+      Alias = 'rjob',
+      Email = 'refundjob@example.com',
+      EmailEncodingKey = 'UTF-8',
+      LastName = 'RefundJob',
+      LanguageLocaleKey = 'en_US',
+      LocaleSidKey = 'en_US',
+      TimeZoneSidKey = 'Europe/Stockholm',
+      ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1]
+      .Id,
+      Username = 'refundjob' + System.currentTimeMillis() + '@example.com.pms'
+    );
+    insert u;
+    System.runAs(u) {
+      Test.startTest();
+      System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+      Test.stopTest();
+    }
+    Assert.areEqual(
+      1,
+      m.calls.size(),
+      'the job must see the booking and payments without sharing'
+    );
+    Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
+  }
+
+  @isTest
+  static void refundJobNeverDowngradesARefundedBooking() {
+    PMS_Booking__c b = pendingRefund(100);
+    StripeMock m = mock();
+    // the webhook records the money and confirms before the job gets to write its result
+    PMS_StripeWebhook.handle(
+      new Map<String, Object>{
+        'type' => 'charge.refunded',
+        'created' => 1893456000,
+        'data' => new Map<String, Object>{
+          'object' => new Map<String, Object>{
+            'id' => 'ch_job2',
+            'payment_intent' => 'pi_test1',
+            'amount_refunded' => 10000,
+            'currency' => 'sek'
+          }
+        }
+      }
+    );
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+    Test.startTest();
+    System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
+    Test.stopTest();
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+  }
+
+  @isTest
+  static void refundJobFailureHandlerFlagsManualOnceWithOneTask() {
+    PMS_Booking__c b = pendingRefund(100);
+    Test.startTest();
+    PMS_RefundJob.failManual(b.Id, 100, 'chg-x', 'Too many DML rows.');
+    PMS_RefundJob.failManual(b.Id, 100, 'chg-x', 'Too many DML rows.'); // finalizer retried: no second Task
+    Test.stopTest();
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(100, after.Refund_Due__c, 'due');
+    PMS_ExperienceTestFactory.num(
+      0,
+      after.Refund_Requested__c == null ? 0 : after.Refund_Requested__c,
+      'reset to recorded'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundJobFailureHandlerDoesNothingOnceRecorded() {
+    PMS_Booking__c b = pendingRefund(100);
+    update new PMS_Booking__c(Id = b.Id, Refund_Requested__c = 0);
+    PMS_RefundJob.failManual(b.Id, 100, 'chg-x', 'boom');
+    Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
+    Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void cancelIsBlockedWhileARefundIsPending() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24, false, 24).Id);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Pending',
+      Refund_Requested__c = 100
+    );
+    StripeMock m = mock();
+    try {
+      PMS_BookingManageService.cancel(b.Id, KEY, 'change of plans');
+      Assert.fail('cancel must wait for the refund');
+    } catch (PMS_Exception ex) {
+      Assert.isTrue(
+        ex.getMessage()
+          .contains('refund for this booking is still being processed'),
+        ex.getMessage()
+      );
+    }
+    Assert.areEqual(0, m.calls.size());
+    Assert.areNotEqual('Cancelled', reload(b.Id).Status__c);
+  }
+
+  // ---------------------------------------------------------------- slot taken between quote and apply
+
+  @isTest
+  static void roomTakenBetweenQuoteAndApplyLeavesTheBookingAndRefundUntouched() {
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    StripeMock m = mock();
+    Date s = Date.today().addDays(9); // one night earlier: night 9 is new
+    Date e = Date.today().addDays(12);
+    PMS_Booking__c before = reload(b.Id);
+    PMS_BookingManageService.ChangeQuote q = PMS_BookingManageService.quoteChange(
+      b.Id,
+      KEY,
+      s,
+      e
+    );
+    Assert.isTrue(q.allowed, 'quote is fine: ' + q.blockedReason);
+    // someone else books night 9 in both rooms after the quote was shown
+    booking(9, 1);
+    booking(9, 1);
+    // inventory is stale (a lagging channel push / concurrent transaction): only the room lock can catch it
+    List<PMS_Inventory_Day__c> inv = [
+      SELECT Id
+      FROM PMS_Inventory_Day__c
+      WHERE Room_Type__c = :hotel.doubleRoom.Id AND Inventory_Date__c = :s
+    ];
+    Assert.isFalse(inv.isEmpty());
+    for (PMS_Inventory_Day__c d : inv) {
+      d.Total_Rooms__c = 10;
+    }
+    update inv;
+    Test.startTest();
+    try {
+      PMS_BookingManageService.changeDates(b.Id, KEY, s, e);
+      Assert.fail('the room is gone');
+    } catch (PMS_Exception ex) {
+      Assert.areEqual(
+        'That room is no longer free for your new dates. Your booking is unchanged.',
+        ex.getMessage()
+      );
+    }
+    Test.stopTest();
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual(before.Start__c, after.Start__c);
+    Assert.areEqual(before.End__c, after.End__c);
+    Assert.areEqual(before.Refund_Status__c, after.Refund_Status__c);
+    Assert.areEqual(before.Refund_Requested__c, after.Refund_Requested__c);
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual(
+      0,
+      refundJobs(),
+      'no refund job for a change that did not happen'
+    );
   }
 }

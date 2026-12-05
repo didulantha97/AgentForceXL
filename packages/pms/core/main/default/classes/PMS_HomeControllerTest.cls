@@ -213,17 +213,21 @@ private class PMS_HomeControllerTest {
   static void hotelHomeForOneSite() {
     Id siteId = [SELECT Id FROM PMS_Site__c WHERE Module__c = 'Hotel' LIMIT 1]
     .Id;
+    Test.startTest();
     PMS_HomeController.HomeData d = PMS_HomeController.getHome('Hotel', siteId);
+    Test.stopTest();
     Assert.areEqual(String.valueOf(siteId), String.valueOf(d.siteId));
     assertShape(d, 'Hotel');
   }
 
   @isTest
   static void propertyHome() {
+    Test.startTest();
     PMS_HomeController.HomeData d = PMS_HomeController.getHome(
       'Property',
       null
     );
+    Test.stopTest();
     assertShape(d, 'Property');
     if (d.warnings.isEmpty()) {
       Boolean sawWorkOrder = false;
@@ -285,10 +289,12 @@ private class PMS_HomeControllerTest {
 
   @isTest
   static void projectsHome() {
+    Test.startTest();
     PMS_HomeController.HomeData d = PMS_HomeController.getHome(
       'Projects',
       null
     );
+    Test.stopTest();
     assertShape(d, 'Projects');
     if (d.warnings.isEmpty()) {
       for (PMS_HomeController.Kpi k : d.kpis) {
@@ -302,15 +308,18 @@ private class PMS_HomeControllerTest {
 
   @isTest
   static void practiceHome() {
+    Test.startTest();
     PMS_HomeController.HomeData d = PMS_HomeController.getHome(
       'Practice',
       null
     );
+    Test.stopTest();
     assertShape(d, 'Practice');
   }
 
   @isTest
   static void adminHomeAllSitesAndOneSite() {
+    Test.startTest();
     PMS_HomeController.HomeData all = PMS_HomeController.getHome('Admin', null);
     assertShape(all, 'Admin');
     Assert.areEqual(
@@ -326,7 +335,6 @@ private class PMS_HomeControllerTest {
       LIMIT 1
     ]
     .Id;
-    Test.startTest();
     PMS_HomeController.HomeData one = PMS_HomeController.getHome(
       'Admin',
       propertySite
@@ -348,6 +356,7 @@ private class PMS_HomeControllerTest {
 
   @isTest
   static void badInputIsRejected() {
+    Test.startTest();
     try {
       PMS_HomeController.getHome('Casino', null);
       Assert.fail('unknown module should throw');
@@ -359,6 +368,7 @@ private class PMS_HomeControllerTest {
       'Practice',
       'not-an-id'
     );
+    Test.stopTest();
     Assert.isNull(d.siteId);
   }
 

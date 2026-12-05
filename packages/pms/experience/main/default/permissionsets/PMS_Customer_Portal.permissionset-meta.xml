@@ -34,6 +34,16 @@
     </classAccesses>
     <description
   >Customer portal users: documents and e-signature, online check-in and project approvals (PMS_PortalV2Controller). Assigned automatically to users on the PMS Customer Portal User profile.</description>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Case.PMS_Customer_Status__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Case.PMS_Request_Category__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>PMS Customer Portal</label>
 </PermissionSet>

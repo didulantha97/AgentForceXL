@@ -15,6 +15,8 @@ import addExtras from "@salesforce/apex/PMS_PublicBookingController.addExtras";
 const STAY = "stay";
 const APPOINTMENT = "appointment";
 const HOMES = "homes";
+// Prefix PMS_PublicBookingController puts on the message when the room or time was taken meanwhile.
+const SLOT_TAKEN = "PMS_SLOT_TAKEN";
 
 function addDays(isoDate, days) {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -669,7 +671,9 @@ export default class PmsPublicBooking extends LightningElement {
       this.busy = false;
       await this.openExtrasOrPay();
     } catch (e) {
-      this.error = errorText(e);
+      if (!(await this.recoverSlotTaken(e))) {
+        this.error = errorText(e);
+      }
     } finally {
       this.busy = false;
     }
@@ -685,9 +689,38 @@ export default class PmsPublicBooking extends LightningElement {
       });
       window.location.assign(link.url);
     } catch (e) {
-      this.error = errorText(e);
+      if (!(await this.recoverSlotTaken(e))) {
+        this.error = errorText(e);
+      }
       this.busy = false;
     }
+  }
+
+  /**
+   * The room or time was taken by someone else (before the booking, or before payment started, so the card
+   * was not charged). Shows the message, returns the guest to the selection step and reloads availability.
+   * Returns false when the error is something else.
+   */
+  async recoverSlotTaken(e) {
+    if (!errorText(e).startsWith(SLOT_TAKEN)) return false;
+    const text =
+      this.mode === APPOINTMENT
+        ? this.labels.slotTakenAppointment
+        : this.labels.slotTakenStay;
+    this.step = "browse";
+    this.booking = undefined;
+    this.extras = undefined;
+    this.error = undefined;
+    this.busy = false;
+    if (this.mode === APPOINTMENT) {
+      this.selectedSlot = undefined;
+      await this.handleFindSlots();
+    } else {
+      this.selectedStay = undefined;
+      await this.handleSearchStays();
+    }
+    this.error = text; // after the reload, which clears the error
+    return true;
   }
 
   validate(selector) {

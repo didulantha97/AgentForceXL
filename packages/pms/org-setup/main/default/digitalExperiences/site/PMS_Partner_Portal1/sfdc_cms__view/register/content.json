@@ -36,17 +36,10 @@
                     },
                     {
                       "attributes": {
-                        "cancelLinkLabel": "Already have an account?",
-                        "confirmPasswordLabel": "Confirm Password",
-                        "emailLabel": "Email",
-                        "firstnameLabel": "First Name",
-                        "includePasswordField": true,
-                        "lastnameLabel": "Last Name",
-                        "passwordLabel": "Create Password",
-                        "regConfirmUrl": "./CheckPasswordResetEmail",
-                        "submitButtonLabel": "Sign Up"
+                        "imageInfos": "",
+                        "richTextValue": "<h2 style=\"text-align: center;\">Access is by invitation</h2><p style=\"text-align: center;\">Access is by invitation. Contact us if you need an account.</p><p style=\"text-align: center;\"><a href=\"/partners/login\">Back to login</a></p>"
                       },
-                      "definition": "community_login:selfRegister",
+                      "definition": "community_builder:richTextEditor",
                       "id": "bcf44979-01b0-46b1-82c0-7dd7b88da258",
                       "type": "component"
                     }

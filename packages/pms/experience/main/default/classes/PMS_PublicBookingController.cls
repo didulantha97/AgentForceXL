@@ -603,7 +603,7 @@ public without sharing class PMS_PublicBookingController {
           startDt.format('EEE d MMM yyyy HH:mm', tz(pr.Site__r.Time_Zone__c))
       );
     } catch (Exception e) {
-      throw handled(e);
+      throw handled(e, true);
     }
   }
 
@@ -670,6 +670,7 @@ public without sharing class PMS_PublicBookingController {
   /** Stripe Checkout link for a booking made on this site. Separate call: no DML may precede a callout. */
   @AuraEnabled
   public static PayLink getPayLink(Id bookingId, String accessKey) {
+    Boolean appointment = false;
     try {
       if (
         bookingId == null ||
@@ -680,8 +681,11 @@ public without sharing class PMS_PublicBookingController {
       }
       Datetime holdStart = Datetime.now()
         .addMinutes(-PMS_WebBookingHold.HOLD_MINUTES);
+      // Lock the booking (not the space) before the Stripe callout, then re-check its space with a plain read. Only
+      // reads happen before the callout, so it is allowed; the booking lock lasts to the end of this call. A guest who pays after the hold lapsed and the
+      // room was re-sold is stopped here, before any session exists, so the card is never charged.
       List<PMS_Booking__c> bs = [
-        SELECT Id, Web_Access_Key__c
+        SELECT Id, Web_Access_Key__c, Space__c, Start__c, End__c, Service__c
         FROM PMS_Booking__c
         WHERE
           Id = :bookingId
@@ -689,12 +693,30 @@ public without sharing class PMS_PublicBookingController {
           AND Status__c = 'Tentative'
           AND CreatedDate >= :holdStart
         LIMIT 1
+        FOR UPDATE
       ];
       // SOQL text comparison ignores case, so compare the key exactly here.
       if (bs.isEmpty() || !accessKey.equals(bs[0].Web_Access_Key__c)) {
         throw new PMS_Exception(
           'This booking has expired or was not found. Please book again.'
         );
+      }
+      appointment = bs[0].Service__c != null;
+      if (bs[0].Space__c != null) {
+        // Read-only check (the booking row lock above serialises this hold): the space row is NOT locked, so no
+        // lock is held on shared inventory during the Stripe callout. The booking's own Id is excluded.
+        if (
+          !PMS_AvailabilityService.isSpaceAvailable(
+            bs[0].Space__c,
+            bs[0].Start__c,
+            bs[0].End__c,
+            bs[0].Id
+          )
+        ) {
+          throw new PMS_SlotTakenException(
+            'That space is already booked for those dates.'
+          );
+        }
       }
       List<PMS_Invoice__c> invs = [
         SELECT Id
@@ -722,7 +744,7 @@ public without sharing class PMS_PublicBookingController {
       p.currencyCode = r.currencyCode;
       return p;
     } catch (Exception e) {
-      throw handled(e);
+      throw handled(e, appointment);
     }
   }
 
@@ -1272,7 +1294,27 @@ public without sharing class PMS_PublicBookingController {
     return s == null ? null : s.normalizeSpace().left(maxLength);
   }
 
+  /** Prefix the booking site LWC looks for to send the guest back to the selection step. */
+  public static final String SLOT_TAKEN_CODE = 'PMS_SLOT_TAKEN';
+
   private static AuraHandledException handled(Exception e) {
+    return handled(e, false);
+  }
+
+  private static AuraHandledException handled(
+    Exception e,
+    Boolean appointment
+  ) {
+    if (e instanceof PMS_SlotTakenException) {
+      String taken = appointment == true
+        ? 'That time slot was just taken. Please pick another time.'
+        : 'Sorry, that room was just booked by someone else. Please choose other dates or another room.';
+      AuraHandledException st = new AuraHandledException(
+        SLOT_TAKEN_CODE + '|' + taken
+      );
+      st.setMessage(SLOT_TAKEN_CODE + '|' + taken);
+      return st;
+    }
     // Anonymous guests must never see licence details: show a neutral message instead.
     Boolean licence =
       e instanceof PMS_Entitlements.LicenceException ||

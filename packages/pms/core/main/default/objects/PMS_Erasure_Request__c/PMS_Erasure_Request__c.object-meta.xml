@@ -11,7 +11,7 @@
     <enableSearch>false</enableSearch>
     <enableBulkApi>true</enableBulkApi>
     <enableSharing>true</enableSharing>
-    <enableStreamingApi>false</enableStreamingApi>
+    <enableStreamingApi>true</enableStreamingApi>
     <externalSharingModel>Private</externalSharingModel>
     <sharingModel>ReadWrite</sharingModel>
     <nameField>

@@ -204,13 +204,15 @@ private class PMS_PortalControllerTest {
         'Broken lock',
         'Front door',
         null,
-        false
+        false,
+        null
       );
       String again = PMS_PortalController.createRequest(
         '  Broken lock ',
         'Front door',
         null,
-        false
+        false,
+        null
       );
       Assert.areEqual(first, again, 'same case returned');
       Assert.areEqual(
@@ -221,7 +223,8 @@ private class PMS_PortalControllerTest {
         'Broken window',
         null,
         null,
-        false
+        false,
+        null
       );
       Assert.areNotEqual(first, other, 'different subject is a new case');
     }
@@ -252,7 +255,8 @@ private class PMS_PortalControllerTest {
         'Leaking tap',
         'Kitchen tap drips',
         bookingId,
-        true
+        true,
+        null
       );
       Test.stopTest();
       Assert.isNotNull(caseNumber);
@@ -294,7 +298,7 @@ private class PMS_PortalControllerTest {
     System.runAs(u) {
       Test.startTest();
       try {
-        PMS_PortalController.createRequest('  ', null, null, false);
+        PMS_PortalController.createRequest('  ', null, null, false, null);
         Assert.fail('blank subject should fail');
       } catch (AuraHandledException e) {
         Assert.isTrue(e.getMessage().contains('describe'));
@@ -310,7 +314,8 @@ private class PMS_PortalControllerTest {
           'Noise',
           null,
           foreignInvoice,
-          false
+          false,
+          null
         );
         Assert.fail('foreign id as booking should fail');
       } catch (AuraHandledException e) {

@@ -83,41 +83,30 @@ public inherited sharing class PMS_BookingService {
       (req.children == null ? 0 : req.children);
 
     Id spaceId = req.spaceId;
+    List<PMS_Space__c> candidates = null;
     if (
       spaceId == null &&
       req.spaceTypeId != null &&
       req.module != PMS_ModuleConfig.PROJECT
     ) {
-      List<PMS_Space__c> free = PMS_AvailabilityService.findAvailableSpaces(
+      candidates = PMS_AvailabilityService.findAvailableSpaces(
         site.Id,
         req.spaceTypeId,
         window[0],
         window[1],
         guests
       );
-      if (free.isEmpty()) {
-        throw new PMS_Exception(
+      if (candidates.isEmpty()) {
+        throw new PMS_SlotTakenException(
           'Nothing of that type is free for those dates.'
         );
       }
-      spaceId = free[0].Id;
-    } else if (
-      spaceId != null &&
-      !PMS_AvailabilityService.isSpaceAvailable(
-        spaceId,
-        window[0],
-        window[1],
-        null
-      )
-    ) {
-      throw new PMS_Exception('That space is already booked for those dates.');
     }
 
     PMS_PricingService.QuoteRequest qr = new PMS_PricingService.QuoteRequest();
     qr.module = req.module;
     qr.ratePlanId = req.ratePlanId;
     qr.spaceTypeId = req.spaceTypeId;
-    qr.spaceId = spaceId;
     qr.serviceId = req.serviceId;
     qr.startDate = PMS_DateUtil.toLocalDate(window[0], site.Time_Zone__c);
     qr.endDate = PMS_DateUtil.toLocalDate(window[1], site.Time_Zone__c);
@@ -126,7 +115,63 @@ public inherited sharing class PMS_BookingService {
         Decimal.valueOf((window[1].getTime() - window[0].getTime()) / 60000) /
         60;
     }
-    PMS_PricingService.Quote q = PMS_PricingService.quote(qr);
+    PMS_PricingService.Quote q;
+    if (spaceId != null) {
+      // Explicit space: price first so the row lock is held only for check + insert.
+      qr.spaceId = spaceId;
+      q = PMS_PricingService.quote(qr);
+      PMS_AvailabilityService.lockAndRequireFree(
+        spaceId,
+        window[0],
+        window[1],
+        null
+      );
+    } else if (candidates != null) {
+      // Type-based: the price can depend on the room picked, so lock first, then price.
+      List<Id> ids = new List<Id>();
+      for (PMS_Space__c c : candidates) {
+        ids.add(c.Id);
+      }
+      ids.sort();
+      for (Id candidateId : ids) {
+        try {
+          if (
+            !PMS_AvailabilityService.lockAndCheck(
+                new Set<Id>{ candidateId },
+                window[0],
+                window[1],
+                null
+              )
+              .isEmpty()
+          ) {
+            spaceId = candidateId;
+            break;
+          }
+        } catch (PMS_SlotTakenException lockFailed) {
+          // This candidate is locked or just taken; try the next one.
+          continue;
+        }
+      }
+      if (spaceId == null) {
+        throw new PMS_SlotTakenException(
+          'Nothing of that type is free for those dates.'
+        );
+      }
+      qr.spaceId = spaceId;
+      q = PMS_PricingService.quote(qr);
+    } else {
+      q = PMS_PricingService.quote(qr);
+    }
+
+    if (req.module == PMS_ModuleConfig.PRACTICE && req.practitionerId != null) {
+      // Appointments have no space to lock, so lock the practitioner and re-check overlaps.
+      PMS_AvailabilityService.lockPractitionerAndRequireFree(
+        req.practitionerId,
+        window[0],
+        window[1],
+        null
+      );
+    }
 
     PMS_Booking__c b = new PMS_Booking__c(
       RecordTypeId = PMS_ModuleConfig.bookingRecordTypeId(req.module),
@@ -265,16 +310,13 @@ public inherited sharing class PMS_BookingService {
     if (room == null) {
       throw new PMS_Exception('Assign a room before check-in.');
     }
-    if (
-      room != b.Space__c &&
-      !PMS_AvailabilityService.isSpaceAvailable(
+    if (room != b.Space__c) {
+      PMS_AvailabilityService.lockAndRequireFree(
         room,
         b.Start__c,
         b.End__c,
         b.Id
-      )
-    ) {
-      throw new PMS_Exception('That room is not free for this stay.');
+      ); // throws PMS_SlotTakenException; update follows in this transaction
     }
     b.Space__c = room;
     b.Status__c = 'Active';
@@ -379,9 +421,7 @@ public inherited sharing class PMS_BookingService {
       e = e.addDays(shift);
     }
     Id space = newSpaceId == null ? b.Space__c : newSpaceId;
-    if (!PMS_AvailabilityService.isSpaceAvailable(space, s, e, b.Id)) {
-      throw new PMS_Exception('The target space is not free for those dates.');
-    }
+    PMS_AvailabilityService.lockAndRequireFree(space, s, e, b.Id);
     b.Space__c = space;
     b.Start__c = s;
     b.End__c = e;
@@ -473,11 +513,8 @@ public inherited sharing class PMS_BookingService {
       tz
     );
     Id space = newSpaceId == null ? b.Space__c : newSpaceId;
-    if (
-      space != null &&
-      !PMS_AvailabilityService.isSpaceAvailable(space, s, e, b.Id)
-    ) {
-      throw new PMS_Exception('The room is not free for those dates.');
+    if (space != null) {
+      PMS_AvailabilityService.lockAndRequireFree(space, s, e, b.Id);
     }
     DateChange result = new DateChange();
     Date oldStart = PMS_DateUtil.toLocalDate(b.Start__c, tz);

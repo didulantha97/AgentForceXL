@@ -732,6 +732,205 @@ private class PMS_ChannexTest {
     Assert.areEqual('Warning', o.logs[0].Status__c);
   }
 
+  // ---------------------------------------------------------------- double-booking protection
+
+  private static PMS_Booking__c holdRoom(
+    Id roomId,
+    Date arrive,
+    Integer nights
+  ) {
+    PMS_Booking__c b = new PMS_Booking__c(
+      RecordTypeId = PMS_ModuleConfig.bookingRecordTypeId('Hotel'),
+      Site__c = site().Id,
+      Space__c = roomId,
+      Start__c = PMS_DateUtil.toDatetime(
+        arrive,
+        Time.newInstance(15, 0, 0, 0),
+        'Europe/Stockholm'
+      ),
+      End__c = PMS_DateUtil.toDatetime(
+        arrive.addDays(nights),
+        Time.newInstance(11, 0, 0, 0),
+        'Europe/Stockholm'
+      ),
+      Status__c = 'Confirmed'
+    );
+    insert b;
+    return b;
+  }
+
+  private static PMS_Booking__c otaBooking() {
+    return [
+      SELECT Space__c, Special_Requests__c, Status__c, Start__c, End__c
+      FROM PMS_Booking__c
+      WHERE Channex_Booking_Id__c != NULL
+    ];
+  }
+
+  @isTest
+  static void newOtaBookingForAnOccupiedRoomIsSavedWithoutRoomAndFlagged() {
+    Date arrive = Date.today().addDays(20);
+    List<PMS_Space__c> rooms = [SELECT Id FROM PMS_Space__c];
+    Assert.areEqual(2, rooms.size());
+    holdRoom(rooms[0].Id, arrive, 2);
+    holdRoom(rooms[1].Id, arrive, 2); // every room of the type is taken
+    Test.startTest();
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r1', 'new', 1, arrive, 2))
+    );
+    Test.stopTest();
+    Assert.areEqual(
+      1,
+      o.ackIds.size(),
+      'the OTA booking is never rejected: ' + JSON.serialize(o.logs)
+    );
+    PMS_Booking__c b = otaBooking();
+    Assert.isNull(b.Space__c);
+    Assert.isTrue(
+      b.Special_Requests__c.startsWith('OVERBOOKED'),
+      b.Special_Requests__c
+    );
+    Assert.areEqual('Confirmed', b.Status__c);
+    Assert.areEqual('Warning', o.logs[0].Status__c);
+  }
+
+  @isTest
+  static void modifyIntoAnOccupiedRoomClearsTheRoomAndAddsANote() {
+    Date arrive = Date.today().addDays(10);
+    Date later = Date.today().addDays(20);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c b = otaBooking();
+    Assert.isNotNull(b.Space__c);
+    holdRoom(b.Space__c, later, 2); // someone else holds this room on the new dates
+    Test.startTest();
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r2', 'modified', 1, later, 2))
+    );
+    Test.stopTest();
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    PMS_Booking__c after = otaBooking();
+    Assert.isNull(after.Space__c, 'room cleared so staff assign another');
+    Assert.areEqual(
+      PMS_DateUtil.toDatetime(
+        later,
+        Time.newInstance(15, 0, 0, 0),
+        'Europe/Stockholm'
+      ),
+      after.Start__c,
+      'the new dates were still applied'
+    );
+    Assert.areEqual('Warning', o.logs[0].Status__c);
+    Assert.isTrue(
+      o.logs[0].Message__c.contains('not free for the new dates'),
+      o.logs[0].Message__c
+    );
+  }
+
+  @isTest
+  static void modifyIntoAFreeRoomKeepsTheRoom() {
+    Date arrive = Date.today().addDays(10);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    Id room = otaBooking().Space__c;
+    Test.startTest();
+    // overlaps its own old nights: the booking must not clash with itself
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r2', 'modified', 1, arrive.addDays(1), 2))
+    );
+    Test.stopTest();
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    Assert.areEqual(room, otaBooking().Space__c);
+    Assert.areEqual('Success', o.logs[0].Status__c);
+  }
+
+  @isTest
+  static void checkedInGuestKeepsTheRoomWhenTheNewDatesClash() {
+    Date arrive = Date.today().addDays(10);
+    Date later = Date.today().addDays(20);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c b = otaBooking();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Active');
+    holdRoom(b.Space__c, later, 2);
+    Test.startTest();
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r2', 'modified', 1, later, 2))
+    );
+    Test.stopTest();
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    Assert.areEqual(
+      b.Space__c,
+      otaBooking().Space__c,
+      'a guest in the house keeps the room'
+    );
+    Assert.isTrue(
+      o.logs[0].Message__c.contains('guest checked in'),
+      o.logs[0].Message__c
+    );
+  }
+
+  @isTest
+  static void datesKeptForACheckedInGuestAlsoKeepsTheOldAmountsAndNotesTheOtaAmount() {
+    Date arrive = Date.today().addDays(10);
+    Date later = Date.today().addDays(20);
+    PMS_ChannexBookings.process(parse(revision('r1', 'new', 1, arrive, 2)));
+    PMS_Booking__c b = otaBooking();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Active');
+    holdRoom(b.Space__c, later, 3);
+    PMS_Booking__c before = [
+      SELECT Total_Amount__c, Rate_Amount__c, Start__c, End__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    List<PMS_Room_Night__c> nightsBefore = [
+      SELECT Id, Rate__c
+      FROM PMS_Room_Night__c
+      WHERE Reservation__c = :b.Id
+    ];
+    Test.startTest();
+    // 3 nights at 1344 = 4032 from the OTA, but the clash means the old 2 nights stay
+    PMS_ChannexBookings.Outcome o = PMS_ChannexBookings.process(
+      parse(revision('r2', 'modified', 1, later, 3))
+    );
+    Test.stopTest();
+    Assert.areEqual(1, o.ackIds.size(), JSON.serialize(o.logs));
+    PMS_Booking__c after = [
+      SELECT Total_Amount__c, Rate_Amount__c, Start__c, End__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual(before.Start__c, after.Start__c, 'old dates kept');
+    Assert.areEqual(before.End__c, after.End__c, 'old dates kept');
+    PMS_TestDataFactory.num(
+      before.Total_Amount__c,
+      after.Total_Amount__c,
+      'old total kept'
+    );
+    PMS_TestDataFactory.num(
+      before.Rate_Amount__c,
+      after.Rate_Amount__c,
+      'old rate kept'
+    );
+    Assert.areEqual(
+      nightsBefore.size(),
+      [SELECT COUNT() FROM PMS_Room_Night__c WHERE Reservation__c = :b.Id],
+      'nightly amounts were not re-priced'
+    );
+    for (PMS_Room_Night__c n : [
+      SELECT Id, Rate__c
+      FROM PMS_Room_Night__c
+      WHERE Reservation__c = :b.Id
+    ]) {
+      for (PMS_Room_Night__c old : nightsBefore) {
+        if (old.Id == n.Id) {
+          Assert.areEqual(old.Rate__c, n.Rate__c, 'night rate unchanged');
+        }
+      }
+    }
+    Assert.isTrue(
+      o.logs[0].Message__c.contains('4032'),
+      'the note carries the OTA amount: ' + o.logs[0].Message__c
+    );
+  }
+
   // PMS_TriggerBypass.policyFees: Core sets it while writing OTA cancellations (so Experience's
   // guarantee trigger skips policy fees) and must always restore it. The Experience side of the
   // contract is covered in PMS_PolicyFeeBypassTest.

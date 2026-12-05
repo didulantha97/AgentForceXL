@@ -116,7 +116,8 @@ describe("c-pms-my-requests", () => {
       subject: "Broken door",
       description: "",
       bookingId: null,
-      entryPermission: false
+      entryPermission: false,
+      category: "General"
     });
     expect(getRequests).toHaveBeenCalledTimes(2);
     expect(q(el, ".pms-notice")).not.toBeNull();
@@ -136,5 +137,61 @@ describe("c-pms-my-requests", () => {
     await flush();
     expect(q(el, "form")).not.toBeNull();
     expect(q(el, "form c-pms-error-panel").message).toBe("Nope");
+  });
+
+  it("sends the chosen category", async () => {
+    getRequests.mockResolvedValue(requests);
+    createRequest.mockResolvedValue("0004");
+    const el = await mount();
+    await openForm(el);
+    q(el, "lightning-input").dispatchEvent(
+      new CustomEvent("change", { detail: { value: "Dripping tap" } })
+    );
+    const cat = Array.from(all(el, "lightning-combobox")).find((c) =>
+      (c.options || []).some((o) => o.value === "Maintenance")
+    );
+    expect(cat).toBeDefined();
+    expect(cat.value).toBe("General");
+    cat.dispatchEvent(
+      new CustomEvent("change", { detail: { value: "Maintenance" } })
+    );
+    await flush();
+    q(el, "form").dispatchEvent(new CustomEvent("submit"));
+    await flush();
+    expect(createRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Dripping tap",
+        category: "Maintenance"
+      })
+    );
+  });
+
+  it("shows the customer status, falling back to the case status", async () => {
+    getRequests.mockResolvedValue([
+      { ...requests[0], customerStatus: "Work in progress" },
+      { ...requests[1], isOpen: true }
+    ]);
+    const el = await mount();
+    const badges = Array.from(all(el, "c-pms-status-badge"));
+    expect(badges).toHaveLength(2);
+    expect(badges[0].label).toBe("Work in progress");
+    expect(badges[0].status).toBe("New");
+    expect(badges[1].label).toBeFalsy(); // badge then shows the case status
+    expect(badges[1].status).toBe("Closed");
+  });
+
+  it("shows the scheduled-date line only when a date is set", async () => {
+    getRequests.mockResolvedValue([
+      { ...requests[0], scheduledDate: "2026-12-10" },
+      { ...requests[1], isOpen: true }
+    ]);
+    const el = await mount();
+    const items = all(el, "li.pms-item");
+    expect(items[0].querySelectorAll(".pms-item-side .pms-small")).toHaveLength(
+      1
+    );
+    expect(items[1].querySelectorAll(".pms-item-side .pms-small")).toHaveLength(
+      0
+    );
   });
 });

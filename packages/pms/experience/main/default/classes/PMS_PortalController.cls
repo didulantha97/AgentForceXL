@@ -13,6 +13,16 @@ public without sharing class PMS_PortalController {
     'Credited',
     'Draft'
   };
+  private static final Set<String> CLOSED_WORK_ORDER = new Set<String>{
+    'Completed',
+    'Closed',
+    'Cancelled'
+  };
+  private static final Set<String> REQUEST_CATEGORIES = new Set<String>{
+    'Maintenance',
+    'Billing',
+    'General'
+  };
   private static final Integer DUPLICATE_WINDOW_SECONDS = 60;
   private static final Set<String> CLOSED_CASE = new Set<String>{ 'Closed' };
   private static final Map<String, String> MODULE_BY_RT = new Map<String, String>{
@@ -118,6 +128,12 @@ public without sharing class PMS_PortalController {
     public String spaceName;
     @AuraEnabled
     public Boolean isOpen;
+    /** Customer-friendly progress text; null until work is arranged. Never vendor or cost detail. */
+    @AuraEnabled
+    public String customerStatus;
+    /** Scheduled date of the linked open work order, if any. */
+    @AuraEnabled
+    public Date scheduledDate;
   }
 
   public class PayLink {
@@ -296,12 +312,13 @@ public without sharing class PMS_PortalController {
     try {
       Id acct = myAccountId();
       List<RequestRow> rows = new List<RequestRow>();
-      for (Case c : [
+      List<Case> cases = [
         SELECT
           Id,
           CaseNumber,
           Subject,
           Status,
+          PMS_Customer_Status__c,
           CreatedDate,
           PMS_Site__r.Name,
           PMS_Space__r.Name
@@ -309,8 +326,26 @@ public without sharing class PMS_PortalController {
         WHERE AccountId = :acct
         ORDER BY CreatedDate DESC
         LIMIT 100
+      ];
+      // Only the date leaves this query: vendor, quotes, costs and notes are deliberately not selected.
+      Map<Id, Date> scheduled = new Map<Id, Date>();
+      for (PMS_Work_Order__c w : [
+        SELECT Case__c, Scheduled_Date__c
+        FROM PMS_Work_Order__c
+        WHERE
+          Case__c IN :cases
+          AND Scheduled_Date__c != NULL
+          AND Status__c NOT IN :CLOSED_WORK_ORDER
+        ORDER BY Scheduled_Date__c DESC
       ]) {
+        scheduled.put(w.Case__c, w.Scheduled_Date__c); // ends on the earliest date per case
+      }
+      for (Case c : cases) {
         RequestRow r = new RequestRow();
+        r.customerStatus = String.isBlank(c.PMS_Customer_Status__c)
+          ? null
+          : c.PMS_Customer_Status__c;
+        r.scheduledDate = scheduled.get(c.Id);
         r.id = c.Id;
         r.caseNumber = c.CaseNumber;
         r.subject = c.Subject;
@@ -363,12 +398,19 @@ public without sharing class PMS_PortalController {
     String subject,
     String description,
     Id bookingId,
-    Boolean entryPermission
+    Boolean entryPermission,
+    String category
   ) {
     try {
       Id acct = myAccountId();
       if (String.isBlank(subject)) {
         throw new PMS_Exception('Please describe the problem in a few words.');
+      }
+      String cleanCategory = String.isBlank(category)
+        ? 'General'
+        : category.trim();
+      if (!REQUEST_CATEGORIES.contains(cleanCategory)) {
+        throw new PMS_Exception('Choose a valid request category.');
       }
       User u = [SELECT ContactId FROM User WHERE Id = :UserInfo.getUserId()];
       String cleanSubject = subject.trim().left(255);
@@ -397,7 +439,8 @@ public without sharing class PMS_PortalController {
         Priority = 'Medium',
         AccountId = acct,
         ContactId = u.ContactId,
-        Entry_Permission__c = entryPermission == true
+        Entry_Permission__c = entryPermission == true,
+        PMS_Request_Category__c = cleanCategory
       );
       if (bookingId != null) {
         List<PMS_Booking__c> bs = [
