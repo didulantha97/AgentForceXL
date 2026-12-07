@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata"><description
+  >Can record that a manual refund (bank transfer or cash) has been paid out.</description><isLicensed
+  >false</isLicensed><label>PMS Record Manual Refund</label></CustomPermission>

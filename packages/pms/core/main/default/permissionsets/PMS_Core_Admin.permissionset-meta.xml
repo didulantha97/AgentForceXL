@@ -36,12 +36,61 @@
     </classAccesses>
     <customPermissions>
         <enabled>true</enabled>
+        <name>PMS_Record_Manual_Refund</name>
+    </customPermissions>
+    <customPermissions>
+        <enabled>true</enabled>
         <name>PMS_Manage_Demo_Data</name>
     </customPermissions>
     <customPermissions>
         <enabled>true</enabled>
         <name>PMS_Manage_License</name>
     </customPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Invoice__c.Credit_Note_For__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Invoice__c.Credit_Reason__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Charge__c.Credit_For_Charge__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Charge__c.Source__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Attempts__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Pending_Since__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Payment__c.Payment_Intent__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Status__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Requested__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
         <field>Contact.PMS_Anonymised__c</field>
@@ -90,6 +139,11 @@
         <fieldPermissions>
         <editable>true</editable>
         <field>Account.Stripe_Customer_Id__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Account.PMS_Vendor_Inactive__c</field>
         <readable>true</readable>
     </fieldPermissions>
 <fieldPermissions>
@@ -1983,6 +2037,21 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>false</editable>
+        <field>PMS_Payment__c.Retry_Expires_At__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>PMS_Payment__c.Retry_Token_Hash__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>PMS_Payment__c.Retry_Used_At__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>true</editable>
         <field>PMS_Payment__c.Invoice__c</field>
         <readable>true</readable>
@@ -3558,6 +3627,10 @@
         <viewAllFields>false</viewAllFields>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
+    <recordTypeVisibilities>
+        <recordType>PMS_Invoice__c.Credit_Note</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
     <recordTypeVisibilities>
         <recordType>PMS_Booking__c.Allocation</recordType>
         <visible>true</visible>

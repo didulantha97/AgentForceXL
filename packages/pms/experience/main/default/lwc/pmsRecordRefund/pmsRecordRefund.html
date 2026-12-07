@@ -1,0 +1,58 @@
+<template>
+  <template if:true={canRecord}>
+    <lightning-card
+      title="Record manual refund"
+      icon-name="standard:partner_fund_claim"
+    >
+      <div class="slds-var-p-horizontal_medium">
+        <template if:true={error}>
+          <p class="slds-text-color_error slds-var-m-bottom_small" role="alert">
+            {error}
+          </p>
+        </template>
+        <template if:true={hasDue}>
+          <p class="slds-var-m-bottom_small">
+            Refund due to the guest: <strong>{dueLabel}</strong>
+          </p>
+          <lightning-input
+            type="number"
+            name="amount"
+            data-id="amount"
+            label="Amount paid back"
+            step="0.01"
+            min="0.01"
+            value={amount}
+            onchange={handleAmount}
+          ></lightning-input>
+          <lightning-combobox
+            name="method"
+            label="Method"
+            value={method}
+            options={methods}
+            onchange={handleMethod}
+          ></lightning-combobox>
+          <lightning-input
+            name="reference"
+            data-id="reference"
+            label="Reference (optional)"
+            maxlength="60"
+            value={reference}
+            onchange={handleReference}
+          ></lightning-input>
+          <lightning-button
+            class="slds-var-m-top_small"
+            variant="brand"
+            label="Record refund"
+            onclick={handleSave}
+            disabled={saveDisabled}
+          ></lightning-button>
+        </template>
+        <template if:false={hasDue}>
+          <p class="slds-text-color_weak">
+            No manual refund is due on this booking.
+          </p>
+        </template>
+      </div>
+    </lightning-card>
+  </template>
+</template>

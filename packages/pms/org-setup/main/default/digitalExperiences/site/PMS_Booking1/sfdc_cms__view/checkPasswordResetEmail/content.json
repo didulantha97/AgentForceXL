@@ -36,7 +36,7 @@
                     },
                     {
                       "attributes": {
-                        "checkEmailMessage": "Check the email account associated with your username for the link to reset your password. If you didn't get an email, check your Spam folder. Or contact your administrator.",
+                        "checkEmailMessage": "If an account exists, we've sent an email with a link to reset your password. If you don't see it, check your spam folder or contact your administrator.",
                         "returnButtonLabel": "Back to login",
                         "titleLabel": "Now check your email"
                       },

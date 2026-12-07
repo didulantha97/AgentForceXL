@@ -18,6 +18,7 @@ export default class PmsCreateWorkOrder extends LightningElement {
   siteId;
   vendors = [];
   vendorId;
+  vendorSearch = "";
   description = "";
 
   @api
@@ -33,6 +34,16 @@ export default class PmsCreateWorkOrder extends LightningElement {
 
   get ready() {
     return !this.loading && this.siteId;
+  }
+
+  get filteredVendors() {
+    const term = (this.vendorSearch || "").trim().toLowerCase();
+    if (!term) {
+      return this.vendors;
+    }
+    return this.vendors.filter((v) =>
+      (v.label || "").toLowerCase().includes(term)
+    );
   }
 
   get createDisabled() {
@@ -73,6 +84,16 @@ export default class PmsCreateWorkOrder extends LightningElement {
       this.error = PmsCreateWorkOrder.message(e);
     } finally {
       this.loading = false;
+    }
+  }
+
+  handleVendorSearch(event) {
+    this.vendorSearch = event.target.value;
+    if (
+      this.vendorId &&
+      !this.filteredVendors.some((v) => v.value === this.vendorId)
+    ) {
+      this.vendorId = undefined; // the chosen vendor is no longer in the list
     }
   }
 

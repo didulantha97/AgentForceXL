@@ -29,7 +29,8 @@
                         "subtitle": "Customer care",
                         "headline": "Make yourself at home.",
                         "text": "Your bookings, payments and everyday essentials, thoughtfully connected.",
-                        "defaultStartUrl": "/overview"
+                        "defaultStartUrl": "/overview",
+                        "forgotPasswordUrl": "/ForgotPassword"
                       },
                       "definition": "c:pmsLoginForm",
                       "id": "94609f2b-6b15-4ece-b885-5342f0fcb969",

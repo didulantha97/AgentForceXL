@@ -50,6 +50,18 @@ public with sharing class PMS_StripeCheckout {
     public String invoiceNumber;
     @AuraEnabled
     public Datetime expiresAt;
+    /** Stripe Checkout Session id (cs_...). Not exposed to the browser. */
+    public String sessionId;
+  }
+
+  /** Optional settings for one Checkout session. */
+  public class Options {
+    /** Fixed Idempotency-Key (replaces the generated one), so a retried call returns the same session. */
+    public String idempotencyKey;
+    /** Sent as payment_intent_data[receipt_email] so Stripe emails the receipt. */
+    public String receiptEmail;
+    /** Return to the public booking page (success and cancel) instead of the Checkout Return URL. */
+    public Boolean bookingSite;
   }
 
   @AuraEnabled
@@ -90,7 +102,7 @@ public with sharing class PMS_StripeCheckout {
       WITH USER_MODE
       LIMIT 1
     ];
-    return checkAndCreate(invs, null);
+    return checkAndCreate(invs, null, null);
   }
 
   /**
@@ -107,9 +119,19 @@ public with sharing class PMS_StripeCheckout {
     Id invoiceId,
     Integer expiresInMinutes
   ) {
+    return createForVerifiedInvoice(invoiceId, expiresInMinutes, null);
+  }
+
+  /** As above, with Options (fixed idempotency key, receipt email, booking-site return pages). */
+  public static Result createForVerifiedInvoice(
+    Id invoiceId,
+    Integer expiresInMinutes,
+    Options opts
+  ) {
     return checkAndCreate(
       new VerifiedReader().invoice(invoiceId),
-      expiresInMinutes
+      expiresInMinutes,
+      opts
     );
   }
 
@@ -128,7 +150,8 @@ public with sharing class PMS_StripeCheckout {
 
   private static Result checkAndCreate(
     List<PMS_Invoice__c> invs,
-    Integer expiresInMinutes
+    Integer expiresInMinutes,
+    Options opts
   ) {
     if (invs.isEmpty()) {
       throw new PMS_Exception('Invoice not found');
@@ -152,12 +175,13 @@ public with sharing class PMS_StripeCheckout {
         'Invoice ' + inv.Name + ' has nothing left to pay.'
       );
     }
-    return createSession(inv, expiresInMinutes);
+    return createSession(inv, expiresInMinutes, opts);
   }
 
   private static Result createSession(
     PMS_Invoice__c inv,
-    Integer expiresInMinutes
+    Integer expiresInMinutes,
+    Options opts
   ) {
     // Single funnel for every Checkout path (staff pay links, portal, public booking, dunning). New online
     // payments stop while the licence is suspended; payments already made are still recorded by the webhook.
@@ -168,7 +192,14 @@ public with sharing class PMS_StripeCheckout {
         ? UserInfo.getDefaultCurrency()
         : inv.Currency_Code__c)
       .toLowerCase();
-    String returnUrl = returnUrl();
+    Boolean onSite = opts != null && opts.bookingSite == true;
+    String returnUrl = onSite
+      ? PMS_CustomerNotifications.siteUrl(
+          PMS_CustomerNotifications.BOOKING_SITE,
+          PMS_CustomerNotifications.BOOKING_SITE_PATH
+        )
+      : returnUrl();
+    String sep = returnUrl.contains('?') ? '&' : '?';
     Map<String, String> params = new Map<String, String>{
       'mode' => 'payment',
       'line_items[0][quantity]' => '1',
@@ -180,13 +211,18 @@ public with sharing class PMS_StripeCheckout {
       'client_reference_id' => inv.Id,
       'metadata[invoiceNumber]' => inv.Name,
       'payment_intent_data[metadata][invoiceNumber]' => inv.Name,
+      // {CHECKOUT_SESSION_ID} is filled in by Stripe. The page asks the server for the real outcome
+      // (the URL alone proves nothing); cancel and expiry both land on pay=expired.
       'success_url' => returnUrl +
-      (returnUrl.contains('?') ? '&' : '?') +
-      'status=paid',
+      sep +
+      'status=paid&pay=success&s={CHECKOUT_SESSION_ID}',
       'cancel_url' => returnUrl +
-      (returnUrl.contains('?') ? '&' : '?') +
-      'status=cancelled'
+      sep +
+      'status=cancelled&pay=expired&s={CHECKOUT_SESSION_ID}'
     };
+    if (opts != null && String.isNotBlank(opts.receiptEmail)) {
+      params.put('payment_intent_data[receipt_email]', opts.receiptEmail);
+    }
     Long windowMillis = IDEMPOTENCY_WINDOW_MINUTES * 60L * 1000L;
     Long nowMillis = testNowMillis == null
       ? Datetime.now().getTime()
@@ -216,7 +252,9 @@ public with sharing class PMS_StripeCheckout {
     req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
     req.setHeader(
       'Idempotency-Key',
-      idempotencyKey(inv.Id, toMinor(inv.Balance__c, cur), bucket, minutes)
+      opts != null && String.isNotBlank(opts.idempotencyKey)
+        ? opts.idempotencyKey
+        : idempotencyKey(inv.Id, toMinor(inv.Balance__c, cur), bucket, minutes)
     );
     req.setTimeout(20000);
     req.setBody(formEncode(params));
@@ -243,6 +281,7 @@ public with sharing class PMS_StripeCheckout {
     }
     PMS_CheckoutSessions.remember(inv.Id, (String) body.get('id'));
     Result r = new Result();
+    r.sessionId = (String) body.get('id');
     r.url = (String) body.get('url');
     r.amount = inv.Balance__c;
     r.currencyCode = cur.toUpperCase();

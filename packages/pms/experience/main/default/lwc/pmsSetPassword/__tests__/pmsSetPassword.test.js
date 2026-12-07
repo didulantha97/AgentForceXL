@@ -121,4 +121,27 @@ describe("c-pms-set-password", () => {
     await submit(el, "longenough1", "longenough1");
     expect(window.location.href).toBe("/s/start");
   });
+
+  it("ignores a second submit while the first is running", async () => {
+    let resolve;
+    setPassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    const el = mount();
+    await submit(el, "longenough1", "longenough1");
+    expect(q(el, "button.submit").disabled).toBe(true);
+    q(el, "form").dispatchEvent(
+      new CustomEvent("submit", { cancelable: true })
+    );
+    await flush();
+    expect(setPassword).toHaveBeenCalledTimes(1);
+    resolve({ success: false });
+    await flush();
+  });
+
+  it("exposes labelled inputs and an assertive error region", () => {
+    const el = mount();
+    ["pms-old", "pms-new", "pms-verify"].forEach((id) => {
+      expect(q(el, `label[for^=${id}]`)).not.toBeNull();
+    });
+    expect(q(el, "[role=alert]").getAttribute("aria-live")).toBe("assertive");
+  });
 });

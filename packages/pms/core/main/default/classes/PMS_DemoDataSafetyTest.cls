@@ -456,4 +456,97 @@ private class PMS_DemoDataSafetyTest {
       'the check-in invitation job never mails demo guests'
     );
   }
+
+  // ------------------------------------------------------------------ stuck resets
+
+  /** A demo space with a booking of someone else's: the delete is refused, so nothing can be removed. */
+  private static PMS_Booking__c blockSpace(PMS_Space__c unit) {
+    PMS_Booking__c b = new PMS_Booking__c(
+      Space__c = unit.Id,
+      Status__c = 'Confirmed',
+      Start__c = Datetime.newInstance(
+        Date.today().addDays(10),
+        Time.newInstance(12, 0, 0, 0)
+      ),
+      End__c = Datetime.newInstance(
+        Date.today().addDays(12),
+        Time.newInstance(12, 0, 0, 0)
+      )
+    );
+    insert b;
+    return b;
+  }
+
+  @IsTest
+  static void aStuckResetShowsStuckWithBlockersOnceNoJobRuns() {
+    admin('allow');
+    PMS_TestDataFactory.Property p = PMS_TestDataFactory.property();
+    PMS_Booking__c theirs = blockSpace(p.unit);
+    String bookingName = [SELECT Name FROM PMS_Booking__c WHERE Id = :theirs.Id]
+    .Name;
+    insert new List<PMS_Demo_Record__c>{
+      row('busy-weekend', p.unit.Id, 'PMS_Space__c', 1),
+      marker('busy-weekend', 'RESET:')
+    };
+    Assert.areEqual(
+      'STUCK',
+      PMS_DemoData.resetPass(new List<String>{ 'busy-weekend' })
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM PMS_Space__c WHERE Id = :p.unit.Id],
+      'the space is still there'
+    );
+    PMS_DemoData.jobActiveOverride = true;
+    Assert.areEqual(
+      PMS_DemoData.RESETTING,
+      statusOf('busy-weekend').state,
+      'a running job means it is still working'
+    );
+    PMS_DemoData.jobActiveOverride = false;
+    PMS_DemoData.PackInfo info = statusOf('busy-weekend');
+    Assert.areEqual(PMS_DemoData.STUCK, info.state);
+    Assert.areEqual(1, info.records, 'one record left');
+    Assert.isTrue(info.message.contains('1 records left'), info.message);
+    Assert.isTrue(
+      info.message.contains(bookingName + ' references demo '),
+      info.message
+    );
+    Assert.isTrue(info.message.contains('A-101'), info.message);
+    Assert.isFalse(PMS_DemoData.status().busy, 'stuck is not busy');
+  }
+
+  @IsTest
+  static void resettingAgainClearsTheStuckNote() {
+    admin('allow');
+    PMS_TestDataFactory.Property p = PMS_TestDataFactory.property();
+    PMS_Booking__c theirs = blockSpace(p.unit);
+    insert new List<PMS_Demo_Record__c>{
+      row('busy-weekend', p.unit.Id, 'PMS_Space__c', 1),
+      marker('busy-weekend', 'RESET:')
+    };
+    PMS_DemoData.resetPass(new List<String>{ 'busy-weekend' });
+    PMS_DemoData.jobActiveOverride = false;
+    Assert.areEqual(PMS_DemoData.STUCK, statusOf('busy-weekend').state);
+    delete theirs;
+    PMS_DemoData.reset('busy-weekend');
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Demo_Record__c
+        WHERE Record_Id__c LIKE 'STUCK:%' OR Record_Id__c LIKE 'HINT:%'
+      ],
+      'the old note is gone'
+    );
+  }
+
+  private static PMS_DemoData.PackInfo statusOf(String key) {
+    for (PMS_DemoData.PackInfo i : PMS_DemoData.status().packs) {
+      if (i.key == key) {
+        return i;
+      }
+    }
+    return null;
+  }
 }

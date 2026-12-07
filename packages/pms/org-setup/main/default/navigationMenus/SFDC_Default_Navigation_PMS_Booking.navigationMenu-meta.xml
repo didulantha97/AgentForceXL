@@ -10,4 +10,11 @@
         <target>/</target>
         <type>InternalLink</type>
     </navigationMenuItem>
+    <navigationMenuItem>
+        <label>Change password</label>
+        <position>2</position>
+        <publiclyAvailable>false</publiclyAvailable>
+        <target>/set-password</target>
+        <type>InternalLink</type>
+    </navigationMenuItem>
 </NavigationMenu>

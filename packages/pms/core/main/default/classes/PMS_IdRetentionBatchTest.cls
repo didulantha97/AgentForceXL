@@ -32,11 +32,11 @@ private class PMS_IdRetentionBatchTest {
     PMS_Booking__c b = PMS_BookingService.createBooking(
       PMS_TestDataFactory.hotelRequest(h, PMS_TestDataFactory.futureMonday(), 1)
     );
-    Datetime end = Datetime.now().addDays(-endedDaysAgo);
+    Datetime endAt = Datetime.now().addDays(-endedDaysAgo);
     update new PMS_Booking__c(
       Id = b.Id,
-      Start__c = end.addDays(-2),
-      End__c = end
+      Start__c = endAt.addDays(-2),
+      End__c = endAt
     );
     return b;
   }

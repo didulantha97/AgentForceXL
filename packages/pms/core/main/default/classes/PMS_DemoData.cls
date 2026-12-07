@@ -52,6 +52,9 @@ public with sharing class PMS_DemoData {
   private static final String DONE_MARK = 'DONE:';
   private static final String ERR_MARK = 'ERR:';
   private static final String RESET_MARK = 'RESET:';
+  private static final String STUCK_MARK = 'STUCK:';
+  private static final String HINT_MARK = 'HINT:';
+  private static final Integer MAX_HINTS = 3;
   private static final Integer STALE_MINUTES = 60;
   private static final Integer ASSUMED_MAX_DEPTH = 5;
 
@@ -60,12 +63,15 @@ public with sharing class PMS_DemoData {
   public static final String DONE = 'DONE';
   public static final String FAILED = 'FAILED';
   public static final String RESETTING = 'RESETTING';
+  public static final String STUCK = 'STUCK';
 
   // Test hooks
   @TestVisible
   private static String envOverride; // 'allow' (sandbox/scratch), 'optin' (Developer Edition/trial) or 'deny'
   @TestVisible
   private static Boolean adminOverride;
+  @TestVisible
+  private static Boolean jobActiveOverride; // true/false replaces the AsyncApexJob lookup
   @TestVisible
   private static String failAt; // step name that throws, to exercise the failure path
 
@@ -169,7 +175,7 @@ public with sharing class PMS_DemoData {
     public String label;
     @AuraEnabled
     public String description;
-    /** NONE, RUNNING, DONE, FAILED or RESETTING */
+    /** NONE, RUNNING, DONE, FAILED, RESETTING or STUCK (a reset stopped making progress) */
     @AuraEnabled
     public String state;
     @AuraEnabled
@@ -348,12 +354,19 @@ public with sharing class PMS_DemoData {
     Set<String> startedPacks = new Set<String>();
     Set<String> donePacks = new Set<String>();
     Set<String> resettingPacks = new Set<String>();
+    Set<String> stuckPacks = new Set<String>();
+    Map<String, List<String>> hints = new Map<String, List<String>>();
+    List<PMS_Demo_Record__c> stuckRows = new List<PMS_Demo_Record__c>();
+    Boolean jobActive;
     Map<String, String> errors = new Map<String, String>();
     Map<String, Datetime> startedAt = new Map<String, Datetime>();
 
     String stateOf(String pack) {
       Integer n = records.containsKey(pack) ? records.get(pack) : 0;
       if (resettingPacks.contains(pack)) {
+        if (stuckPacks.contains(pack) && !resetJobActive()) {
+          return STUCK;
+        }
         return RESETTING;
       }
       if (errors.containsKey(pack)) {
@@ -390,7 +403,33 @@ public with sharing class PMS_DemoData {
       if (st == RESETTING) {
         return 'Removing records. Reset again if this does not finish.';
       }
+      if (st == STUCK) {
+        Integer left = records.containsKey(pack) ? records.get(pack) : 0;
+        List<String> h = hints.get(pack);
+        return 'Stuck: ' +
+          left +
+          ' records left, other records still refer to them.' +
+          (h == null || h.isEmpty() ? '' : ' ' + String.join(h, '; ')) +
+          ' Remove or re-point those records, then reset again.';
+      }
       return null;
+    }
+
+    Boolean resetJobActive() {
+      if (jobActive == null) {
+        jobActive = jobActiveOverride != null
+          ? jobActiveOverride
+          : [
+              SELECT COUNT()
+              FROM AsyncApexJob
+              WHERE
+                JobType = 'Queueable'
+                AND ApexClass.Name = 'PMS_DemoData'
+                AND Status IN ('Queued', 'Preparing', 'Processing', 'Holding')
+              WITH SYSTEM_MODE
+            ] > 0;
+      }
+      return jobActive;
     }
 
     Boolean anyBusy() {
@@ -441,6 +480,15 @@ public with sharing class PMS_DemoData {
         s.donePacks.add(m.Pack__c);
       } else if (rid.startsWith(RESET_MARK)) {
         s.resettingPacks.add(m.Pack__c);
+      } else if (rid.startsWith(STUCK_MARK)) {
+        s.stuckPacks.add(m.Pack__c);
+        s.stuckRows.add(m);
+      } else if (rid.startsWith(HINT_MARK)) {
+        s.stuckRows.add(m);
+        if (!s.hints.containsKey(m.Pack__c)) {
+          s.hints.put(m.Pack__c, new List<String>());
+        }
+        s.hints.get(m.Pack__c).add(m.Name);
       } else if (rid.startsWith(ERR_MARK)) {
         s.errors.put(m.Pack__c, m.Name);
       }
@@ -742,6 +790,15 @@ public with sharing class PMS_DemoData {
     }
     if (!marks.isEmpty()) {
       insert as user marks;
+    }
+    List<PMS_Demo_Record__c> stale = new List<PMS_Demo_Record__c>();
+    for (PMS_Demo_Record__c m : snap.stuckRows) {
+      if (scope.contains(m.Pack__c)) {
+        stale.add(m);
+      }
+    }
+    if (!stale.isEmpty()) {
+      delete as user stale; // a new attempt starts without the old STUCK note
     }
     enqueueReset(scope);
     return 'Removing ' +
@@ -1106,6 +1163,7 @@ public with sharing class PMS_DemoData {
     }
     Boolean allSeen = rows.size() < 5000;
     Boolean failures = false;
+    Map<Id, String> blocked = new Map<Id, String>(); // record id -> demo object name
     Integer i = 0;
     while (i < data.size()) {
       if (!hasBudget()) {
@@ -1163,6 +1221,7 @@ public with sharing class PMS_DemoData {
           gone.add(batchRows[k]);
         } else {
           failures = true;
+          blocked.put(ids[k], batchRows[k].Object_Name__c);
           System.debug(
             LoggingLevel.WARN,
             'PMS demo data: could not delete ' +
@@ -1191,9 +1250,153 @@ public with sharing class PMS_DemoData {
       return 'DONE';
     }
     if (gone.isEmpty()) {
+      noteStuck(scope, markers, blocked);
       return 'STUCK';
     }
     return 'MORE';
+  }
+
+  /**
+   * Records that a reset stopped making progress, so status() can show STUCK: one STUCK row per pack, plus up to
+   * MAX_HINTS rows saying what points at the demo records ("Booking BKG-006148 references demo Space 101").
+   */
+  private static void noteStuck(
+    List<String> scope,
+    List<PMS_Demo_Record__c> markers,
+    Map<Id, String> blocked
+  ) {
+    List<String> hints = blockerHints(blocked);
+    for (String h : hints) {
+      System.debug(LoggingLevel.WARN, 'PMS_DEMO|blocked|' + h);
+    }
+    List<PMS_Demo_Record__c> old = new List<PMS_Demo_Record__c>();
+    for (PMS_Demo_Record__c m : markers) {
+      if (
+        m.Record_Id__c.startsWith(STUCK_MARK) ||
+        m.Record_Id__c.startsWith(HINT_MARK)
+      ) {
+        old.add(m);
+      }
+    }
+    List<PMS_Demo_Record__c> fresh = new List<PMS_Demo_Record__c>();
+    for (String p : scope) {
+      fresh.add(
+        markerRow(p, STUCK_MARK, 'Reset stopped ' + System.now().format())
+      );
+      for (String h : hints) {
+        fresh.add(markerRow(p, HINT_MARK, h));
+      }
+    }
+    try {
+      if (!old.isEmpty()) {
+        delete as user old;
+      }
+      insert as user fresh;
+    } catch (Exception e) {
+      System.debug(
+        LoggingLevel.ERROR,
+        'PMS demo data: could not record the stuck reset: ' + e.getMessage()
+      );
+    }
+  }
+
+  /**
+   * Looks for records that refer to demo records that could not be deleted (restrictive lookups). Reads at most a handful
+   * of rows and stops early when the query budget is low. Returns up to MAX_HINTS lines.
+   */
+  @TestVisible
+  private static List<String> blockerHints(Map<Id, String> blocked) {
+    List<String> hints = new List<String>();
+    try {
+      for (Id demoId : blocked.keySet()) {
+        if (hints.size() >= MAX_HINTS) {
+          break;
+        }
+        Schema.DescribeSObjectResult dd = demoId.getSObjectType().getDescribe();
+        String nameField = 'Id';
+        for (Schema.SObjectField f : dd.fields.getMap().values()) {
+          if (f.getDescribe().isNameField()) {
+            nameField = f.getDescribe().getName();
+            break;
+          }
+        }
+        String demoName = String.valueOf(demoId);
+        if (
+          nameField != 'Id' &&
+          Limits.getLimitQueries() - Limits.getQueries() > 5
+        ) {
+          List<SObject> self = Database.queryWithBinds(
+            'SELECT ' + nameField + ' FROM ' + dd.getName() + ' WHERE Id = :id',
+            new Map<String, Object>{ 'id' => demoId },
+            AccessLevel.USER_MODE
+          );
+          if (!self.isEmpty()) {
+            demoName = String.valueOf(self[0].get(nameField));
+          }
+        }
+        Integer checked = 0;
+        for (Schema.ChildRelationship cr : dd.getChildRelationships()) {
+          if (
+            hints.size() >= MAX_HINTS ||
+            checked >= 40 ||
+            Limits.getLimitQueries() - Limits.getQueries() < 5
+          ) {
+            break;
+          }
+          Schema.DescribeSObjectResult cd = cr.getChildSObject().getDescribe();
+          if (
+            cr.isCascadeDelete() ||
+            !cd.isAccessible() ||
+            !cd.isQueryable() ||
+            cd.getName() == 'PMS_Demo_Record__c'
+          ) {
+            continue;
+          }
+          String childName = 'Id';
+          for (Schema.SObjectField f : cd.fields.getMap().values()) {
+            if (f.getDescribe().isNameField()) {
+              childName = f.getDescribe().getName();
+              break;
+            }
+          }
+          checked++;
+          List<SObject> kids;
+          try {
+            kids = Database.queryWithBinds(
+              'SELECT ' +
+                childName +
+                ' FROM ' +
+                cd.getName() +
+                ' WHERE ' +
+                cr.getField().getDescribe().getName() +
+                ' = :id LIMIT 1',
+              new Map<String, Object>{ 'id' => demoId },
+              AccessLevel.USER_MODE
+            );
+          } catch (Exception skip) {
+            continue; // not queryable this way (for example a polymorphic or restricted field)
+          }
+          if (!kids.isEmpty()) {
+            hints.add(
+              (cd.getLabel() +
+                ' ' +
+                String.valueOf(kids[0].get(childName)) +
+                ' references demo ' +
+                dd.getLabel() +
+                ' ' +
+                demoName)
+                .left(80)
+            );
+          }
+        }
+      }
+    } catch (Exception e) {
+      System.debug(
+        LoggingLevel.WARN,
+        'PMS demo data: no blocker hints: ' + e.getMessage()
+      );
+    }
+    return hints;
   }
 
   /** Demo records the last reset left alone because someone added their own records under them. */

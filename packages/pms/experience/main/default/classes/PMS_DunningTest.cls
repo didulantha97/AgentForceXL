@@ -529,4 +529,59 @@ private class PMS_DunningTest {
     Assert.isNotNull(jobId);
     Assert.areEqual('abc...', PMS_DunningService.cut('abcdefgh', 6));
   }
+
+  /** A credit note with a positive balance (it must not happen, but must never be chased) is skipped by the batch. */
+  @isTest
+  static void creditNotesAreNeverDunned() {
+    PMS_Invoice__c orig = invoice('Business', 30, null);
+    PMS_Invoice__c cn = new PMS_Invoice__c(
+      RecordTypeId = PMS_Invoice__c.SObjectType.getDescribe()
+        .getRecordTypeInfosByDeveloperName()
+        .get('Credit_Note')
+        .getRecordTypeId(),
+      Credit_Note_For__c = orig.Id,
+      Account__c = orig.Account__c,
+      Issue_Date__c = Date.today().addDays(-44),
+      Due_Date__c = Date.today().addDays(-30),
+      Currency_Code__c = 'SEK',
+      Status__c = 'Issued',
+      Subtotal__c = 0,
+      Tax_Total__c = 0,
+      Amount_Paid__c = 0
+    );
+    insert cn;
+    insert new PMS_Charge__c(
+      Invoice__c = cn.Id,
+      Account__c = orig.Account__c,
+      Charge_Type__c = 'Rent',
+      Description__c = 'Odd positive line',
+      Quantity__c = 1,
+      Unit_Price__c = 1000,
+      Tax_Rate__c = 0,
+      Status__c = 'Invoiced',
+      Service_Date__c = Date.today().addDays(-44)
+    );
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Id = :cn.Id AND Balance__c > 0 AND Due_Date__c < TODAY
+      ],
+      'the credit note would match the old query'
+    );
+    Test.startTest();
+    Database.executeBatch(new PMS_DunningBatch(), 20);
+    Test.stopTest();
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Dunning_Event__c WHERE Invoice__c = :cn.Id]
+    );
+    Assert.areEqual(0, lateCharges(cn.Id));
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM PMS_Dunning_Event__c WHERE Invoice__c = :orig.Id],
+      'the real invoice is still dunned'
+    );
+  }
 }

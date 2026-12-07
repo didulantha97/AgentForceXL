@@ -9,6 +9,11 @@
     <columns>Dunning_Last_Sent_At__c</columns>
     <filterScope>Everything</filterScope>
     <filters>
+        <field>RECORDTYPE</field>
+        <operation>notEqual</operation>
+        <value>PMS_Invoice__c.Credit_Note</value>
+    </filters>
+    <filters>
         <field>Balance__c</field>
         <operation>greaterThan</operation>
         <value>0</value>

@@ -8,6 +8,10 @@
         <apexClass>PMS_GuaranteeController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>PMS_RefundController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <fieldPermissions>
         <editable>false</editable>
         <field>Account.Stripe_Customer_Id__c</field>
@@ -96,6 +100,16 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>PMS_Booking__c.Refund_Due__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Status__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>PMS_Booking__c.Refund_Requested__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

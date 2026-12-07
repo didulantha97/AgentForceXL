@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Intent__c</fullName>
+    <label>Payment Intent</label>
+    <description
+  >Stripe PaymentIntent (pi_...) this payment or refund belongs to, without any :n split suffix. Lets refunds be matched to the intent that holds the money.</description>
+    <externalId>false</externalId>
+    <length>255</length>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

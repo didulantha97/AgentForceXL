@@ -179,6 +179,89 @@ public without sharing class PMS_GuestNotifications {
     );
   }
 
+  // ------------------------------------------------------------------ payment retry
+
+  /**
+   * Emails the guest a link to try the payment again: <booking site>/?retry=<token>. The token is single use and
+   * works until validUntil (the end of the booking hold). The token is never logged. Returns true when an email was
+   * queued; a failure is logged and never blocks the caller.
+   */
+  public static Boolean sendPaymentRetry(
+    Id bookingId,
+    String token,
+    Datetime validUntil
+  ) {
+    if (bookingId == null || String.isBlank(token)) {
+      return false;
+    }
+    try {
+      List<PMS_Booking__c> bs = [
+        SELECT
+          Id,
+          Name,
+          Primary_Contact__r.FirstName,
+          Primary_Contact__r.Email,
+          Site__r.Name,
+          Site__r.Phone__c,
+          Site__r.Time_Zone__c
+        FROM PMS_Booking__c
+        WHERE Id = :bookingId AND Primary_Contact__r.Email != NULL
+        LIMIT 1
+      ];
+      if (bs.isEmpty()) {
+        return false;
+      }
+      PMS_Booking__c b = bs[0];
+      send(
+        new List<Messaging.SingleEmailMessage>{
+          paymentRetryEmail(b, token, validUntil)
+        }
+      );
+      return true;
+    } catch (Exception e) {
+      log('payment retry email', e);
+      return false;
+    }
+  }
+
+  @TestVisible
+  private static Messaging.SingleEmailMessage paymentRetryEmail(
+    PMS_Booking__c b,
+    String token,
+    Datetime validUntil
+  ) {
+    String zone = String.isBlank(b.Site__r.Time_Zone__c)
+      ? FALLBACK_TZ
+      : b.Site__r.Time_Zone__c;
+    String link =
+      PMS_CustomerNotifications.siteUrl(
+        PMS_CustomerNotifications.BOOKING_SITE,
+        PMS_CustomerNotifications.BOOKING_SITE_PATH
+      ) +
+      '/?retry=' +
+      EncodingUtil.urlEncode(token, 'UTF-8');
+    String first = b.Primary_Contact__r.FirstName;
+    String phone = b.Site__r.Phone__c;
+    List<String[]> rows = new List<String[]>{
+      new List<String>{ 'Booking reference', b.Name },
+      new List<String>{
+        'Pay by',
+        validUntil == null ? '' : validUntil.format('d MMMM yyyy, HH:mm', zone)
+      },
+      new List<String>{ 'Payment link', link }
+    };
+    return compose(
+      b.Primary_Contact__r.Email,
+      'Your payment did not go through (' + b.Name + ')',
+      b.Site__r.Name,
+      'Hello' + (String.isBlank(first) ? '' : ' ' + first) + ',',
+      'We could not complete your payment, so your booking is not confirmed yet. We are holding it for you for a short time. Use the link below to try again. The link works once.',
+      rows,
+      'If you did not make this booking, you can ignore this email' +
+      (String.isBlank(phone) ? '.' : ', or call us on ' + phone + '.')
+    );
+  }
+
   // ------------------------------------------------------------------ viewing-request acknowledgement
 
   /** Called from PMS_CaseTrigger (after insert). Only viewing requests from the booking site qualify. */

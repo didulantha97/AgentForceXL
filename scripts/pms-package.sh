@@ -344,8 +344,10 @@ demo_print_status() {
   local out="$1"
   printf '%s\n' "$out" | awk -F'|' '
     $1 == "status" { print "Demo data status: " $2 ", " $3 ", " $4 ($5 != "" ? " (" $5 ")" : ""); next }
+    $1 == "pack" && $3 == "STUCK" { printf "  %-18s %-10s %6s records left\n", $2, $3, $4; stuck = 1; if ($5 != "" && !($5 in seen)) { seen[$5] = 1; hint = hint "    " $5 "\n" }; next }
     $1 == "pack"   { printf "  %-18s %-10s %6s records  %s\n", $2, $3, $4, $5 }
-    $1 == "error"  { print "error: " $2 }'
+    $1 == "error"  { print "error: " $2 }
+    END { if (stuck) { print "Reset is stuck: other records still refer to the demo records. Remove or re-point them, then run demo-data --reset again."; printf "%s", hint } }'
 }
 
 # Safety net for anything that deploys or writes data: only scratch orgs, trials and Developer Edition orgs.

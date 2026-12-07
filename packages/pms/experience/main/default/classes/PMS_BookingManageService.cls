@@ -383,14 +383,12 @@ public inherited sharing class PMS_BookingManageService {
     CancelQuote q = buildCancelQuote(b, p, pl, now);
     PMS_PolicyService.FeeDecision d = cancelFee(b, p, now);
 
-    // Callouts first: no DML has happened in this transaction yet.
-    PMS_RefundService.Outcome o = PMS_RefundService.refund(
-      b,
-      pl,
-      q.refund,
-      'cancel'
-    );
-
+    // No Stripe call here: the card part is refunded by PMS_RefundJob after this transaction commits.
+    PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+    o.sent = Math.min(q.refund, pl.stripeAvailable);
+    o.manual = q.refund - o.sent;
+    Id creditNoteId;
+    PMS_Booking__c upd;
     Savepoint sp = Database.setSavepoint();
     Boolean prev = PMS_TriggerBypass.policyFees;
     PMS_TriggerBypass.policyFees = true; // the guest flow posts the fee itself; no automatic policy job
@@ -407,7 +405,7 @@ public inherited sharing class PMS_BookingManageService {
         update stale;
       }
       PMS_BookingService.cancel(b.Id, null);
-      PMS_Booking__c upd = new PMS_Booking__c(
+      upd = new PMS_Booking__c(
         Id = b.Id,
         Cancelled_At__c = now,
         Cancel_Reason__c = String.isBlank(reason)
@@ -418,13 +416,22 @@ public inherited sharing class PMS_BookingManageService {
         Policy_Fee_Amount__c = d.net,
         Policy_Event_At__c = now
       );
+      // Issued invoices are never zeroed: each gets a credit note for its Invoiced lines. An unpaid invoice
+      // is settled by the credit note's allocation; a paid one leaves the booking overpaid, which is refunded.
+      List<Id> creditNotes = creditInvoicedLines(
+        b.Id,
+        'Booking cancelled by the guest'
+      );
+      if (!creditNotes.isEmpty()) {
+        creditNoteId = creditNotes[creditNotes.size() - 1];
+      }
       if (d.gross > 0 && b.Account__c != null) {
         PMS_GuaranteeService.FeePosting fp = new PMS_GuaranteeService.FeePosting(
           b,
           d
         );
         fp.post();
-        moveStayPayments(b.Id, fp.invoice.Id);
+        allocateCreditToFee(creditNotes, fp.invoice);
       }
       PMS_RefundService.applyTo(upd, b, pl, o);
       update upd;
@@ -437,68 +444,152 @@ public inherited sharing class PMS_BookingManageService {
     } finally {
       PMS_TriggerBypass.policyFees = prev;
     }
+    Boolean queued = true;
+    if (o.sent > 0) {
+      queued = sendRefund(
+        b,
+        pl,
+        o.sent,
+        PMS_RefundService.scopeFor(creditNoteId, upd.Refund_Pending_Since__c),
+        creditNoteId
+      );
+    }
     ActionResult r = new ActionResult();
     r.success = true;
     r.fee = d.gross;
     r.refund = q.refund;
     r.additionalDue = q.owed;
-    r.refundStatus = o.manual > 0
+    r.refundStatus = (o.manual > 0 || !queued)
       ? 'Manual'
       : (o.sent > 0 ? 'Pending' : 'None');
     return r;
   }
 
-  /**
-   * The cancelled stay's prepayment invoice is credited and the money it holds now pays the fee invoice,
-   * so the guest is never asked to pay a fee that the deposit already covers.
-   */
-  private static void moveStayPayments(Id bookingId, Id feeInvoiceId) {
-    List<PMS_Invoice__c> stay = [
-      SELECT
-        Id,
-        (SELECT Id, Charge_Type__c FROM Charges__r),
-        (
-          SELECT Id, Payment_Type__c
-          FROM Payments__r
-          WHERE Status__c = 'Succeeded'
-        )
+  /** What is still left to credit on each invoice (its total less its credit notes), by invoice id. */
+  private static Map<Id, Decimal> remainingGross(Set<Id> invoiceIds) {
+    Map<Id, Decimal> left = new Map<Id, Decimal>();
+    for (PMS_Invoice__c inv : [
+      SELECT Id, Total__c
+      FROM PMS_Invoice__c
+      WHERE Id IN :invoiceIds
+    ]) {
+      left.put(inv.Id, inv.Total__c == null ? 0 : inv.Total__c);
+    }
+    for (PMS_Invoice__c cn : [
+      SELECT Credit_Note_For__c, Total__c
+      FROM PMS_Invoice__c
+      WHERE Credit_Note_For__c IN :invoiceIds
+    ]) {
+      left.put(
+        cn.Credit_Note_For__c,
+        left.get(cn.Credit_Note_For__c) +
+        (cn.Total__c == null ? 0 : cn.Total__c) // negative
+      );
+    }
+    return left;
+  }
+
+  /** System mode: the guest or portal user was already authorised by authorised(). */
+  private static Id issueCredit(
+    Id invoiceId,
+    Decimal amountInclVat,
+    String reason
+  ) {
+    Boolean was = PMS_CreditNoteService.systemMode;
+    PMS_CreditNoteService.systemMode = true;
+    try {
+      return amountInclVat == null
+        ? PMS_CreditNoteService.issue(invoiceId, null, reason)
+        : PMS_CreditNoteService.issueAmount(invoiceId, amountInclVat, reason);
+    } finally {
+      PMS_CreditNoteService.systemMode = was;
+    }
+  }
+
+  /** A credit note for every issued invoice of the booking that still has something to credit. Returns the credit note ids. */
+  private static List<Id> creditInvoicedLines(Id bookingId, String reason) {
+    List<Id> notes = new List<Id>();
+    List<PMS_Invoice__c> invoices = [
+      SELECT Id
       FROM PMS_Invoice__c
       WHERE
         Booking__c = :bookingId
-        AND Id != :feeInvoiceId
-        AND Status__c NOT IN ('Void', 'Credited', 'Draft')
+        AND Credit_Note_For__c = NULL
+        AND Status__c IN :PMS_FinanceTriggerHandler.LOCKED_INVOICE
+        AND Id IN (
+          SELECT Invoice__c
+          FROM PMS_Charge__c
+          WHERE Status__c = 'Invoiced'
+        )
+      ORDER BY CreatedDate, Id
     ];
-    List<PMS_Payment__c> moved = new List<PMS_Payment__c>();
-    List<PMS_Charge__c> voided = new List<PMS_Charge__c>();
-    List<PMS_Invoice__c> credited = new List<PMS_Invoice__c>();
-    for (PMS_Invoice__c inv : stay) {
-      Boolean stayOnly = true;
-      for (PMS_Charge__c c : inv.Charges__r) {
-        if (c.Charge_Type__c != 'Room Night') {
-          stayOnly = false;
-        }
-      }
-      if (!stayOnly || inv.Charges__r.isEmpty()) {
-        continue;
-      }
-      for (PMS_Charge__c c : inv.Charges__r) {
-        voided.add(new PMS_Charge__c(Id = c.Id, Status__c = 'Void'));
-      }
-      for (PMS_Payment__c pay : inv.Payments__r) {
-        if (PMS_RefundService.PAID_TYPES.contains(pay.Payment_Type__c)) {
-          moved.add(new PMS_Payment__c(Id = pay.Id, Invoice__c = feeInvoiceId));
-        }
-      }
-      credited.add(new PMS_Invoice__c(Id = inv.Id, Status__c = 'Credited'));
+    if (invoices.isEmpty()) {
+      return notes;
     }
-    if (!moved.isEmpty()) {
-      update moved;
+    Map<Id, Decimal> left = remainingGross(
+      new Map<Id, PMS_Invoice__c>(invoices).keySet()
+    );
+    for (PMS_Invoice__c inv : invoices) {
+      if (left.get(inv.Id) > 0.005) {
+        notes.add(issueCredit(inv.Id, null, reason));
+      }
     }
-    if (!voided.isEmpty()) {
-      update voided;
+    return notes;
+  }
+
+  /**
+   * The fee invoice is paid from the credit the guest still holds: what the credit notes credited, less what
+   * was already allocated to the credited (open) invoices. The rest of the credit is refunded.
+   */
+  private static void allocateCreditToFee(
+    List<Id> creditNotes,
+    PMS_Invoice__c feeInvoice
+  ) {
+    if (creditNotes.isEmpty() || feeInvoice == null) {
+      return;
     }
-    if (!credited.isEmpty()) {
-      update credited;
+    Decimal credit = 0;
+    for (PMS_Invoice__c cn : [
+      SELECT Total__c
+      FROM PMS_Invoice__c
+      WHERE Id IN :creditNotes
+    ]) {
+      credit -= cn.Total__c == null ? 0 : cn.Total__c;
+    }
+    Set<String> refs = new Set<String>();
+    for (Id id : creditNotes) {
+      refs.add(String.valueOf(id));
+    }
+    for (PMS_Payment__c a : [
+      SELECT Amount__c
+      FROM PMS_Payment__c
+      WHERE
+        Payment_Type__c = 'Credit Allocation'
+        AND Gateway_Reference__c IN :refs
+    ]) {
+      credit -= a.Amount__c == null ? 0 : a.Amount__c;
+    }
+    PMS_Invoice__c fee = [
+      SELECT Id, Account__c, Booking__c, Balance__c
+      FROM PMS_Invoice__c
+      WHERE Id = :feeInvoice.Id
+    ];
+    Decimal amount = Math.min(
+      fee.Balance__c == null ? 0 : fee.Balance__c,
+      credit
+    );
+    if (amount > 0.005) {
+      insert new PMS_Payment__c(
+        Invoice__c = fee.Id,
+        Account__c = fee.Account__c,
+        Booking__c = fee.Booking__c,
+        Amount__c = amount.setScale(2, RoundingMode.HALF_UP),
+        Payment_Type__c = 'Credit Allocation',
+        Status__c = 'Succeeded',
+        Method__c = 'Other',
+        Received_Date__c = Date.today(),
+        Gateway_Reference__c = String.valueOf(fee.Id) + ':fee'
+      );
     }
   }
 
@@ -735,7 +826,8 @@ public inherited sharing class PMS_BookingManageService {
     }
     PMS_RefundService.Plan pl;
     PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
-    String scope; // fixed after the change commits (below) so a retry of the job reuses it
+    Id creditNoteId;
+    PMS_Booking__c upd;
     if (q.refund > 0) {
       pl = PMS_RefundService.plan(b.Id);
       q.refund = Math.min(q.refund, pl.netPaid);
@@ -749,8 +841,11 @@ public inherited sharing class PMS_BookingManageService {
     PMS_TriggerBypass.policyFees = true;
     try {
       PMS_BookingService.changeDates(b.Id, newStart, newEnd, q.newSpaceId);
-      PMS_Booking__c upd = new PMS_Booking__c(Id = b.Id);
+      upd = new PMS_Booking__c(Id = b.Id);
       Boolean touched = false;
+      if (q.prepaid && q.difference < 0) {
+        creditNoteId = creditPriceDrop(b.Id, -q.difference, b.Name);
+      }
       if (q.prepaid && q.additionalDue > 0) {
         Decimal rate = b.Rate_Plan__r?.Tax_Rate__c != null
           ? b.Rate_Plan__r.Tax_Rate__c
@@ -776,18 +871,6 @@ public inherited sharing class PMS_BookingManageService {
       }
       if (touched) {
         update upd;
-        // Per-change nonce: the booking's own LastModifiedDate after this change. The job's retries reuse the
-        // scope (so Stripe's Idempotency-Key de-duplicates them), while a later A-B-A-B change gets a new one.
-        scope =
-          'chg-' +
-          String.valueOf(newStart) +
-          '-' +
-          String.valueOf(newEnd) +
-          '-' +
-          String.valueOf(
-            [SELECT LastModifiedDate FROM PMS_Booking__c WHERE Id = :b.Id]
-              .LastModifiedDate.getTime()
-          );
       }
     } catch (PMS_SlotTakenException e) {
       Database.rollback(sp);
@@ -803,7 +886,15 @@ public inherited sharing class PMS_BookingManageService {
     }
     Boolean queued = true;
     if (o.sent > 0) {
-      queued = sendRefund(b, pl, o.sent, scope);
+      // The scope is stable (credit note, else the moment it became Pending): job retries and the sweep reuse it,
+      // so Stripe's Idempotency-Key de-duplicates them, while a later change gets a new one.
+      queued = sendRefund(
+        b,
+        pl,
+        o.sent,
+        PMS_RefundService.scopeFor(creditNoteId, upd.Refund_Pending_Since__c),
+        creditNoteId
+      );
     }
     ActionResult r = new ActionResult();
     r.success = true;
@@ -817,6 +908,62 @@ public inherited sharing class PMS_BookingManageService {
   }
 
   /**
+   * A cheaper stay: the unbilled (Pending) room charges are voided and the price difference is credited on the
+   * newest issued invoice that holds room lines (never more than is left on it). Returns the credit note id, or
+   * null when nothing was invoiced.
+   */
+  private static Id creditPriceDrop(
+    Id bookingId,
+    Decimal drop,
+    String bookingName
+  ) {
+    List<PMS_Charge__c> pending = [
+      SELECT Id
+      FROM PMS_Charge__c
+      WHERE
+        Booking__c = :bookingId
+        AND Status__c = 'Pending'
+        AND Invoice__c = NULL
+        AND Charge_Type__c = 'Room Night'
+    ];
+    for (PMS_Charge__c c : pending) {
+      c.Status__c = 'Void';
+    }
+    if (!pending.isEmpty()) {
+      update pending;
+    }
+    List<PMS_Invoice__c> invoices = [
+      SELECT Id
+      FROM PMS_Invoice__c
+      WHERE
+        Booking__c = :bookingId
+        AND Credit_Note_For__c = NULL
+        AND Status__c IN :PMS_FinanceTriggerHandler.LOCKED_INVOICE
+        AND Id IN (
+          SELECT Invoice__c
+          FROM PMS_Charge__c
+          WHERE Status__c = 'Invoiced' AND Charge_Type__c = 'Room Night'
+        )
+      ORDER BY CreatedDate DESC, Id DESC
+      LIMIT 1
+    ];
+    if (invoices.isEmpty()) {
+      return null;
+    }
+    Decimal room = remainingGross(new Set<Id>{ invoices[0].Id })
+      .get(invoices[0].Id);
+    Decimal amount = Math.min(drop, room).setScale(2, RoundingMode.HALF_UP);
+    if (amount <= 0) {
+      return null;
+    }
+    return issueCredit(
+      invoices[0].Id,
+      amount,
+      'Change of dates - booking ' + bookingName
+    );
+  }
+
+  /**
    * The dates are already changed and committed-to-be. The Stripe refund runs in PMS_RefundJob. If it cannot
    * be queued (queueable limit) the amount is handed to staff instead, so it is never lost.
    * Returns true when queued, false when it fell back to Manual.
@@ -825,13 +972,14 @@ public inherited sharing class PMS_BookingManageService {
     PMS_Booking__c b,
     PMS_RefundService.Plan pl,
     Decimal amount,
-    String scope
+    String scope,
+    Id creditNoteId
   ) {
     try {
       if (Limits.getQueueableJobs() >= Limits.getLimitQueueableJobs()) {
         throw new PMS_Exception('No queueable capacity.');
       }
-      System.enqueueJob(new PMS_RefundJob(b.Id, amount, scope));
+      System.enqueueJob(new PMS_RefundJob(b.Id, amount, scope, creditNoteId));
       return true;
     } catch (Exception e) {
       System.debug(LoggingLevel.ERROR, 'Refund not queued: ' + e.getMessage());

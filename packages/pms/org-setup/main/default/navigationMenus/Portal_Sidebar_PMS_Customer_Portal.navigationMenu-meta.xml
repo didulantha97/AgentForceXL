@@ -52,4 +52,11 @@
         <target>/my-data</target>
         <type>InternalLink</type>
     </navigationMenuItem>
+    <navigationMenuItem>
+        <label>Change password</label>
+        <position>8</position>
+        <publiclyAvailable>false</publiclyAvailable>
+        <target>/set-password</target>
+        <type>InternalLink</type>
+    </navigationMenuItem>
 </NavigationMenu>

@@ -33,6 +33,7 @@ public without sharing class PMS_GuaranteeService {
     public Map<Id, Account> accounts = new Map<Id, Account>();
     public List<PMS_Payment__c> payments = new List<PMS_Payment__c>();
     public List<FeePosting> fees = new List<FeePosting>();
+    public List<Task> tasks = new List<Task>(); // staff refund Tasks, saved (de-duplicated) at commit
     public List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
 
     public PMS_Booking__c booking(Id bookingId) {
@@ -84,6 +85,7 @@ public without sharing class PMS_GuaranteeService {
       if (!bookings.isEmpty()) {
         update bookings.values();
       }
+      PMS_RefundService.saveTasks(tasks);
       if (!emails.isEmpty()) {
         try {
           Messaging.sendEmail(emails, false);
@@ -984,6 +986,28 @@ public without sharing class PMS_GuaranteeService {
   }
 
   /**
+   * A deposit or hold that is not needed any more is owed back. ADDS to Refund Due (never overwrites an amount staff
+   * or the webhook already put there), sets Manual and queues one de-duplicated Task for the booking owner.
+   */
+  private static void addRefundDue(
+    Work w,
+    PMS_Booking__c b,
+    PMS_Booking__c u,
+    Decimal amount,
+    String reason
+  ) {
+    PMS_RefundService.markManual(u, b, amount);
+    w.tasks.add(
+      PMS_RefundService.manualTask(
+        b,
+        amount,
+        (reason == null ? '' : reason + ' ') +
+        'Refund it in Stripe (check Stripe first if unsure).'
+      )
+    );
+  }
+
+  /**
    * Applies the cancellation or no-show policy once: posts the fee on its own invoice, uses any
    * deposit already paid, then captures the hold or charges the saved card for the rest.
    * credit = deposits and prepayments on the booking that are not on an invoice yet.
@@ -1014,7 +1038,9 @@ public without sharing class PMS_GuaranteeService {
         u.Preauth_Status__c = 'Released';
       }
       u.Policy_Fee_Amount__c = 0;
-      u.Refund_Due__c = paidAlready > 0 ? paidAlready : null;
+      if (paidAlready > 0) {
+        addRefundDue(w, b, u, paidAlready, d.reason);
+      }
       u.Guarantee_Status__c = 'Settled';
       String msg =
         d.reason +
@@ -1044,8 +1070,8 @@ public without sharing class PMS_GuaranteeService {
       cur +
       ' invoiced.';
     if (remaining <= 0) {
-      u.Refund_Due__c = remaining < 0 ? -remaining : null;
       if (remaining < 0) {
+        addRefundDue(w, b, u, -remaining, d.reason);
         msg +=
           ' The deposit covers it; refund ' +
           (-remaining).setScale(2) +

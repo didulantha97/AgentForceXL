@@ -9,13 +9,15 @@ const STATE_LABELS = {
   RUNNING: "Loading",
   DONE: "Loaded",
   FAILED: "Failed",
-  RESETTING: "Removing"
+  RESETTING: "Removing",
+  STUCK: "Stuck"
 };
 const STATE_BADGES = {
   DONE: "slds-theme_success",
   RUNNING: "slds-theme_warning",
   RESETTING: "slds-theme_warning",
-  FAILED: "slds-theme_error"
+  FAILED: "slds-theme_error",
+  STUCK: "slds-theme_error"
 };
 
 /**

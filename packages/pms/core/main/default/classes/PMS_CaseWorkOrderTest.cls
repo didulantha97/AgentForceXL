@@ -877,4 +877,66 @@ private class PMS_CaseWorkOrderTest {
     }
     Assert.areEqual(1, workOrdersOf(c.Id).size());
   }
+
+  // ---------------------------------------------------------------- inactive vendors, priority
+
+  @isTest
+  static void anInactiveVendorIsNotListedAndIsRejected() {
+    PMS_TestDataFactory.Property p = PMS_TestDataFactory.property();
+    Account active = vendor('Active Plumbing');
+    Account gone = vendor('Gone Plumbing');
+    gone.PMS_Vendor_Inactive__c = true;
+    update gone;
+    Case c = requestCase(p, 'Leaking tap');
+
+    Test.startTest();
+    PMS_CaseWorkOrderController.Context ctx = PMS_CaseWorkOrderController.getContext(
+      c.Id
+    );
+    String err = errorOf(c.Id, gone.Id, WO_DESC);
+    Test.stopTest();
+
+    Set<String> values = new Set<String>();
+    for (PMS_CaseWorkOrderController.Option o : ctx.vendors) {
+      values.add(o.value);
+    }
+    Assert.isTrue(values.contains(active.Id));
+    Assert.isFalse(values.contains(gone.Id), 'inactive vendor is hidden');
+    Assert.areEqual(
+      'That vendor is marked inactive. Choose another vendor.',
+      err
+    );
+    Assert.areEqual(0, workOrdersOf(c.Id).size());
+    Assert.isNull(
+      errorOf(c.Id, active.Id, WO_DESC),
+      'active vendor still works'
+    );
+  }
+
+  @isTest
+  static void workOrderPriorityComesFromTheCaseOtherwiseMediumAndExplicitWins() {
+    PMS_TestDataFactory.Property p = PMS_TestDataFactory.property();
+    Case high = requestCase(p, 'Leaking tap'); // Priority High
+    PMS_Work_Order__c fromCase = new PMS_Work_Order__c(Case__c = high.Id);
+    PMS_Work_Order__c noCase = new PMS_Work_Order__c(
+      Site__c = p.site.Id,
+      Subject__c = 'No case'
+    );
+    PMS_Work_Order__c explicit = new PMS_Work_Order__c(
+      Site__c = p.site.Id,
+      Subject__c = 'Explicit',
+      Priority__c = 'Urgent'
+    );
+    insert new List<PMS_Work_Order__c>{ fromCase, noCase, explicit };
+    Map<Id, PMS_Work_Order__c> got = new Map<Id, PMS_Work_Order__c>(
+      [
+        SELECT Id, Priority__c
+        FROM PMS_Work_Order__c
+        WHERE Id IN :new List<Id>{ fromCase.Id, noCase.Id, explicit.Id }
+      ]
+    );
+    Assert.areEqual('High', got.get(fromCase.Id).Priority__c);
+    Assert.areEqual('Medium', got.get(noCase.Id).Priority__c);
+    Assert.areEqual('Urgent', got.get(explicit.Id).Priority__c);
+  }
 }

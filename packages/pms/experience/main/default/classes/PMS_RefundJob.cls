@@ -5,8 +5,9 @@
  *
  * Reuses PMS_RefundService.refund (same Stripe call, same Idempotency-Key refund:<booking>:<scope>:<pi>:<minor>),
  * so a re-run of the same job never pays twice. Success leaves Pending: the charge.refunded webhook moves it to
- * Refunded (PMS_RefundService.confirmRefund). A Stripe failure, or any other error, becomes Manual with Refund Due
- * and a Task for staff. There is no automatic retry loop.
+ * Refunded (PMS_RefundService.confirmRefund). A transient Stripe failure (5xx, 429, network) also leaves Pending:
+ * PMS_RefundSweepJob retries it and goes Manual after 3 attempts. A permanent failure (4xx) or a payment that
+ * was not taken through Stripe becomes Manual with Refund Due and one Task for staff (flagManual).
  *
  * Runs WITHOUT sharing on purpose: a Queueable runs as the user who queued it, and that is the site guest or a
  * portal user who cannot see the Booking or Payment rows. Access was already proven (access key / ownership)
@@ -14,19 +15,32 @@
  *
  * Concurrency: the Stripe call runs first with no locks. Afterwards the booking is re-read FOR UPDATE and the
  * recorded refunds re-counted, so a charge.refunded webhook that landed in between is never overwritten with
- * Pending (status is never downgraded). Stripe's "already refunded" / "amount too large" errors mean the money
- * is already with the guest and are a no-op. A Finalizer covers failures the job cannot catch (limits, DML
+ * Pending (status is never downgraded). Stripe's "already refunded" error means the money is already with the
+ * guest and is a no-op. "Amount too large" and the dispute errors are not: they become Manual with a Task that
+ * tells staff to check Stripe first. A Finalizer covers failures the job cannot catch (limits, DML
  * errors): it flags the booking Manual and creates one Task, once.
  */
 public without sharing class PMS_RefundJob implements Queueable, Database.AllowsCallouts {
   private Id bookingId;
   private Decimal amount;
   private String scope;
+  private Id creditNoteId;
 
   public PMS_RefundJob(Id bookingId, Decimal amount, String scope) {
+    this(bookingId, amount, scope, null);
+  }
+
+  /** creditNoteId travels to Stripe as metadata credit_note_id, so the webhook books the refund on the credit note. */
+  public PMS_RefundJob(
+    Id bookingId,
+    Decimal amount,
+    String scope,
+    Id creditNoteId
+  ) {
     this.bookingId = bookingId;
     this.amount = amount;
     this.scope = scope;
+    this.creditNoteId = creditNoteId;
   }
 
   private static PMS_Booking__c load(Id bookingId, Boolean lock) {
@@ -58,12 +72,21 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     }
     PMS_RefundService.Outcome o;
     try {
-      o = PMS_RefundService.refund(b, pl, amount, scope); // callouts only, no DML
+      o = PMS_RefundService.refund(b, pl, amount, scope, creditNoteId); // callouts only, no DML
     } catch (Exception e) {
       o = new PMS_RefundService.Outcome();
       o.stripeFailed = true;
+      o.transient = PMS_RefundService.isTransient(e);
       o.message = e.getMessage();
       o.manual = amount == null ? 0 : amount;
+    }
+    if (o.stripeFailed && o.transient && !o.alreadyRefunded) {
+      // Stripe is down or busy: the booking stays Pending and PMS_RefundSweepJob retries with the same keys.
+      System.debug(
+        LoggingLevel.WARN,
+        'Refund job: transient Stripe failure for ' + b.Id + ': ' + o.message
+      );
+      return;
     }
     if (o.alreadyRefunded) {
       // Stripe already holds this refund (or the charge is fully refunded): the webhook records it. Not a failure.
@@ -126,52 +149,18 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     if (pl.recorded + 0.005 >= requested) {
       return; // nothing outstanding
     }
-    String subject = ('Refund guest manually - booking ' +
-      cur.Name +
-      ' (job ' +
-      scope +
-      ')')
-      .left(255);
-    if (
-      ![
-          SELECT Id
-          FROM Task
-          WHERE WhatId = :cur.Id AND Subject = :subject
-          LIMIT 1
-        ]
-        .isEmpty()
-    ) {
-      return; // already flagged by an earlier finalizer run
-    }
-    Task t = new Task(
-      Subject = subject,
-      WhatId = cur.Id,
-      Priority = 'High',
-      Status = 'Not Started',
-      ActivityDate = Date.today().addDays(1),
-      Description = 'The automatic refund of ' +
-        amount.setScale(2) +
-        ' ' +
-        PMS_PolicyService.currencyOf(cur) +
-        ' stopped unexpectedly: ' +
-        message +
-        ' Check Stripe first (the refund may already have gone through), then refund the guest if it has not.'
-    );
-    Id owner = [SELECT OwnerId FROM PMS_Booking__c WHERE Id = :cur.Id].OwnerId;
-    if (owner != null && String.valueOf(owner).startsWith('005')) {
-      t.OwnerId = owner;
-    }
     Boolean prev = PMS_TriggerBypass.policyFees;
     PMS_TriggerBypass.policyFees = true;
     try {
-      insert t;
-      update new PMS_Booking__c(
-        Id = cur.Id,
-        Refund_Requested__c = pl.recorded,
-        Refund_Due__c = (cur.Refund_Due__c == null ? 0 : cur.Refund_Due__c) +
-          amount,
-        Refund_Status__c = 'Manual'
+      PMS_Booking__c upd = PMS_RefundService.flagManual(
+        cur,
+        amount,
+        'The automatic refund stopped unexpectedly: ' +
+          message +
+          ' Check Stripe first (the refund may already have gone through), then refund the guest if it has not.'
       );
+      upd.Refund_Requested__c = pl.recorded;
+      update upd;
     } finally {
       PMS_TriggerBypass.policyFees = prev;
     }

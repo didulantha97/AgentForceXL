@@ -20,6 +20,14 @@ function previewMode() {
   );
 }
 
+/** Only https: URLs or site-relative /paths (not //host or backslash tricks) are accepted. */
+function safeLogo(url) {
+  const u = String(url || "").trim();
+  if (/^https:\/\/[^\s\\]+$/i.test(u)) return u;
+  if (/^\/(?![/\\])[^\s\\]*$/.test(u)) return u;
+  return undefined;
+}
+
 function trimPath(path) {
   const p = String(path || "").split(/[?#]/)[0];
   return p.length > 1 ? p.replace(/\/+$/, "") : p;
@@ -34,6 +42,10 @@ export default class PmsSiteShell extends LightningElement {
   @api brandName;
   @api showAccentDot;
   @api subtitle;
+  /** Optional logo: https URL or site-relative /path. Replaces the brand name text when valid. */
+  @api logoUrl;
+  /** Alternative text for the logo; defaults to the brand name. */
+  @api logoAlt;
   /** Name (master label) of the navigation menu shown in the header. */
   @api navMenuName;
   /** Shows the sidebar for signed-in users (portals). */
@@ -83,6 +95,12 @@ export default class PmsSiteShell extends LightningElement {
   }
   get brand() {
     return this.brandName || LABELS.siteBrandDefault;
+  }
+  get safeLogoUrl() {
+    return safeLogo(this.logoUrl);
+  }
+  get logoAltText() {
+    return this.logoAlt || this.brand;
   }
   get accentDotOn() {
     return isTrue(this.showAccentDot);

@@ -16,11 +16,18 @@
         <strong>{subject}</strong>
         <template lwc:if={siteName}> at {siteName}</template>
       </p>
+      <lightning-input
+        type="search"
+        name="vendorSearch"
+        label="Search vendors"
+        value={vendorSearch}
+        onchange={handleVendorSearch}
+      ></lightning-input>
       <lightning-combobox
         name="vendor"
         label="Vendor"
         placeholder="Select a vendor"
-        options={vendors}
+        options={filteredVendors}
         value={vendorId}
         required
         onchange={handleVendor}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Credit_For_Charge__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description
+  >The original charge this credit line reverses (in part or in full).</description>
+    <label>Credit For Charge</label>
+    <referenceTo>PMS_Charge__c</referenceTo>
+    <relationshipLabel>Credit Lines</relationshipLabel>
+    <relationshipName>Credit_Lines</relationshipName>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

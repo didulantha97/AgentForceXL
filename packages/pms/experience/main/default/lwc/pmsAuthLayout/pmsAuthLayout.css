@@ -7,6 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--pms-page);
 }
 .visual {
@@ -69,7 +70,8 @@
 .panel-title {
   margin: 0 0 0.5rem;
   font-family: var(--pms-display-font);
-  font-size: 2.25rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  overflow-wrap: anywhere;
   font-weight: 400;
   letter-spacing: -0.03em;
 }
@@ -94,5 +96,17 @@
   }
   .panel {
     padding: 2rem 1.25rem 3rem;
+  }
+  .panel-inner {
+    max-width: 32rem;
+  }
+}
+@media (max-width: 400px) {
+  .visual {
+    min-height: 10rem;
+    padding: 1.25rem 1rem;
+  }
+  .panel {
+    padding: 1.5rem 1rem 2.5rem;
   }
 }

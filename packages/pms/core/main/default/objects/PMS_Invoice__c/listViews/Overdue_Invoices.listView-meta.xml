@@ -9,6 +9,11 @@
     <columns>Balance__c</columns>
     <filterScope>Everything</filterScope>
     <filters>
+        <field>RECORDTYPE</field>
+        <operation>notEqual</operation>
+        <value>PMS_Invoice__c.Credit_Note</value>
+    </filters>
+    <filters>
         <field>Status__c</field>
         <operation>equals</operation>
         <value>Overdue</value>

@@ -378,7 +378,7 @@ public with sharing class PMS_RevenueHomeController {
       'SELECT Id, Name, Dunning_Stage__c, Dunning_Paused__c, Days_Overdue__c, Balance__c' +
       cur() +
       ', Currency_Code__c, Account__r.Name ' +
-      'FROM PMS_Invoice__c WHERE Dunning_Stage__c != NULL AND Balance__c > 0' +
+      'FROM PMS_Invoice__c WHERE Dunning_Stage__c != NULL AND Balance__c > 0 AND RecordType.DeveloperName != \'Credit_Note\'' +
       rtFilter('RecordType.DeveloperName', rt) +
       ' ORDER BY Days_Overdue__c DESC NULLS LAST LIMIT ' +
       MAX_QUERY;

@@ -24,7 +24,7 @@
     </values>
     <values>
         <field>Key_Id__c</field>
-        <value xsi:type="xsd:string">REPLACE_KEY_ID</value>
+        <value xsi:type="xsd:string">pms-20261205-53cb96</value>
     </values>
     <values>
         <field>Licence_Endpoint__c</field>
@@ -34,11 +34,10 @@
         <field>Pilot_Days__c</field>
         <value xsi:type="xsd:double">90.0</value>
     </values>
-    <!-- OWNER: replace this placeholder with the production public key (base64, no PEM header) and Key_Id__c BEFORE promoting a package version. See packages/pms/docs/Licensing.md -->
     <values>
         <field>Public_Key__c</field>
         <value
       xsi:type="xsd:string"
-    >REPLACE_WITH_BASE64_X509_RSA_PUBLIC_KEY</value>
+    >MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwonP+2F2EfhE1UzJ9xY0kANlgV7l3NHp4FXMbvppIAlFHsZnJ84vCY6VzekoPTULzLixGjJvLocj1qGUnF3p8GOBW9zvp8/ufrE17WZJUWLNT7E+dDlnRZeop4Dc6RY5TIkrPKtwzhfDwzYUicqruOoAuU1GBhbraYe5FGU3TAWc3VuzB9J0alObj6NiQuPczBADoSJg2YJr3YUhnBxPSJXlt/t/pDBGvndP+SYx//HpO55KreBFjIkjLHhYkraBL2owRs9TzTOBxIvy9tUsFAMzdVm1+ucTTR+ckVlwbb1DKoM1vaDzlj2aNK0qH+nECfEy4aTMSdTJmb14sLTGiQIDAQAB</value>
     </values>
 </CustomMetadata>

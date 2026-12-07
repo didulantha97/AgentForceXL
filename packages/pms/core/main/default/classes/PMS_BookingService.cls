@@ -401,7 +401,14 @@ public inherited sharing class PMS_BookingService {
   @NamespaceAccessible
   public static void move(Id bookingId, Id newSpaceId, Date newStartDate) {
     PMS_Booking__c b = [
-      SELECT Id, Space__c, Start__c, End__c, Site__r.Time_Zone__c, Status__c
+      SELECT
+        Id,
+        Space__c,
+        Start__c,
+        End__c,
+        Site__r.Time_Zone__c,
+        Status__c,
+        Practitioner__c
       FROM PMS_Booking__c
       WHERE Id = :bookingId
       FOR UPDATE
@@ -421,7 +428,18 @@ public inherited sharing class PMS_BookingService {
       e = e.addDays(shift);
     }
     Id space = newSpaceId == null ? b.Space__c : newSpaceId;
-    PMS_AvailabilityService.lockAndRequireFree(space, s, e, b.Id);
+    if (space != null) {
+      PMS_AvailabilityService.lockAndRequireFree(space, s, e, b.Id);
+    }
+    if (b.Practitioner__c != null) {
+      // Appointments: also lock the practitioner and re-check, as create does.
+      PMS_AvailabilityService.lockPractitionerAndRequireFree(
+        b.Practitioner__c,
+        s,
+        e,
+        b.Id
+      );
+    }
     b.Space__c = space;
     b.Start__c = s;
     b.End__c = e;
@@ -477,6 +495,7 @@ public inherited sharing class PMS_BookingService {
         Id,
         Status__c,
         Space__c,
+        Practitioner__c,
         Space__r.Space_Type__c,
         Room_Type_Requested__c,
         Rate_Plan__c,
@@ -515,6 +534,14 @@ public inherited sharing class PMS_BookingService {
     Id space = newSpaceId == null ? b.Space__c : newSpaceId;
     if (space != null) {
       PMS_AvailabilityService.lockAndRequireFree(space, s, e, b.Id);
+    }
+    if (b.Practitioner__c != null) {
+      PMS_AvailabilityService.lockPractitionerAndRequireFree(
+        b.Practitioner__c,
+        s,
+        e,
+        b.Id
+      );
     }
     DateChange result = new DateChange();
     Date oldStart = PMS_DateUtil.toLocalDate(b.Start__c, tz);

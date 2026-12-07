@@ -197,6 +197,45 @@ describe("c-pms-site-shell", () => {
     expect(q(plain, ".wordmark").textContent.length).toBeGreaterThan(0);
   });
 
+  it("shows the brand text and no image when no logo is set", async () => {
+    const el = await mount({ brandName: "Harbor" });
+    expect(q(el, ".wordmark").textContent).toBe("Harbor");
+    expect(q(el, "img.logo")).toBeNull();
+  });
+
+  it("shows the logo image with alt falling back to brand name", async () => {
+    const el = await mount({
+      brandName: "Harbor",
+      logoUrl: "https://example.com/logo.png"
+    });
+    const img = q(el, "img.logo");
+    expect(img.getAttribute("src")).toBe("https://example.com/logo.png");
+    expect(img.getAttribute("alt")).toBe("Harbor");
+    expect(q(el, ".wordmark")).toBeNull();
+  });
+
+  it("uses logoAlt and accepts site-relative paths", async () => {
+    const el = await mount({
+      brandName: "Harbor",
+      logoUrl: "/sfsites/c/logo.svg",
+      logoAlt: "Harbor Hotel"
+    });
+    const img = q(el, "img.logo");
+    expect(img.getAttribute("src")).toBe("/sfsites/c/logo.svg");
+    expect(img.getAttribute("alt")).toBe("Harbor Hotel");
+  });
+
+  it.each([
+    "javascript:alert(1)", // eslint-disable-line no-script-url
+    "http://example.com/logo.png",
+    "//evil.com/logo.png",
+    "data:image/png;base64,AAAA"
+  ])("rejects unsafe logo %s and falls back to text", async (logoUrl) => {
+    const el = await mount({ brandName: "Harbor", logoUrl });
+    expect(q(el, "img.logo")).toBeNull();
+    expect(q(el, ".wordmark").textContent).toBe("Harbor");
+  });
+
   it("uses createTestWireAdapter from sfdx-lwc-jest", () => {
     expect(typeof createTestWireAdapter).toBe("function");
   });

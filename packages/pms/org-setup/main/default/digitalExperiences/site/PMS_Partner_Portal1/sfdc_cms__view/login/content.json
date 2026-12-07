@@ -29,7 +29,8 @@
                         "subtitle": "Partner network",
                         "headline": "Built on partnership.",
                         "text": "A clearer view of your properties, finances and service operations.",
-                        "defaultStartUrl": "/overview"
+                        "defaultStartUrl": "/overview",
+                        "forgotPasswordUrl": "/ForgotPassword"
                       },
                       "definition": "c:pmsLoginForm",
                       "id": "96ddfff5-4d8f-4ec5-b840-e5ad70a970ff",

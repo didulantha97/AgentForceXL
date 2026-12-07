@@ -1953,7 +1953,7 @@
         <protected>true</protected>
         <shortDescription>PMS Forgot Sent</shortDescription>
         <value
-    >If an account exists for that email, we have sent a reset link.</value>
+    >If an account exists, we've sent an email with a link to reset your password.</value>
     </labels>
     <labels>
         <fullName>PMS_Forgot_Back</fullName>
@@ -2156,5 +2156,81 @@
         <protected>true</protected>
         <shortDescription>PMS Request Scheduled</shortDescription>
         <value>Scheduled for {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hold_Countdown</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hold Countdown</shortDescription>
+        <value>Room held for {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Hold_Expired</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Hold Expired</shortDescription>
+        <value
+    >Your hold has expired. Search again to check availability.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Success</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Success</shortDescription>
+        <value
+    >Payment received. Your booking is confirmed and a confirmation is on its way by email.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Declined</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Declined</shortDescription>
+        <value>Payment declined. Try again.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Expired</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Expired</shortDescription>
+        <value>Checkout expired. Retry when ready.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Pending</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Pending</shortDescription>
+        <value
+    >We are confirming your payment. This can take a minute; you will get an email when it is done.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Try_Again</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Try Again</shortDescription>
+        <value>Try again</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Retrying</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Retrying</shortDescription>
+        <value>Taking you to secure payment...</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Pay_Retry_Failed</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Pay Retry Failed</shortDescription>
+        <value
+    >We could not restart your payment. Please contact us to complete your booking.</value>
     </labels>
 </CustomLabels>

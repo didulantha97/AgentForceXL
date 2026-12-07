@@ -259,6 +259,7 @@ private class PMS_PortalRequestTest {
     Case withDates;
     Case onlyClosedOrUndated;
     Case noWorkOrder;
+    Date today = Date.today(); // read once: the portal user's time zone can differ
     System.runAs(admin()) {
       vendor = new Account(
         Name = 'Pipe Fixers AB',
@@ -268,7 +269,6 @@ private class PMS_PortalRequestTest {
       withDates = caseFor(mine, 'Has dates');
       onlyClosedOrUndated = caseFor(mine, 'No usable dates');
       noWorkOrder = caseFor(mine, 'No work order');
-      Date today = Date.today();
       insert new List<PMS_Work_Order__c>{
         workOrder(withDates, vendor, 'Approved', today.addDays(10)),
         workOrder(withDates, vendor, 'Approved', today.addDays(3)),
@@ -304,7 +304,7 @@ private class PMS_PortalRequestTest {
     PMS_PortalController.RequestRow a = bySubject.get('Has dates');
     Assert.areEqual('Scheduled', a.customerStatus);
     Assert.areEqual(
-      Date.today().addDays(3),
+      today.addDays(3),
       a.scheduledDate,
       'earliest open dated work order'
     );
@@ -346,6 +346,7 @@ private class PMS_PortalRequestTest {
   @isTest
   static void getRequestsNeverLeaksAnotherAccountsRequests() {
     User u = portalUser();
+    Date today = Date.today();
     Account other = [SELECT Id FROM Account WHERE Name = 'Other Tenant AB'];
     System.runAs(admin()) {
       Account vendor = new Account(
@@ -354,10 +355,10 @@ private class PMS_PortalRequestTest {
       );
       insert vendor;
       Case theirs = [SELECT Id FROM Case WHERE Subject = 'Other tenant case'];
-      insert workOrder(theirs, vendor, 'Approved', Date.today().addDays(2));
+      insert workOrder(theirs, vendor, 'Approved', today.addDays(2));
       update new Case(Id = theirs.Id, PMS_Customer_Status__c = 'Scheduled');
       Case mine = caseFor(u.Contact.AccountId, 'My case');
-      insert workOrder(mine, vendor, 'Approved', Date.today().addDays(9));
+      insert workOrder(mine, vendor, 'Approved', today.addDays(9));
     }
 
     System.runAs(u) {
@@ -365,7 +366,7 @@ private class PMS_PortalRequestTest {
       Assert.areEqual(1, rows.size());
       Assert.areEqual('My case', rows[0].subject);
       Assert.areEqual(
-        Date.today().addDays(9),
+        today.addDays(9),
         rows[0].scheduledDate,
         'the other account\'s date is not mixed in'
       );

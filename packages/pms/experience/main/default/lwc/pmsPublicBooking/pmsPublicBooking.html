@@ -63,6 +63,23 @@
       </div>
     </template>
 
+    <template lwc:if={showPayBanner}>
+      <div class={payBannerClass} role={payBannerRole} data-id="pay-banner">
+        <span data-id="pay-banner-text">{payBannerText}</span>
+        <template lwc:if={showTryAgain}>
+          <lightning-button
+            label={labels.payTryAgain}
+            data-id="pay-try-again"
+            disabled={retryDisabled}
+            onclick={handleTryAgain}
+          ></lightning-button>
+        </template>
+      </div>
+    </template>
+    <template lwc:if={retrying}>
+      <p class="pms-muted" data-id="pay-retrying">{labels.payRetrying}</p>
+    </template>
+
     <template lwc:if={error}>
       <div class="pms-alert" role="alert">{error}</div>
     </template>
@@ -406,6 +423,21 @@
       <section class="pms-card pms-extras">
         <h2 class="pms-option-title">{labels.extrasStepTitle}</h2>
         <p class="pms-muted">{labels.extrasStepIntro}</p>
+        <template lwc:if={holdActive}>
+          <p class="pms-muted pms-hold" data-id="hold-countdown" role="timer">
+            {holdCountdownText}
+          </p>
+        </template>
+        <template lwc:if={holdExpired}>
+          <div class="pms-alert" role="alert" data-id="hold-expired">
+            {labels.holdExpired}
+          </div>
+          <lightning-button
+            label="Search again"
+            data-id="hold-search-again"
+            onclick={backToBrowse}
+          ></lightning-button>
+        </template>
         <template lwc:if={error}>
           <div class="pms-alert" role="alert">{error}</div>
         </template>
@@ -448,7 +480,7 @@
             variant="brand"
             label={extrasContinueLabel}
             onclick={continueFromExtras}
-            disabled={busy}
+            disabled={payDisabled}
           ></lightning-button>
           <template lwc:if={hasExtrasSelection}>
             <lightning-button
@@ -469,6 +501,21 @@
         </h2>
         <p>{booking.summary}</p>
         <p class="pms-price">{bookingAmountText}</p>
+        <template lwc:if={holdActive}>
+          <p class="pms-muted pms-hold" data-id="hold-countdown" role="timer">
+            {holdCountdownText}
+          </p>
+        </template>
+        <template lwc:if={holdExpired}>
+          <div class="pms-alert" role="alert" data-id="hold-expired">
+            {labels.holdExpired}
+          </div>
+          <lightning-button
+            label="Search again"
+            data-id="hold-search-again"
+            onclick={backToBrowse}
+          ></lightning-button>
+        </template>
         <template lwc:if={busy}>
           <p class="pms-muted">Taking you to secure payment…</p>
           <lightning-spinner
@@ -484,6 +531,7 @@
             variant="brand"
             label="Pay now"
             onclick={goToPayment}
+            disabled={holdExpired}
           ></lightning-button>
         </template>
       </section>

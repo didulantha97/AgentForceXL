@@ -17,7 +17,7 @@
             </value>
             <value>
                 <fullName>Medium</fullName>
-                <default>true</default>
+                <default>false</default>
                 <label>Medium</label>
             </value>
             <value>

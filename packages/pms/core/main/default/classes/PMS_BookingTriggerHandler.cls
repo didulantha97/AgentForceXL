@@ -25,6 +25,7 @@ public without sharing class PMS_BookingTriggerHandler {
     }
     defaultSiteFromSpace(records);
     preventOverlaps(records, oldMap);
+    preventPractitionerOverlaps(records, oldMap);
   }
 
   public static void afterSave(
@@ -165,16 +166,41 @@ public without sharing class PMS_BookingTriggerHandler {
     }
   }
 
+  private static Boolean isBlocking(String status) {
+    return !PMS_AvailabilityService.NON_BLOCKING_STATUSES.contains(status);
+  }
+
+  /**
+   * True when the row must be (re)checked: new row; resource, Start or End changed; or Status went from
+   * non-blocking to blocking. Moves between two blocking statuses (Confirmed to Completed) are not re-checked.
+   */
+  private static Boolean needsCheck(
+    PMS_Booking__c b,
+    PMS_Booking__c old,
+    Schema.SObjectField resourceField
+  ) {
+    return old == null ||
+      old.get(resourceField) != b.get(resourceField) ||
+      old.Start__c != b.Start__c ||
+      old.End__c != b.End__c ||
+      (!isBlocking(old.Status__c) && isBlocking(b.Status__c));
+  }
+
   private static void preventOverlaps(
     List<PMS_Booking__c> records,
     Map<Id, PMS_Booking__c> oldMap
   ) {
-    List<PMS_Booking__c> toCheck = new List<PMS_Booking__c>();
+    Set<Id> batchIds = new Set<Id>();
     Set<Id> spaceIds = new Set<Id>();
-    Set<Id> selfIds = new Set<Id>();
+    Map<Id, List<Integer>> activeBySpace = new Map<Id, List<Integer>>();
+    Set<Integer> toCheck = new Set<Integer>();
     Datetime minStart;
     Datetime maxEnd;
-    for (PMS_Booking__c b : records) {
+    for (Integer i = 0; i < records.size(); i++) {
+      PMS_Booking__c b = records[i];
+      if (b.Id != null) {
+        batchIds.add(b.Id); // every row of the save is compared in memory, never read back from the DB
+      }
       if (b.Space__c == null || b.Start__c == null || b.End__c == null) {
         continue;
       }
@@ -182,24 +208,19 @@ public without sharing class PMS_BookingTriggerHandler {
         b.End__c.addError('End must be after Start.');
         continue;
       }
-      if (PMS_AvailabilityService.NON_BLOCKING_STATUSES.contains(b.Status__c)) {
+      if (!isBlocking(b.Status__c)) {
         continue;
       }
+      if (!activeBySpace.containsKey(b.Space__c)) {
+        activeBySpace.put(b.Space__c, new List<Integer>());
+      }
+      activeBySpace.get(b.Space__c).add(i);
       PMS_Booking__c old = oldMap == null ? null : oldMap.get(b.Id);
-      if (
-        old != null &&
-        old.Space__c == b.Space__c &&
-        old.Start__c == b.Start__c &&
-        old.End__c == b.End__c &&
-        old.Status__c == b.Status__c
-      ) {
+      if (!needsCheck(b, old, PMS_Booking__c.Space__c)) {
         continue;
       }
-      toCheck.add(b);
+      toCheck.add(i);
       spaceIds.add(b.Space__c);
-      if (b.Id != null) {
-        selfIds.add(b.Id);
-      }
       minStart = minStart == null ||
         b.Start__c < minStart
         ? b.Start__c
@@ -209,7 +230,8 @@ public without sharing class PMS_BookingTriggerHandler {
     if (toCheck.isEmpty()) {
       return;
     }
-    List<PMS_Booking__c> existing = [
+    Map<Id, List<PMS_Booking__c>> existingBySpace = new Map<Id, List<PMS_Booking__c>>();
+    for (PMS_Booking__c e : [
       SELECT Id, Name, Space__c, Start__c, End__c
       FROM PMS_Booking__c
       WHERE
@@ -217,30 +239,144 @@ public without sharing class PMS_BookingTriggerHandler {
         AND Start__c < :maxEnd
         AND End__c > :minStart
         AND Status__c NOT IN :PMS_AvailabilityService.NON_BLOCKING_STATUSES
-        AND Id NOT IN :selfIds
-    ];
-    for (Integer i = 0; i < toCheck.size(); i++) {
-      PMS_Booking__c b = toCheck[i];
-      for (PMS_Booking__c e : existing) {
-        if (
-          e.Space__c == b.Space__c &&
-          e.Start__c < b.End__c &&
-          e.End__c > b.Start__c
-        ) {
-          b.Space__c.addError(
-            'Already booked by ' + e.Name + ' for an overlapping period.'
-          );
+        AND Id NOT IN :batchIds
+    ]) {
+      if (!existingBySpace.containsKey(e.Space__c)) {
+        existingBySpace.put(e.Space__c, new List<PMS_Booking__c>());
+      }
+      existingBySpace.get(e.Space__c).add(e);
+    }
+    for (Integer i : toCheck) {
+      PMS_Booking__c b = records[i];
+      Boolean blocked = false;
+      List<PMS_Booking__c> theirs = existingBySpace.get(b.Space__c);
+      if (theirs != null) {
+        for (PMS_Booking__c e : theirs) {
+          if (e.Start__c < b.End__c && e.End__c > b.Start__c) {
+            b.Space__c.addError(
+              'Already booked by ' + e.Name + ' for an overlapping period.'
+            );
+            blocked = true;
+            break;
+          }
+        }
+      }
+      if (blocked) {
+        continue;
+      }
+      for (Integer j : activeBySpace.get(b.Space__c)) {
+        if (j == i || (j > i && toCheck.contains(j))) {
+          continue; // two checked rows are reported once, on the later one
+        }
+        PMS_Booking__c o = records[j];
+        if (o.Start__c < b.End__c && o.End__c > b.Start__c) {
+          b.Space__c.addError('Overlaps another booking in the same save.');
           break;
         }
       }
-      for (Integer j = 0; j < i; j++) {
-        PMS_Booking__c o = toCheck[j];
-        if (
-          o.Space__c == b.Space__c &&
-          o.Start__c < b.End__c &&
-          o.End__c > b.Start__c
-        ) {
-          b.Space__c.addError('Overlaps another booking in the same save.');
+    }
+  }
+
+  /**
+   * Blocks overlapping active bookings for the same practitioner (appointments). One query for the whole
+   * batch, grouped by practitioner. Every row of the save is excluded from the query and compared by its NEW
+   * values instead, so a bulk update that cancels A and moves B into A's old slot is allowed. The caller's
+   * service layer takes the practitioner lock (PMS_AvailabilityService.lockPractitionerAndRequireFree);
+   * this is the backstop for other entry points (flows, loads, the UI).
+   */
+  private static void preventPractitionerOverlaps(
+    List<PMS_Booking__c> records,
+    Map<Id, PMS_Booking__c> oldMap
+  ) {
+    Set<Id> batchIds = new Set<Id>();
+    Set<Id> practitionerIds = new Set<Id>();
+    Map<Id, List<Integer>> activeByPractitioner = new Map<Id, List<Integer>>();
+    Set<Integer> toCheck = new Set<Integer>();
+    Datetime minStart;
+    Datetime maxEnd;
+    for (Integer i = 0; i < records.size(); i++) {
+      PMS_Booking__c b = records[i];
+      if (b.Id != null) {
+        batchIds.add(b.Id);
+      }
+      if (b.Practitioner__c == null || b.Start__c == null || b.End__c == null) {
+        continue;
+      }
+      if (b.End__c <= b.Start__c) {
+        continue; // reported by preventOverlaps when a Space is set; nothing to compare here
+      }
+      if (!isBlocking(b.Status__c)) {
+        continue;
+      }
+      if (!activeByPractitioner.containsKey(b.Practitioner__c)) {
+        activeByPractitioner.put(b.Practitioner__c, new List<Integer>());
+      }
+      activeByPractitioner.get(b.Practitioner__c).add(i);
+      PMS_Booking__c old = oldMap == null ? null : oldMap.get(b.Id);
+      if (!needsCheck(b, old, PMS_Booking__c.Practitioner__c)) {
+        continue;
+      }
+      toCheck.add(i);
+      practitionerIds.add(b.Practitioner__c);
+      minStart = minStart == null ||
+        b.Start__c < minStart
+        ? b.Start__c
+        : minStart;
+      maxEnd = maxEnd == null || b.End__c > maxEnd ? b.End__c : maxEnd;
+    }
+    if (toCheck.isEmpty()) {
+      return;
+    }
+    Map<Id, List<PMS_Booking__c>> existingByPractitioner = new Map<Id, List<PMS_Booking__c>>();
+    for (PMS_Booking__c e : [
+      SELECT Id, Name, Practitioner__c, Start__c, End__c
+      FROM PMS_Booking__c
+      WHERE
+        Practitioner__c IN :practitionerIds
+        AND Start__c < :maxEnd
+        AND End__c > :minStart
+        AND Status__c NOT IN :PMS_AvailabilityService.NON_BLOCKING_STATUSES
+        AND Id NOT IN :batchIds
+    ]) {
+      if (!existingByPractitioner.containsKey(e.Practitioner__c)) {
+        existingByPractitioner.put(
+          e.Practitioner__c,
+          new List<PMS_Booking__c>()
+        );
+      }
+      existingByPractitioner.get(e.Practitioner__c).add(e);
+    }
+    for (Integer i : toCheck) {
+      PMS_Booking__c b = records[i];
+      Boolean blocked = false;
+      List<PMS_Booking__c> theirs = existingByPractitioner.get(
+        b.Practitioner__c
+      );
+      if (theirs != null) {
+        for (PMS_Booking__c e : theirs) {
+          if (e.Start__c < b.End__c && e.End__c > b.Start__c) {
+            b.Practitioner__c.addError(
+              'This practitioner already has booking ' +
+                e.Name +
+                ' during that time. Choose a different time or practitioner.'
+            );
+            blocked = true;
+            break;
+          }
+        }
+      }
+      if (blocked) {
+        continue;
+      }
+      for (Integer j : activeByPractitioner.get(b.Practitioner__c)) {
+        if (j == i || (j > i && toCheck.contains(j))) {
+          continue; // two checked rows are reported once, on the later one
+        }
+        PMS_Booking__c o = records[j];
+        if (o.Start__c < b.End__c && o.End__c > b.Start__c) {
+          b.Practitioner__c.addError(
+            'This practitioner has another booking in the same save that overlaps this time. Choose a different time or practitioner.'
+          );
           break;
         }
       }

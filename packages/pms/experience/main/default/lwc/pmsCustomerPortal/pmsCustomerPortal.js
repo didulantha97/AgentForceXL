@@ -67,6 +67,7 @@ export default class PmsCustomerPortal extends LightningElement {
   subject = "";
   description = "";
   bookingId = "";
+  category = "General";
   entryPermission = false;
   saving = false;
   formError;
@@ -132,6 +133,13 @@ export default class PmsCustomerPortal extends LightningElement {
   }
   get hasInvoices() {
     return this.invoices.length > 0;
+  }
+  get categoryOptions() {
+    return [
+      { label: "Maintenance", value: "Maintenance" },
+      { label: "Billing", value: "Billing" },
+      { label: "General", value: "General" }
+    ];
   }
   get hasRequests() {
     return this.requests.length > 0;
@@ -239,6 +247,7 @@ export default class PmsCustomerPortal extends LightningElement {
     this.subject = "";
     this.description = "";
     this.bookingId = "";
+    this.category = "General";
     this.entryPermission = false;
     this.formError = undefined;
   }
@@ -254,6 +263,9 @@ export default class PmsCustomerPortal extends LightningElement {
       this.entryPermission = false;
     }
   }
+  handleCategory(e) {
+    this.category = e.detail.value;
+  }
   handleEntry(e) {
     this.entryPermission = e.target.checked;
   }
@@ -266,6 +278,7 @@ export default class PmsCustomerPortal extends LightningElement {
         subject: this.subject,
         description: this.description,
         bookingId: this.bookingId || null,
+        category: this.category,
         entryPermission: this.entryPermission
       });
       this.notice = `Thanks. Your request ${caseNumber} has been logged and our team will be in touch.`;

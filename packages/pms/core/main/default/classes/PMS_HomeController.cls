@@ -927,6 +927,7 @@ public with sharing class PMS_HomeController {
         new List<String>{
           c.invoiceScope(),
           'Status__c IN :openInvoice',
+          'RecordType.DeveloperName != \'Credit_Note\'',
           'Due_Date__c < :today',
           'Balance__c > 0'
         }
@@ -1231,6 +1232,7 @@ public with sharing class PMS_HomeController {
         new List<String>{
           c.invoiceScope(),
           'Status__c IN :openInvoice',
+          'RecordType.DeveloperName != \'Credit_Note\'',
           'Balance__c > 0'
         }
       ) +
@@ -1382,7 +1384,7 @@ public with sharing class PMS_HomeController {
   private static void adminInvoiceStatus(Ctx c) {
     List<SObject> rows = c.query(
       'SELECT Status__c l, COUNT(Id) n FROM PMS_Invoice__c ' +
-      'WHERE Status__c != \'Void\' AND CreatedDate = LAST_N_DAYS:365 GROUP BY Status__c ORDER BY COUNT(Id) DESC'
+      'WHERE Status__c != \'Void\' AND RecordType.DeveloperName != \'Credit_Note\' AND CreatedDate = LAST_N_DAYS:365 GROUP BY Status__c ORDER BY COUNT(Id) DESC'
     );
     c.data.charts.add(
       fromAggregate(

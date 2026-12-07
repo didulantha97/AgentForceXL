@@ -16,7 +16,8 @@ public without sharing class PMS_DunningBatch implements Database.Batchable<SObj
   public Database.QueryLocator start(Database.BatchableContext ctx) {
     return Database.getQueryLocator(
       'SELECT Id FROM PMS_Invoice__c WHERE Balance__c > 0 AND Due_Date__c < TODAY ' +
-      'AND Status__c NOT IN (\'Void\', \'Credited\', \'Draft\', \'Paid\') ORDER BY Due_Date__c'
+        'AND RecordType.DeveloperName != \'Credit_Note\' AND Credit_Note_For__c = NULL ' +
+        'AND Status__c NOT IN (\'Void\', \'Credited\', \'Draft\', \'Paid\') ORDER BY Due_Date__c'
     );
   }
 

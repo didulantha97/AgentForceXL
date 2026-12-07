@@ -11,6 +11,8 @@ import submitEnquiry from "@salesforce/apex/PMS_PublicBookingController.submitEn
 import getPayLink from "@salesforce/apex/PMS_PublicBookingController.getPayLink";
 import getExtras from "@salesforce/apex/PMS_PublicBookingController.getExtras";
 import addExtras from "@salesforce/apex/PMS_PublicBookingController.addExtras";
+import retryPayment from "@salesforce/apex/PMS_PublicBookingController.retryPayment";
+import getPaymentOutcome from "@salesforce/apex/PMS_PublicBookingController.getPaymentOutcome";
 
 const STAY = "stay";
 const APPOINTMENT = "appointment";
@@ -79,8 +81,181 @@ export default class PmsPublicBooking extends LightningElement {
   booking;
   caseNumber;
 
+  // Hold countdown: the server returns holdMinutes (no absolute expiry), so the deadline is
+  // counted from the moment the hold response arrives.
+  holdSecondsLeft;
+  _holdTimer;
+  _holdEndsAt;
+
+  // Return from Stripe Checkout (?pay=success|declined|expired&s=<session>) or a retry link (?retry=<token>).
+  // payBanner is only ever set from the server's answer, never from the URL.
+  payBanner; // success | declined | expired | pending
+  retryToken;
+  retrying = false;
+
   connectedCallback() {
     loadPortalFonts(this);
+    this.readReturnParams();
+  }
+
+  readReturnParams() {
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search || "");
+    } catch {
+      return;
+    }
+    const retry = params.get("retry");
+    const pay = params.get("pay");
+    const session = params.get("s");
+    if (!retry && !pay) return;
+    this.scrubReturnParams();
+    this.retryToken = retry || undefined;
+    if (pay) {
+      // Back from Checkout: show what the server recorded. A retry token, if still present, powers "Try again".
+      if (session) this.loadOutcome(session);
+    } else {
+      this.startRetry(); // opened from the email link: go straight to Checkout
+    }
+  }
+
+  // The token is single use: take it (and the session id) out of the address bar and history.
+  scrubReturnParams() {
+    try {
+      const url = new URL(window.location.href);
+      ["retry", "pay", "s"].forEach((k) => url.searchParams.delete(k));
+      window.history.replaceState(window.history.state, "", url.toString());
+    } catch {
+      // not critical
+    }
+  }
+
+  async loadOutcome(sessionId) {
+    try {
+      this.payBanner = await getPaymentOutcome({ sessionId });
+    } catch {
+      this.payBanner = "pending";
+    }
+  }
+
+  async startRetry() {
+    if (this.retrying || !this.retryToken) return;
+    this.retrying = true;
+    this.error = undefined;
+    try {
+      const url = await retryPayment({ token: this.retryToken });
+      this.retryToken = undefined;
+      window.location.assign(url);
+    } catch (e) {
+      this.retryToken = undefined; // spent or refused: a second click cannot help
+      const text = errorText(e);
+      this.error = text.startsWith(SLOT_TAKEN)
+        ? text.substring(text.indexOf("|") + 1)
+        : text || this.labels.payRetryFailed;
+      this.retrying = false;
+    }
+  }
+
+  get showPayBanner() {
+    return !!this.payBanner;
+  }
+  get payBannerText() {
+    const l = this.labels;
+    return (
+      {
+        success: l.paySuccess,
+        declined: l.payDeclined,
+        expired: l.payExpired,
+        pending: l.payPending
+      }[this.payBanner] || ""
+    );
+  }
+  get payBannerClass() {
+    return this.payBanner === "success" || this.payBanner === "pending"
+      ? "pms-card pms-muted"
+      : "pms-alert";
+  }
+  get payBannerRole() {
+    return this.payBanner === "success" || this.payBanner === "pending"
+      ? "status"
+      : "alert";
+  }
+  get showTryAgain() {
+    return (
+      (this.payBanner === "declined" || this.payBanner === "expired") &&
+      !!this.retryToken
+    );
+  }
+  get retryDisabled() {
+    return this.retrying;
+  }
+  handleTryAgain() {
+    return this.startRetry();
+  }
+
+  disconnectedCallback() {
+    this.stopHoldTimer();
+  }
+
+  startHoldTimer() {
+    this.stopHoldTimer();
+    const b = this.booking;
+    let endsAt;
+    if (b && b.holdExpiresAt) endsAt = new Date(b.holdExpiresAt).getTime();
+    if (!endsAt || Number.isNaN(endsAt)) {
+      const mins = b ? Number(b.holdMinutes) : NaN;
+      if (!(mins > 0)) {
+        this.holdSecondsLeft = undefined;
+        return;
+      }
+      endsAt = Date.now() + mins * 60000;
+    }
+    this._holdEndsAt = endsAt;
+    this.tickHold();
+    if (this.holdSecondsLeft > 0) {
+      // eslint-disable-next-line @lwc/lwc/no-async-operation
+      this._holdTimer = setInterval(() => this.tickHold(), 1000);
+    }
+  }
+
+  tickHold() {
+    this.holdSecondsLeft = Math.max(
+      0,
+      Math.ceil((this._holdEndsAt - Date.now()) / 1000)
+    );
+    if (this.holdSecondsLeft === 0) this.stopHoldTimerInterval();
+  }
+
+  stopHoldTimerInterval() {
+    if (this._holdTimer) {
+      clearInterval(this._holdTimer);
+      this._holdTimer = undefined;
+    }
+  }
+
+  stopHoldTimer() {
+    this.stopHoldTimerInterval();
+    this.holdSecondsLeft = undefined;
+    this._holdEndsAt = undefined;
+  }
+
+  get hasHoldTimer() {
+    return this.holdSecondsLeft !== undefined;
+  }
+  get holdExpired() {
+    return this.holdSecondsLeft === 0;
+  }
+  get holdActive() {
+    return this.hasHoldTimer && !this.holdExpired;
+  }
+  get holdCountdownText() {
+    const s = this.holdSecondsLeft || 0;
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return format(this.labels.holdCountdown, `${mm}:${ss}`);
+  }
+  get payDisabled() {
+    return this.busy || this.holdExpired;
   }
 
   @wire(getCatalog)
@@ -429,7 +604,7 @@ export default class PmsPublicBooking extends LightningElement {
   }
 
   async continueFromExtras() {
-    if (this.busy) return;
+    if (this.busy || this.holdExpired) return;
     if (!this.hasExtrasSelection) {
       this.step = "paying";
       await this.goToPayment();
@@ -490,6 +665,7 @@ export default class PmsPublicBooking extends LightningElement {
   }
 
   backToBrowse() {
+    this.stopHoldTimer();
     this.step = "browse";
     this.error = undefined;
     this.booking = undefined;
@@ -669,6 +845,7 @@ export default class PmsPublicBooking extends LightningElement {
         });
       }
       this.busy = false;
+      this.startHoldTimer();
       await this.openExtrasOrPay();
     } catch (e) {
       if (!(await this.recoverSlotTaken(e))) {
@@ -680,6 +857,7 @@ export default class PmsPublicBooking extends LightningElement {
   }
 
   async goToPayment() {
+    if (this.holdExpired) return;
     this.error = undefined;
     this.busy = true;
     try {
@@ -707,6 +885,7 @@ export default class PmsPublicBooking extends LightningElement {
       this.mode === APPOINTMENT
         ? this.labels.slotTakenAppointment
         : this.labels.slotTakenStay;
+    this.stopHoldTimer();
     this.step = "browse";
     this.booking = undefined;
     this.extras = undefined;

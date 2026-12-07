@@ -49,7 +49,23 @@ user its permission sets, and assigns `PMS_App_Access`, `PMS_Core_Admin` and
   scripts already give the installing admin `PMS_Core_Admin` + `PMS_App_Access` (Core) and the
   Experience admin sets; add-on sets (Access Manager, Channex, Dynamic Pricing, Rent Review) need
   `access <org> --role admin`.
+- Sign-in pages (Booking, Customer, Partner sites): assign the guest permission sets so `PMS_SiteLoginController` is callable by each site's guest user, then publish all 3 sites.
+- Give the `PMSSiteLogin` platform cache partition org capacity (Setup > Platform Cache), or the reset-email throttle stays off.
+- Brand the Setup > Email > Classic Email Templates "Communities: Changed/Forgot Password" templates; the reset link uses Salesforce's standard change-password page.
+- Set the lockout policy: Setup > Session Settings / Profile Password Policies (invalid attempts, lockout period). Locked users see the same generic sign-in error.
 - Audit access from source at any time: `node packages/pms/scripts/access-audit.js [--check]`.
+
+## Scheduled jobs to start after install
+
+Schedulable jobs are not started by package install. Run once per org (Developer Console > Execute Anonymous):
+
+```apex
+PMS_RefundSweepJob.scheduleEvery15Minutes(); // retries card refunds stuck Pending > 30 min, then flags staff after 3 tries
+```
+
+Without it a guest refund that Stripe could not take at once (outage) stays Pending instead of going to staff.
+Staff who record cash / bank refunds need the `PMS_Record_Manual_Refund` custom permission (included in `PMS_Core_Admin`)
+and the PMS Record Manual Refund component on the Booking page.
 
 ## Free orgs (trial Dev Hubs, Developer Edition, scratch)
 

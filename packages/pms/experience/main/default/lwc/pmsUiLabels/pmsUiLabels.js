@@ -265,6 +265,15 @@ import stepExtras from "@salesforce/label/c.PMS_Step_Extras";
 import stepPayment from "@salesforce/label/c.PMS_Step_Payment";
 import slotTakenStay from "@salesforce/label/c.PMS_Slot_Taken_Stay";
 import slotTakenAppointment from "@salesforce/label/c.PMS_Slot_Taken_Appointment";
+import holdCountdown from "@salesforce/label/c.PMS_Hold_Countdown";
+import holdExpired from "@salesforce/label/c.PMS_Hold_Expired";
+import paySuccess from "@salesforce/label/c.PMS_Pay_Success";
+import payDeclined from "@salesforce/label/c.PMS_Pay_Declined";
+import payExpired from "@salesforce/label/c.PMS_Pay_Expired";
+import payPending from "@salesforce/label/c.PMS_Pay_Pending";
+import payTryAgain from "@salesforce/label/c.PMS_Pay_Try_Again";
+import payRetrying from "@salesforce/label/c.PMS_Pay_Retrying";
+import payRetryFailed from "@salesforce/label/c.PMS_Pay_Retry_Failed";
 import stepConfirmed from "@salesforce/label/c.PMS_Step_Confirmed";
 export const LABELS = {
   loading,
@@ -533,5 +542,14 @@ export const LABELS = {
   stepPayment,
   stepConfirmed,
   slotTakenStay,
-  slotTakenAppointment
+  slotTakenAppointment,
+  holdCountdown,
+  holdExpired,
+  paySuccess,
+  payDeclined,
+  payExpired,
+  payPending,
+  payTryAgain,
+  payRetrying,
+  payRetryFailed
 };

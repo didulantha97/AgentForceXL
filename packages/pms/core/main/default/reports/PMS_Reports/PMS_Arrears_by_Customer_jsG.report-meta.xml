@@ -29,6 +29,13 @@
             <operator>equals</operator>
             <value>Issued,Partially Paid,Overdue</value>
         </criteriaItems>
+        <criteriaItems>
+            <column>CUST_RECORDTYPE</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>notEqual</operator>
+            <value>PMS_Invoice__c.Credit_Note</value>
+        </criteriaItems>
     </filter>
     <format>Summary</format>
     <groupingsDown>

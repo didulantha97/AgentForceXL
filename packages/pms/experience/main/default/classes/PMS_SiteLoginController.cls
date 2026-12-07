@@ -17,11 +17,14 @@ public with sharing class PMS_SiteLoginController {
   private static final Integer MAX_RESETS_PER_HOUR = 3;
   @TestVisible
   private static final Integer WINDOW_SECONDS = 3600;
-  // TODO: needs an org Platform Cache partition named PMSSiteLogin (Setup > Platform Cache). Without it the
+  // Needs org cache capacity on the PMSSiteLogin partition (Setup > Platform Cache). Without it the
   // reset throttle is inactive (fails open) and Salesforce's own limits still apply.
-  private static final String CACHE_PARTITION = 'local.PMSSiteLogin';
+  @TestVisible
+  private static String cachePartition = 'local.PMSSiteLogin';
   @TestVisible
   private static Boolean guestOverride;
+  @TestVisible
+  private static Integer cacheWarnings = 0;
 
   public class Result {
     @AuraEnabled
@@ -141,9 +144,10 @@ public with sharing class PMS_SiteLoginController {
   }
 
   /** Counts a reset request for the username; true once the hourly limit is used up. */
+  @TestVisible
   private static Boolean throttled(String user) {
     try {
-      Cache.OrgPartition part = Cache.Org.getPartition(CACHE_PARTITION);
+      Cache.OrgPartition part = Cache.Org.getPartition(cachePartition);
       String key =
         'r' +
         EncodingUtil.convertToHex(
@@ -162,8 +166,20 @@ public with sharing class PMS_SiteLoginController {
       return limited;
     } catch (Exception e) {
       logType(e);
+      warnCacheUnavailable();
       return false;
     }
+  }
+
+  /** Logs once per transaction that the throttle is inactive because the cache partition is unusable. */
+  private static void warnCacheUnavailable() {
+    if (cacheWarnings == 0) {
+      System.debug(
+        LoggingLevel.WARN,
+        'PMS_SiteLoginController: the PMSSiteLogin platform cache partition is missing or has no capacity, so the password reset throttle is off. Assign org cache capacity to the PMSSiteLogin partition in Setup > Platform Cache.'
+      );
+    }
+    cacheWarnings++;
   }
 
   /** Window logic behind the throttle: returns the new {windowStart, count}; a count above the max means limited. */

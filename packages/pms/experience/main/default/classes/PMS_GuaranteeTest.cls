@@ -711,6 +711,56 @@ private class PMS_GuaranteeTest {
   }
 
   @isTest
+  static void freeCancellationAddsToRefundDueAndFlagsOneTask() {
+    PMS_Booking__c b = withCard(
+      booking(
+        policy('Pre-authorisation'),
+        Datetime.now().addDays(5),
+        'Confirmed'
+      )
+    );
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Preauth_Intent_Id__c = 'pi_hold',
+      Preauth_Status__c = 'Authorized',
+      Preauth_Amount__c = 800,
+      Refund_Due__c = 30, // an amount staff already owe
+      Refund_Status__c = 'Manual'
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    insert new PMS_Payment__c(
+      Gateway_Reference__c = 'pi_dep',
+      Amount__c = 200,
+      Account__c = b.Account__c,
+      Booking__c = b.Id,
+      Payment_Type__c = 'Deposit',
+      Method__c = 'Card',
+      Received_Date__c = Date.today(),
+      Status__c = 'Succeeded'
+    );
+    Test.setMock(HttpCalloutMock.class, new StripeMock());
+    Test.startTest();
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
+    Test.stopTest();
+    PMS_Booking__c after = reload(b.Id);
+    PMS_ExperienceTestFactory.num(
+      230,
+      after.Refund_Due__c,
+      '30 already due + 200 deposit, not overwritten'
+    );
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM Task
+        WHERE WhatId = :b.Id AND Subject LIKE 'Refund guest manually%'
+      ]
+    );
+  }
+
+  @isTest
   static void lateCancellationUsesDepositThenCard() {
     PMS_Booking__c b = withCard(
       booking(policy('Card on File'), Datetime.now().addHours(5), 'Confirmed')
@@ -1591,6 +1641,86 @@ private class PMS_GuaranteeTest {
       Limits.getQueries(),
       'the job returned before loading bookings'
     );
+  }
+
+  @isTest
+  static void actionJobSendsCardLinkForNewBooking() {
+    PMS_Payment_Policy__c p = policy('Card on File');
+    p.Auto_Send_Card_Link__c = true;
+    update p;
+    PMS_Booking__c b = booking(p, Datetime.now().addDays(5), 'Confirmed');
+    Test.setMock(HttpCalloutMock.class, new StripeMock());
+    Test.startTest();
+    new PMS_GuaranteeActionJob(
+        PMS_GuaranteeActionJob.SEND_LINKS,
+        new Set<Id>{ b.Id }
+      )
+      .execute(null);
+    Test.stopTest();
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual(
+      'Awaiting Card',
+      after.Guarantee_Status__c,
+      'Guarantee message: ' + after.Guarantee_Message__c
+    );
+    Assert.isNotNull(after.Card_Link_Sent_At__c);
+  }
+
+  @isTest
+  static void actionJobAppliesCancellationPolicy() {
+    PMS_Booking__c b = withCard(
+      booking(
+        policy('Pre-authorisation'),
+        Datetime.now().addDays(5),
+        'Confirmed'
+      )
+    );
+    PMS_GuaranteeTriggerHandler.bypass = true;
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Preauth_Intent_Id__c = 'pi_hold',
+      Preauth_Status__c = 'Authorized',
+      Preauth_Amount__c = 800,
+      Status__c = 'Cancelled',
+      Policy_Pending__c = true
+    );
+    PMS_GuaranteeTriggerHandler.bypass = false;
+    StripeMock mock = new StripeMock();
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    new PMS_GuaranteeActionJob(
+        PMS_GuaranteeActionJob.APPLY_POLICY,
+        new Set<Id>{ b.Id }
+      )
+      .execute(null);
+    Test.stopTest();
+    PMS_Booking__c after = reload(b.Id);
+    Assert.isTrue(after.Policy_Fee_Charged__c, after.Guarantee_Message__c);
+    Assert.areEqual('Released', after.Preauth_Status__c);
+    Assert.isTrue(mock.sent('/cancel'));
+  }
+
+  @isTest
+  static void actionJobWithUnknownActionOrNoBookingsDoesNothing() {
+    PMS_Booking__c b = booking(null, Datetime.now().addDays(5), 'Confirmed');
+    new PMS_GuaranteeActionJob('unknown', new Set<Id>{ b.Id }).execute(null);
+    new PMS_GuaranteeActionJob(PMS_GuaranteeActionJob.SEND_LINKS, new Set<Id>())
+      .execute(null);
+    Assert.isNull(reload(b.Id).Guarantee_Status__c);
+  }
+
+  @isTest
+  static void actionJobLeavesOverflowToHourlyJobInTestContext() {
+    // 26 unknown ids: 25 run now, 1 would chain, but chaining is skipped under test (no exception, no enqueue)
+    Set<Id> ids = new Set<Id>();
+    String prefix = PMS_Booking__c.SObjectType.getDescribe().getKeyPrefix();
+    for (Integer i = 0; i < 26; i++) {
+      ids.add(Id.valueOf(prefix + '000000' + String.valueOf(100000 + i)));
+    }
+    Integer before = Limits.getQueueableJobs();
+    new PMS_GuaranteeActionJob(PMS_GuaranteeActionJob.SEND_LINKS, ids)
+      .execute(null);
+    Assert.areEqual(before, Limits.getQueueableJobs(), 'no chained job');
   }
 
   // ---------------------------------------------------------------- idempotency conflicts and limits

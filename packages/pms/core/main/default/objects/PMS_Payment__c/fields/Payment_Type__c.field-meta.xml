@@ -47,6 +47,11 @@
                 <default>false</default>
                 <label>Refund Due</label>
             </value>
+            <value>
+                <fullName>Credit Allocation</fullName>
+                <default>false</default>
+                <label>Credit Allocation</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

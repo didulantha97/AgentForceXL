@@ -29,6 +29,8 @@
                         "subtitle": "Stays & experiences",
                         "headline": "Find your next escape.",
                         "text": "Book exceptional stays and experiences, all in one place.",
+                        "defaultStartUrl": "/",
+                        "forgotPasswordUrl": "/ForgotPassword",
                         "guestUrl": "/"
                       },
                       "definition": "c:pmsLoginForm",

@@ -178,6 +178,13 @@ describe("c-pms-login-form", () => {
     ).toBe("/s/book");
   });
 
+  it("has labelled inputs and an assertive error region", () => {
+    const el = mount();
+    expect(q(el, "label[for^=pms-username]")).not.toBeNull();
+    expect(q(el, "label[for^=pms-password]")).not.toBeNull();
+    expect(q(el, "[role=alert]").getAttribute("aria-live")).toBe("assertive");
+  });
+
   it("toggles password visibility with type and aria-label", async () => {
     const el = mount();
     const toggle = q(el, "button.toggle");

@@ -4,6 +4,7 @@ import getContext from "@salesforce/apex/PMS_PortalController.getContext";
 import getBookings from "@salesforce/apex/PMS_PortalController.getBookings";
 import getInvoices from "@salesforce/apex/PMS_PortalController.getInvoices";
 import getRequests from "@salesforce/apex/PMS_PortalController.getRequests";
+import createRequest from "@salesforce/apex/PMS_PortalController.createRequest";
 
 jest.mock("c/pmsUiStyles", () => [], { virtual: true });
 jest.mock("c/pmsPortalFonts", () => ({ loadPortalFonts: jest.fn() }), {
@@ -64,6 +65,7 @@ const mount = async (props = {}) => {
   await flush();
   return el;
 };
+const byLabel = (el, tag, label) => all(el, tag).find((n) => n.label === label);
 const navBtn = (el, tab) => q(el, `nav button[data-tab="${tab}"]`);
 const current = (el) =>
   all(el, "nav button").filter(
@@ -149,5 +151,34 @@ describe("c-pms-customer-portal navigation", () => {
     getContext.mockRejectedValue({ body: { message: "Boom" } });
     const el = await mount();
     expect(q(el, "[role=alert]").textContent).toBe("Boom");
+  });
+});
+
+describe("c-pms-customer-portal new request", () => {
+  it("passes the chosen category to createRequest", async () => {
+    createRequest.mockResolvedValue("00001234");
+    const el = await mount();
+    navBtn(el, "requests").click();
+    await flush();
+    byLabel(el, "lightning-button", "New request").click();
+    await flush();
+    const cat = byLabel(el, "lightning-combobox", "Category");
+    expect(cat.value).toBe("General");
+    expect(cat.options.map((o) => o.value)).toEqual([
+      "Maintenance",
+      "Billing",
+      "General"
+    ]);
+    cat.dispatchEvent(
+      new CustomEvent("change", { detail: { value: "Billing" } })
+    );
+    const subject = byLabel(el, "lightning-input", "What's the problem?");
+    subject.value = "Leaking tap";
+    subject.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    byLabel(el, "lightning-button", "Send request").click();
+    await flush();
+    expect(createRequest).toHaveBeenCalledTimes(1);
+    expect(createRequest.mock.calls[0][0].category).toBe("Billing");
   });
 });

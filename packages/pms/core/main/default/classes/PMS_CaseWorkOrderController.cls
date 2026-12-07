@@ -66,7 +66,9 @@ public with sharing class PMS_CaseWorkOrderController {
       for (Account a : [
         SELECT Id, Name
         FROM Account
-        WHERE PMS_Party_Role__c INCLUDES ('Vendor')
+        WHERE
+          PMS_Party_Role__c INCLUDES ('Vendor')
+          AND PMS_Vendor_Inactive__c = FALSE
         WITH USER_MODE
         ORDER BY Name
         LIMIT :VENDOR_LIMIT

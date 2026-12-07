@@ -733,9 +733,12 @@ public without sharing class PMS_PublicBookingController {
           'There is nothing left to pay for this booking.'
         );
       }
+      PMS_StripeCheckout.Options opts = new PMS_StripeCheckout.Options();
+      opts.bookingSite = true; // success and cancel return to the booking page with ?pay=...&s=<session>
       PMS_StripeCheckout.Result r = PMS_StripeCheckout.createForVerifiedInvoice(
         invs[0].Id,
-        PMS_WebBookingHold.CHECKOUT_EXPIRY_MINUTES
+        PMS_WebBookingHold.CHECKOUT_EXPIRY_MINUTES,
+        opts
       );
       PMS_CheckoutSessions.flush();
       PayLink p = new PayLink();
@@ -745,6 +748,29 @@ public without sharing class PMS_PublicBookingController {
       return p;
     } catch (Exception e) {
       throw handled(e, appointment);
+    }
+  }
+
+  /**
+   * The guest followed an emailed retry link (?retry=<token>): returns a new Stripe Checkout URL. The token is
+   * single use and expires with the booking hold. Callout before DML is handled inside the service.
+   */
+  @AuraEnabled
+  public static String retryPayment(String token) {
+    try {
+      return PMS_PaymentRetryService.retry(token);
+    } catch (Exception e) {
+      throw handled(e);
+    }
+  }
+
+  /** success | declined | expired | pending for the Checkout session the guest returned from. */
+  @AuraEnabled
+  public static String getPaymentOutcome(String sessionId) {
+    try {
+      return PMS_PaymentRetryService.outcome(sessionId);
+    } catch (Exception e) {
+      throw handled(e);
     }
   }
 

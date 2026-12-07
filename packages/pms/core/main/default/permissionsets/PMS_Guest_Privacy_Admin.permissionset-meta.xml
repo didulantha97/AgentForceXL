@@ -14,6 +14,21 @@
     </customPermissions>
     <fieldPermissions>
         <editable>false</editable>
+        <field>PMS_Invoice__c.Credit_Note_For__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>PMS_Invoice__c.Credit_Reason__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>PMS_Charge__c.Credit_For_Charge__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
         <field>Contact.PMS_Anonymised__c</field>
         <readable>true</readable>
     </fieldPermissions>

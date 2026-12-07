@@ -4,7 +4,12 @@
     <header class="header" aria-label={labels.siteHeaderAria}>
       <div class="header-inner">
         <a class="brand" href={homeUrl}>
-          <span class="wordmark">{brand}</span>
+          <template lwc:if={safeLogoUrl}>
+            <img class="logo" src={safeLogoUrl} alt={logoAltText} />
+          </template>
+          <template lwc:else>
+            <span class="wordmark">{brand}</span>
+          </template>
           <template lwc:if={accentDotOn}>
             <span class="dot" aria-hidden="true"></span>
           </template>

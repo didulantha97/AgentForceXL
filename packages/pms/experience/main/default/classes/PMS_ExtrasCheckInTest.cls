@@ -66,9 +66,13 @@ private class PMS_ExtrasCheckInTest {
   }
 
   private static String errorOf(System.Callable c) {
+    // An uncaught Aura exception rolls the whole request back in production; a test that catches it
+    // stays in one transaction, so roll back to the savepoint to model the same thing.
+    Savepoint sp = Database.setSavepoint();
     try {
       c.call('run', null);
     } catch (Exception e) {
+      Database.rollback(sp);
       return e.getMessage();
     }
     return null;
@@ -373,9 +377,7 @@ private class PMS_ExtrasCheckInTest {
     ContentDocumentLink l = [
       SELECT LinkedEntityId, Visibility, ShareType
       FROM ContentDocumentLink
-      WHERE
-        ContentDocumentId = :ci.ID_File_Id__c
-        AND LinkedEntity.Type = 'PMS_Check_In__c'
+      WHERE LinkedEntityId = :ci.Id AND ContentDocumentId = :ci.ID_File_Id__c
     ];
     Assert.areEqual('InternalUsers', l.Visibility);
     Assert.areEqual(
@@ -388,9 +390,7 @@ private class PMS_ExtrasCheckInTest {
       [
         SELECT COUNT()
         FROM ContentDocumentLink
-        WHERE
-          ContentDocumentId = :ci.ID_File_Id__c
-          AND LinkedEntity.Type = 'PMS_Check_In__c'
+        WHERE LinkedEntityId = :ci.Id AND ContentDocumentId = :ci.ID_File_Id__c
       ]
     );
   }
@@ -656,12 +656,12 @@ private class PMS_ExtrasCheckInTest {
       WHERE Booking__c = :b.Id
     ];
     Id doc = ci.ID_File_Id__c;
-    Datetime end = Datetime.now()
+    Datetime endAt = Datetime.now()
       .addDays(-(PMS_IdRetentionBatch.retentionDays() + 5));
     update new PMS_Booking__c(
       Id = b.Id,
-      Start__c = end.addDays(-3),
-      End__c = end
+      Start__c = endAt.addDays(-3),
+      End__c = endAt
     );
     update new PMS_Check_In__c(
       Id = ci.Id,
@@ -682,5 +682,69 @@ private class PMS_ExtrasCheckInTest {
       [SELECT ID_File_Id__c FROM PMS_Check_In__c WHERE Id = :ci.Id]
       .ID_File_Id__c
     );
+  }
+
+  @isTest
+  static void guestLinkReportsClosedCheckInAndHidesUnexpectedErrors() {
+    PMS_Booking__c b = readyStay();
+    String key = [SELECT Check_In_Key__c FROM PMS_Booking__c WHERE Id = :b.Id]
+    .Check_In_Key__c;
+    PMS_GuestCheckInController.GuestView open = PMS_GuestCheckInController.getCheckIn(
+      b.Id,
+      key
+    );
+    Assert.isNotNull(open.checkIn);
+    Assert.isNull(open.message);
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
+    PMS_GuestCheckInController.GuestView closed = PMS_GuestCheckInController.getCheckIn(
+      b.Id,
+      key
+    );
+    Assert.isNull(closed.checkIn);
+    Assert.isTrue(closed.message.contains('closed'), closed.message);
+    // malformed JSON is not a PMS_Exception: the guest gets the generic message, not internals
+    try {
+      PMS_GuestCheckInController.submitCheckIn(b.Id, key, 'not json');
+      Assert.fail('bad form');
+    } catch (AuraHandledException e) {
+      Assert.isNotNull(e.getMessage());
+      Assert.isFalse(e.getMessage().contains('Unexpected'), e.getMessage());
+    }
+    Assert.areEqual(0, [SELECT COUNT() FROM PMS_Check_In__c]);
+  }
+
+  @isTest
+  static void guestLinkRemovesAnExtraAndRefusesWrongKeyOnSubmit() {
+    PMS_Booking__c b = stay(3, 2);
+    String key = PMS_CheckInService.newKey();
+    update new PMS_Booking__c(Id = b.Id, Check_In_Key__c = key);
+    PMS_Extra__c x = extra('Parking', 'Per Stay', 20);
+    x.Bookable_At__c = 'Check-in';
+    update x;
+    PMS_GuestCheckInController.addExtras(b.Id, key, sel(x.Id, 1));
+    PMS_ExtraRows.BookingExtras v = PMS_GuestCheckInController.removeExtra(
+      b.Id,
+      key,
+      x.Id
+    );
+    Assert.areEqual(0, v.offers[0].qtyOnBooking);
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Charge__c
+        WHERE Extra__c = :x.Id AND Status__c != 'Void'
+      ]
+    );
+    try {
+      PMS_GuestCheckInController.submitCheckIn(
+        b.Id,
+        '1'.repeat(64),
+        form(new Map<String, Object>())
+      );
+      Assert.fail('wrong key');
+    } catch (AuraHandledException e) {
+      Assert.isTrue(e.getMessage().contains('not valid'), e.getMessage());
+    }
   }
 }

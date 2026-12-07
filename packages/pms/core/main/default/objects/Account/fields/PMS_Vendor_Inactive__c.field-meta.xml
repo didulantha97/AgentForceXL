@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>PMS_Vendor_Inactive__c</fullName>
+    <label>Inactive Vendor</label>
+    <description
+  >Tick to stop offering this vendor when creating work orders. Inverted so existing vendors stay listed.</description>
+    <defaultValue>false</defaultValue>
+    <type>Checkbox</type>
+</CustomField>

@@ -224,6 +224,7 @@ public inherited sharing class PMS_BillingService {
     }
     Map<Id, Decimal> net = new Map<Id, Decimal>();
     Map<Id, Decimal> tax = new Map<Id, Decimal>();
+    Set<Id> hasLines = new Set<Id>();
     for (PMS_Charge__c c : [
       SELECT Invoice__c, Quantity__c, Unit_Price__c, Tax_Rate__c
       FROM PMS_Charge__c
@@ -232,6 +233,7 @@ public inherited sharing class PMS_BillingService {
       Decimal n = nz(c.Quantity__c) * nz(c.Unit_Price__c);
       add(net, c.Invoice__c, n);
       add(tax, c.Invoice__c, n * nz(c.Tax_Rate__c) / 100);
+      hasLines.add(c.Invoice__c);
     }
     Map<Id, Decimal> paid = new Map<Id, Decimal>();
     for (PMS_Payment__c p : [
@@ -243,17 +245,43 @@ public inherited sharing class PMS_BillingService {
     }
     List<PMS_Invoice__c> updates = new List<PMS_Invoice__c>();
     for (PMS_Invoice__c inv : [
-      SELECT Id, Status__c, Due_Date__c
+      SELECT
+        Id,
+        Status__c,
+        Due_Date__c,
+        Subtotal__c,
+        Tax_Total__c,
+        Credit_Note_For__c
       FROM PMS_Invoice__c
       WHERE Id IN :invoiceIds
     ]) {
+      Boolean isCredit = inv.Credit_Note_For__c != null;
       Decimal subtotal = get(net, inv.Id).setScale(2);
       Decimal taxTotal = get(tax, inv.Id).setScale(2);
       Decimal amountPaid = get(paid, inv.Id).setScale(2);
+      if (
+        !isCredit &&
+        !hasLines.contains(inv.Id) &&
+        PMS_FinanceTriggerHandler.LOCKED_INVOICE.contains(inv.Status__c)
+      ) {
+        // No live lines (all voided or unlinked): never wipe the money of an issued invoice.
+        subtotal = nz(inv.Subtotal__c);
+        taxTotal = nz(inv.Tax_Total__c);
+      }
+      if (
+        isCredit &&
+        inv.Tax_Total__c != null &&
+        (taxTotal - inv.Tax_Total__c).abs() <= 0.05
+      ) {
+        // The credit service sets the exact VAT (oere absorbed on the last line); keep it.
+        taxTotal = inv.Tax_Total__c;
+      }
       inv.Subtotal__c = subtotal;
       inv.Tax_Total__c = taxTotal;
       inv.Amount_Paid__c = amountPaid;
-      if (
+      if (isCredit) {
+        // a credit note is issued once and stays Issued; Void is still honoured
+      } else if (
         inv.Status__c != 'Void' &&
         inv.Status__c != 'Credited' &&
         inv.Status__c != 'Draft'
@@ -275,7 +303,13 @@ public inherited sharing class PMS_BillingService {
       }
       updates.add(inv);
     }
-    update updates;
+    Boolean previous = PMS_FinanceTriggerHandler.allowTotals;
+    PMS_FinanceTriggerHandler.allowTotals = true; // the finance guard lets derived totals through
+    try {
+      update updates;
+    } finally {
+      PMS_FinanceTriggerHandler.allowTotals = previous;
+    }
   }
 
   public static void recalcBookings(Set<Id> bookingIds) {
@@ -303,6 +337,9 @@ public inherited sharing class PMS_BillingService {
         AND (Booking__c IN :bookingIds
         OR Invoice__r.Booking__c IN :bookingIds)
     ]) {
+      if (p.Payment_Type__c == 'Credit Allocation') {
+        continue; // settles an invoice against its credit note; the booking total already dropped by the credit
+      }
       Id bId = p.Booking__c != null ? p.Booking__c : p.Invoice__r.Booking__c;
       add(paid, bId, signedAmount(p));
     }

@@ -48,6 +48,14 @@
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
+.logo {
+  display: block;
+  max-height: 40px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
 .dot {
   width: 8px;
   height: 8px;

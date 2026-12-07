@@ -12,6 +12,11 @@ trigger PMS_ChargeTrigger on PMS_Charge__c(
   }
   if (Trigger.isBefore) {
     PMS_Entitlements.guardWrites(); // suspended: read-only
+    if (Trigger.isUpdate) {
+      PMS_FinanceTriggerHandler.guardCharges(Trigger.new, Trigger.oldMap);
+    } else if (Trigger.isDelete) {
+      PMS_FinanceTriggerHandler.guardCharges(null, Trigger.oldMap);
+    }
     return;
   }
   PMS_FinanceTriggerHandler.onCharges(Trigger.new, Trigger.old);

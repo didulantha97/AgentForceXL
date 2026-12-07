@@ -39,7 +39,13 @@ const run = async (apexResult) => {
   await flush();
   return el;
 };
+const realLocation = window.location;
+beforeEach(() => {
+  delete window.location;
+  window.location = { href: "", search: "", pathname: "/s/ForgotPassword" };
+});
 afterEach(() => {
+  window.location = realLocation;
   while (document.body.firstChild)
     document.body.removeChild(document.body.firstChild);
   jest.clearAllMocks();
@@ -81,5 +87,75 @@ describe("c-pms-forgot-password", () => {
     });
     document.body.appendChild(el);
     expect(q(el, ".back a").getAttribute("href")).toBe("/s/login");
+  });
+
+  it("navigates to Check Password after submit, for success and failure alike", async () => {
+    await run(undefined);
+    expect(window.location.href).toBe("/s/CheckPasswordResetEmail");
+    window.location.href = "";
+    await run("error");
+    expect(window.location.href).toBe("/s/CheckPasswordResetEmail");
+  });
+
+  it("uses a custom checkEmailUrl but never an unsafe one", async () => {
+    const go = async (checkEmailUrl) => {
+      forgotPassword.mockResolvedValue(undefined);
+      const el = createElement("c-pms-forgot-password", {
+        is: PmsForgotPassword
+      });
+      el.checkEmailUrl = checkEmailUrl;
+      document.body.appendChild(el);
+      const u = q(el, "[id^=pms-username]");
+      u.value = "a@b.com";
+      u.dispatchEvent(new CustomEvent("input"));
+      await flush();
+      q(el, "form").dispatchEvent(
+        new CustomEvent("submit", { cancelable: true })
+      );
+      await flush();
+    };
+    await go("/check");
+    expect(window.location.href).toBe("/s/check");
+    await go("//evil.com");
+    expect(window.location.href).toBe("/s/CheckPasswordResetEmail");
+  });
+
+  it("ignores a second submit while the first is running", async () => {
+    let resolve;
+    forgotPassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    const el = createElement("c-pms-forgot-password", {
+      is: PmsForgotPassword
+    });
+    document.body.appendChild(el);
+    const u = q(el, "[id^=pms-username]");
+    u.value = "a@b.com";
+    u.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    const fire = () =>
+      q(el, "form").dispatchEvent(
+        new CustomEvent("submit", { cancelable: true })
+      );
+    fire();
+    await flush();
+    expect(q(el, "button.submit").disabled).toBe(true);
+    fire();
+    await flush();
+    expect(forgotPassword).toHaveBeenCalledTimes(1);
+    resolve();
+    await flush();
+  });
+
+  it("marks an empty email invalid for assistive tech", async () => {
+    const el = createElement("c-pms-forgot-password", {
+      is: PmsForgotPassword
+    });
+    document.body.appendChild(el);
+    q(el, "form").dispatchEvent(
+      new CustomEvent("submit", { cancelable: true })
+    );
+    await flush();
+    expect(q(el, "[id^=pms-username]").getAttribute("aria-invalid")).toBe(
+      "true"
+    );
   });
 });

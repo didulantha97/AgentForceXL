@@ -32,6 +32,11 @@
                 <default>false</default>
                 <label>Staff</label>
             </value>
+            <value>
+                <fullName>Credit Note</fullName>
+                <default>false</default>
+                <label>Credit Note</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

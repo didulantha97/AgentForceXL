@@ -61,15 +61,16 @@ export default class PmsLoginForm extends LightningElement {
     return this.formIntro || LABELS.loginIntro;
   }
   get forgotHref() {
-    return isSafeLink(this.forgotPasswordUrl, true)
-      ? this.forgotPasswordUrl
-      : `${basePath}/ForgotPassword`;
+    return withBase(this.forgotPasswordUrl) || `${basePath}/ForgotPassword`;
   }
   get guestHref() {
     return withBase(this.guestUrl);
   }
   get hasGuest() {
     return !!this.guestHref;
+  }
+  get usernameInvalid() {
+    return this.failed ? "true" : "false";
   }
   get passwordType() {
     return this.showPassword ? "text" : "password";

@@ -92,6 +92,9 @@ public without sharing class PMS_WorkOrderService {
           w.Priority__c = c.Priority;
         }
       }
+      if (oldMap == null && w.Priority__c == null) {
+        w.Priority__c = 'Medium'; // no field default, so flows, the agent and data loads reach this branch
+      }
       if (
         String.isBlank(w.Currency_Code__c) &&
         w.Site__c != null &&
@@ -180,7 +183,7 @@ public without sharing class PMS_WorkOrderService {
       );
     }
     List<Account> vendors = [
-      SELECT Id
+      SELECT Id, PMS_Vendor_Inactive__c
       FROM Account
       WHERE Id = :vendorAccountId AND PMS_Party_Role__c INCLUDES ('Vendor')
       WITH USER_MODE
@@ -189,12 +192,15 @@ public without sharing class PMS_WorkOrderService {
     if (vendors.isEmpty()) {
       throw new PMS_Exception('Choose an account that is marked as a vendor.');
     }
+    if (vendors[0].PMS_Vendor_Inactive__c == true) {
+      throw new PMS_Exception(
+        'That vendor is marked inactive. Choose another vendor.'
+      );
+    }
     PMS_Work_Order__c wo = new PMS_Work_Order__c(
       Case__c = caseId,
       Vendor_Account__c = vendorAccountId
     );
-    // The Priority picklist default (Medium) is applied before the trigger runs, so beforeWorkOrders never
-    // sees null and cannot copy the Case value. Set it here so the Case priority wins.
     if (
       c.Priority != null &&
       new Set<String>{ 'Low', 'Medium', 'High' }.contains(c.Priority)

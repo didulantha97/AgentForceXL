@@ -84,6 +84,20 @@ describe("c-pms-create-work-order", () => {
     expect(q(el, '[role="alert"]')).toBeNull();
   });
 
+  it("filters the vendor list from the search box", async () => {
+    getContext.mockResolvedValue(ctx);
+    const el = await mount();
+    const search = q(el, "lightning-input");
+    search.value = "spark";
+    search.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    expect(q(el, "lightning-combobox").options).toEqual([ctx.vendors[1]]);
+    search.value = "";
+    search.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    expect(q(el, "lightning-combobox").options).toEqual(ctx.vendors);
+  });
+
   it("keeps Create disabled until a vendor is chosen", async () => {
     getContext.mockResolvedValue(ctx);
     const el = await mount();

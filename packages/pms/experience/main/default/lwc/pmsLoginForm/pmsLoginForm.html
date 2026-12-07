@@ -12,7 +12,13 @@
     accent-color={accentColor}
   >
     <form class="pms-form form" onsubmit={handleSubmit} novalidate>
-      <div class="alert-region" role="alert">
+      <div
+        class="alert-region"
+        id="pms-login-error"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      >
         <template lwc:if={failed}>
           <p class="alert">{labels.loginError}</p>
         </template>
@@ -21,6 +27,8 @@
         <label class="label" for="pms-username">{labels.loginEmail}</label>
         <input
           id="pms-username"
+          aria-invalid={usernameInvalid}
+          aria-describedby="pms-login-error"
           class="pms-input"
           type="email"
           name="username"
@@ -38,6 +46,8 @@
         <div class="pw-row">
           <input
             id="pms-password"
+            aria-invalid={usernameInvalid}
+            aria-describedby="pms-login-error"
             class="pms-input"
             type={passwordType}
             name="password"

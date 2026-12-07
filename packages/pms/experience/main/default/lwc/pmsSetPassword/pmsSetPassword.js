@@ -41,6 +41,9 @@ export default class PmsSetPassword extends LightningElement {
   get introText() {
     return this.formIntro || LABELS.setPwIntro;
   }
+  get invalidAttr() {
+    return this.error ? "true" : "false";
+  }
   get submitText() {
     return this.busy ? LABELS.setPwSaving : LABELS.setPwSubmit;
   }

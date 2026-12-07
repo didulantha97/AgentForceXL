@@ -20,6 +20,18 @@
       />
             <property name="subtitle" type="String" label="Subtitle" />
             <property
+        name="logoUrl"
+        type="String"
+        label="Logo URL (https)"
+        description="Optional. An https:// link or a site-relative /path to your logo image. Replaces the brand name text in the header. Other links are ignored."
+      />
+            <property
+        name="logoAlt"
+        type="String"
+        label="Logo description"
+        description="Alternative text for the logo, for accessibility. Defaults to the brand name."
+      />
+            <property
         name="navMenuName"
         type="String"
         label="Header navigation menu (name)"

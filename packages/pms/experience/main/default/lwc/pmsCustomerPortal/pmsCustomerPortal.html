@@ -304,6 +304,12 @@
                     placeholder="Where is it, when did it start, anything we should know?"
                   ></lightning-textarea>
                   <lightning-combobox
+                    label="Category"
+                    value={category}
+                    options={categoryOptions}
+                    onchange={handleCategory}
+                  ></lightning-combobox>
+                  <lightning-combobox
                     label="Which booking is it about?"
                     value={bookingId}
                     options={bookingOptions}
