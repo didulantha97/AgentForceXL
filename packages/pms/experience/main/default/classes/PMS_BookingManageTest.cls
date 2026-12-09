@@ -2036,11 +2036,91 @@ private class PMS_BookingManageTest {
       onCn,
       'the credit note carries the same allocations'
     );
+
     PMS_ExperienceTestFactory.num(
       -cn.Total__c - onCn,
       -cn.Balance__c,
       'the credit note balance is what is left to refund'
     );
+  }
+
+  // 200+ settled Manual bookings, all older than the Pending one, must not starve it (two separate queries)
+  @isTest
+  static void sweepStillRetriesAPendingBookingBehindMoreThan200OlderSettledManualBookings() {
+    PMS_Booking__c pending = pendingRefund(100);
+    update new PMS_Booking__c(
+      Id = pending.Id,
+      Refund_Scope__c = 'rf-' + pending.Id + '-1893456000000',
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45)
+    );
+    PMS_ExperienceTestFactory.Hotel h = loadHotel();
+    Id room = [SELECT Id FROM PMS_Space__c LIMIT 1].Id;
+    Integer manualCount = 205;
+    List<PMS_Booking__c> manuals = new List<PMS_Booking__c>();
+    for (Integer i = 0; i < manualCount; i++) {
+      Date d = Date.today().addDays(60 + i);
+      manuals.add(
+        new PMS_Booking__c(
+          RecordTypeId = PMS_ModuleConfig.bookingRecordTypeId('Hotel'),
+          Site__c = h.site.Id,
+          Space__c = room,
+          Account__c = h.guestAccount.Id,
+          Primary_Contact__c = h.guest.Id,
+          Start__c = PMS_DateUtil.toDatetime(
+            d,
+            Time.newInstance(15, 0, 0, 0),
+            'Europe/Stockholm'
+          ),
+          End__c = PMS_DateUtil.toDatetime(
+            d.addDays(1),
+            Time.newInstance(11, 0, 0, 0),
+            'Europe/Stockholm'
+          ),
+          Status__c = 'Confirmed',
+          Refund_Status__c = 'Manual',
+          Refund_Requested__c = 100,
+          Refund_Scope__c = 'chg-x',
+          Refund_Pending_Since__c = Datetime.now().addDays(-20)
+        )
+      );
+    }
+    insert manuals;
+    List<PMS_Payment__c> refunds = new List<PMS_Payment__c>();
+    for (PMS_Booking__c m : manuals) {
+      refunds.add(
+        new PMS_Payment__c(
+          Booking__c = m.Id,
+          Account__c = h.guestAccount.Id,
+          Amount__c = 100,
+          Payment_Type__c = 'Refund',
+          Method__c = 'Bank Transfer',
+          Status__c = 'Succeeded',
+          Received_Date__c = Date.today()
+        )
+      );
+    }
+    insert refunds; // every Manual booking is fully recorded, so it is settled
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(1, m.calls.size(), 'only the Pending booking is retried');
+    Assert.areEqual(
+      1,
+      [SELECT Refund_Attempts__c FROM PMS_Booking__c WHERE Id = :pending.Id]
+      .Refund_Attempts__c,
+      'the Pending booking was picked up and counted an attempt'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Booking__c
+        WHERE Refund_Status__c = 'Manual' AND Refund_Attempts__c > 0
+      ],
+      'settled Manual bookings are left alone'
+    );
+    Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId IN :manuals]);
   }
 
   // ---------------------------------------------------------------- over-refund guard and sweep key expiry

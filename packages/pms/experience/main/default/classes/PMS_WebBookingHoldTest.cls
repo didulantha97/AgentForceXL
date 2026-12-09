@@ -367,4 +367,83 @@ private class PMS_WebBookingHoldTest {
     );
     Assert.areEqual('Cancelled', holds()[0].Status__c);
   }
+
+  // (f) one invoice fails for a reason other than "nothing to credit": only its own credit is rolled back and its
+  // hold stays Tentative (blocked); the other holds in the same run are still released.
+  // The failure is forced with data: a second invoice on the first hold with no Account, which the credit
+  // note (it copies the account) cannot be issued for.
+  @isTest
+  static void aFailingCreditRollsBackAndBlocksItsHoldWhileOthersAreStillReleased() {
+    List<PMS_Booking__c> all = holds();
+    PMS_Booking__c bad = all[0];
+    Id acct = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :bad.Id]
+    .Account__c;
+    PMS_Invoice__c broken = new PMS_Invoice__c(
+      RecordTypeId = PMS_ModuleConfig.invoiceRecordTypeId(
+        PMS_ModuleConfig.HOTEL
+      ),
+      Account__c = null,
+      Booking__c = bad.Id,
+      Issue_Date__c = Date.today(),
+      Due_Date__c = Date.today(),
+      Currency_Code__c = 'SEK',
+      Subtotal__c = 0,
+      Tax_Total__c = 0,
+      Amount_Paid__c = 0,
+      Status__c = 'Issued'
+    );
+    insert broken;
+    insert new PMS_Charge__c(
+      Booking__c = bad.Id,
+      Account__c = acct,
+      Invoice__c = broken.Id,
+      Charge_Type__c = 'Room Night',
+      Description__c = 'broken',
+      Quantity__c = 1,
+      Unit_Price__c = 500,
+      Tax_Rate__c = 12,
+      Service_Date__c = PMS_ExperienceTestFactory.futureMonday(),
+      Status__c = 'Invoiced'
+    );
+    age(bad, 120);
+    age(all[1], 120);
+    age(all[2], 120);
+    Test.startTest();
+    Integer released = PMS_WebBookingHold.releaseExpired();
+    Test.stopTest();
+    Assert.areEqual(
+      2,
+      released,
+      'the two healthy holds are released, the failing one is not'
+    );
+    Map<Id, PMS_Booking__c> after = new Map<Id, PMS_Booking__c>(holds());
+    Assert.areEqual(
+      'Tentative',
+      after.get(bad.Id).Status__c,
+      'blocked, not cancelled'
+    );
+    Assert.areEqual('Cancelled', after.get(all[1].Id).Status__c);
+    Assert.areEqual('Cancelled', after.get(all[2].Id).Status__c);
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Credit_Note_For__c = :broken.Id
+      ],
+      'the failed credit was rolled back: no credit note for the broken invoice'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Charge__c
+        WHERE Invoice__r.Credit_Note_For__c = :broken.Id
+      ],
+      'no orphan credit lines'
+    );
+    Assert.areEqual(1, creditNotes(new Set<Id>{ all[1].Id }));
+    Assert.areEqual(1, creditNotes(new Set<Id>{ all[2].Id }));
+    Assert.isFalse(PMS_WebBookingHold.releasing, 'the flag is reset');
+  }
 }
