@@ -167,7 +167,9 @@ private class PMS_HomeControllerTest {
     for (PMS_Invoice__c inv : invs) {
       inv.Due_Date__c = Date.today().addDays(-40);
     }
+    PMS_CreditNoteService.bypass = true;
     update invs;
+    PMS_CreditNoteService.bypass = false;
     if (!invs.isEmpty()) {
       insert new PMS_Payment__c(
         Invoice__c = invs[0].Id,
@@ -381,6 +383,59 @@ private class PMS_HomeControllerTest {
     }
     Assert.isTrue(
       PMS_HomeController.partsFor('Admin', true).contains('dashboard')
+    );
+  }
+
+  /** Total of the "Money received" chart. */
+  private static Decimal revenueTotal() {
+    Decimal t = 0;
+    for (
+      PMS_HomeController.Chart ch : PMS_HomeController.getHome('Hotel', null)
+        .charts
+    ) {
+      if (ch.key == 'revenue') {
+        for (Decimal v : ch.values) {
+          t += v;
+        }
+      }
+    }
+    return t;
+  }
+
+  @isTest
+  static void creditAllocationIsNotCashInTheRevenueChart() {
+    PMS_Booking__c b = [SELECT Id, Account__c FROM PMS_Booking__c LIMIT 1];
+    insert new PMS_Payment__c(
+      Booking__c = b.Id,
+      Account__c = b.Account__c,
+      Amount__c = 700,
+      Status__c = 'Succeeded',
+      Payment_Type__c = 'Payment',
+      Method__c = 'Card',
+      Received_Date__c = Date.today()
+    );
+    insert new PMS_Payment__c(
+      Booking__c = b.Id,
+      Account__c = b.Account__c,
+      Amount__c = 500,
+      Status__c = 'Succeeded',
+      Payment_Type__c = 'Credit Allocation',
+      Method__c = 'Other',
+      Received_Date__c = Date.today()
+    );
+    // One getHome call per limits context: each loads every home chart. The 500 allocation must add nothing.
+    Test.startTest();
+    Decimal after = revenueTotal();
+    Integer soql = Limits.getQueries();
+    Test.stopTest();
+    PMS_TestDataFactory.num(
+      700,
+      after,
+      'the payment counts, the credit allocation is not cash'
+    );
+    Assert.isTrue(
+      soql < 60,
+      'one home load (with all test data) used ' + soql + ' queries'
     );
   }
 }

@@ -237,11 +237,23 @@ public inherited sharing class PMS_BillingService {
     }
     Map<Id, Decimal> paid = new Map<Id, Decimal>();
     for (PMS_Payment__c p : [
-      SELECT Invoice__c, Amount__c, Payment_Type__c
+      SELECT
+        Invoice__c,
+        Amount__c,
+        Payment_Type__c,
+        Invoice__r.Credit_Note_For__c
       FROM PMS_Payment__c
       WHERE Invoice__c IN :invoiceIds AND Status__c = 'Succeeded'
     ]) {
-      add(paid, p.Invoice__c, signedAmount(p));
+      Decimal signed = signedAmount(p);
+      if (
+        p.Payment_Type__c == 'Credit Allocation' &&
+        p.Invoice__r != null &&
+        p.Invoice__r.Credit_Note_For__c != null
+      ) {
+        signed = -signed; // on a credit note (negative total) the allocation offsets it: -amount
+      }
+      add(paid, p.Invoice__c, signed);
     }
     List<PMS_Invoice__c> updates = new List<PMS_Invoice__c>();
     for (PMS_Invoice__c inv : [

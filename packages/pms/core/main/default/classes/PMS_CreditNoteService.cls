@@ -11,7 +11,12 @@
  */
 @NamespaceAccessible
 public inherited sharing class PMS_CreditNoteService {
-  /** Only this service sets it: lets it write money fields the finance guard otherwise locks. */
+  /**
+   * Lets the caller write what the finance guard otherwise locks (money fields, voiding Invoiced charges,
+   * moving an issued invoice to Void/Credited/Draft, deletes). Set only around the call and restore it
+   * afterwards (this service, and the demo-data reset).
+   */
+  @NamespaceAccessible
   public static Boolean bypass = false;
 
   /**
@@ -22,8 +27,46 @@ public inherited sharing class PMS_CreditNoteService {
   @NamespaceAccessible
   public static Boolean systemMode = false;
 
-  private static AccessLevel level() {
-    return systemMode ? AccessLevel.SYSTEM_MODE : AccessLevel.USER_MODE;
+  /**
+   * System mode skips CRUD and FLS but not sharing, so in system mode the queries and DML run in a
+   * without-sharing inner class: guest, portal and scheduled callers work whatever the caller's sharing.
+   * Staff (user mode) keep the running user's sharing.
+   */
+  private without sharing class SystemRunner {
+    List<SObject> query(String soql, Map<String, Object> binds) {
+      return Database.queryWithBinds(soql, binds, AccessLevel.SYSTEM_MODE);
+    }
+    void doInsert(List<SObject> rows) {
+      Database.insert(rows, AccessLevel.SYSTEM_MODE);
+    }
+    void doUpdate(List<SObject> rows) {
+      Database.update(rows, AccessLevel.SYSTEM_MODE);
+    }
+  }
+
+  private static List<SObject> runQuery(
+    String soql,
+    Map<String, Object> binds
+  ) {
+    return systemMode
+      ? new SystemRunner().query(soql, binds)
+      : Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
+  }
+
+  private static void runInsert(List<SObject> rows) {
+    if (systemMode) {
+      new SystemRunner().doInsert(rows);
+    } else {
+      Database.insert(rows, AccessLevel.USER_MODE);
+    }
+  }
+
+  private static void runUpdate(List<SObject> rows) {
+    if (systemMode) {
+      new SystemRunner().doUpdate(rows);
+    } else {
+      Database.update(rows, AccessLevel.USER_MODE);
+    }
   }
 
   @NamespaceAccessible
@@ -77,11 +120,10 @@ public inherited sharing class PMS_CreditNoteService {
         'An invoice is required to issue a credit note.'
       );
     }
-    List<PMS_Invoice__c> found = Database.queryWithBinds(
+    List<PMS_Invoice__c> found = (List<PMS_Invoice__c>) runQuery(
       'SELECT Id, Status__c, Account__c, Booking__c, Project__c, Matter__c, Currency_Code__c, ' +
       'Credit_Note_For__c, Balance__c FROM PMS_Invoice__c WHERE Id = :invoiceId LIMIT 1 FOR UPDATE',
-      new Map<String, Object>{ 'invoiceId' => invoiceId },
-      level()
+      new Map<String, Object>{ 'invoiceId' => invoiceId }
     );
     if (found.isEmpty()) {
       throw new CreditException('The invoice was not found.');
@@ -157,7 +199,7 @@ public inherited sharing class PMS_CreditNoteService {
       Credit_Note_For__c = orig.Id,
       Credit_Reason__c = cut(reason, 255)
     );
-    Database.insert(cn, level());
+    runInsert(new List<SObject>{ cn });
 
     List<PMS_Charge__c> credits = new List<PMS_Charge__c>();
     for (Line l : lines) {
@@ -184,7 +226,7 @@ public inherited sharing class PMS_CreditNoteService {
         )
       );
     }
-    Database.insert(credits, level()); // the charge trigger totals the credit note and the booking
+    runInsert(credits); // the charge trigger totals the credit note and the booking
 
     Decimal gross = (targetNet + targetTax).setScale(2, RoundingMode.HALF_UP);
     Boolean previous = bypass;
@@ -195,39 +237,56 @@ public inherited sharing class PMS_CreditNoteService {
         Subtotal__c = -targetNet,
         Tax_Total__c = -targetTax
       );
-      Database.update(totals, level());
+      runUpdate(new List<SObject>{ totals });
     } finally {
       bypass = previous;
     }
 
     Decimal balance = orig.Balance__c == null ? 0 : orig.Balance__c;
     if (balance > 0 && gross > 0) {
-      PMS_Payment__c alloc = new PMS_Payment__c(
-        Invoice__c = orig.Id,
-        Account__c = orig.Account__c,
-        Booking__c = orig.Booking__c,
-        Amount__c = Math.min(gross, balance),
-        Payment_Type__c = 'Credit Allocation',
-        Status__c = 'Succeeded',
-        Method__c = 'Other',
-        Received_Date__c = Date.today(),
-        Gateway_Reference__c = String.valueOf(cn.Id)
+      Decimal allocated = Math.min(gross, balance);
+      // The same amount is posted on the invoice and on the credit note, so both net to zero.
+      // The credit-note side reads as negative in PMS_BillingService.signedAmount.
+      runInsert(
+        new List<PMS_Payment__c>{
+          allocation(orig.Id, orig, allocated, String.valueOf(cn.Id)),
+          allocation(cn.Id, orig, allocated, String.valueOf(cn.Id) + ':cn')
+        }
       );
-      Database.insert(alloc, level());
     }
     return cn.Id;
+  }
+
+  /** A Credit Allocation payment (always positive) on the given invoice. */
+  @NamespaceAccessible
+  public static PMS_Payment__c allocation(
+    Id invoiceId,
+    PMS_Invoice__c orig,
+    Decimal amount,
+    String reference
+  ) {
+    return new PMS_Payment__c(
+      Invoice__c = invoiceId,
+      Account__c = orig.Account__c,
+      Booking__c = orig.Booking__c,
+      Amount__c = amount.setScale(2, RoundingMode.HALF_UP),
+      Payment_Type__c = 'Credit Allocation',
+      Status__c = 'Succeeded',
+      Method__c = 'Other',
+      Received_Date__c = Date.today(),
+      Gateway_Reference__c = reference
+    );
   }
 
   private static List<Line> loadLines(Id invoiceId) {
     List<Line> lines = new List<Line>();
     Map<Id, Line> byId = new Map<Id, Line>();
     for (
-      PMS_Charge__c c : (List<PMS_Charge__c>) Database.queryWithBinds(
+      PMS_Charge__c c : (List<PMS_Charge__c>) runQuery(
         'SELECT Id, Booking__c, Account__c, Project__c, Matter__c, Charge_Type__c, Description__c, ' +
           'Quantity__c, Unit_Price__c, Tax_Rate__c, Service_Date__c FROM PMS_Charge__c ' +
           'WHERE Invoice__c = :invoiceId AND Status__c = \'Invoiced\' ORDER BY CreatedDate, Id',
-        new Map<String, Object>{ 'invoiceId' => invoiceId },
-        level()
+        new Map<String, Object>{ 'invoiceId' => invoiceId }
       )
     ) {
       Line l = new Line();
@@ -241,11 +300,10 @@ public inherited sharing class PMS_CreditNoteService {
     }
     Set<Id> originalIds = byId.keySet();
     for (
-      PMS_Charge__c cr : (List<PMS_Charge__c>) Database.queryWithBinds(
+      PMS_Charge__c cr : (List<PMS_Charge__c>) runQuery(
         'SELECT Credit_For_Charge__c, Quantity__c, Unit_Price__c FROM PMS_Charge__c ' +
         'WHERE Credit_For_Charge__c IN :originalIds AND Status__c != \'Void\'',
-        new Map<String, Object>{ 'originalIds' => originalIds },
-        level()
+        new Map<String, Object>{ 'originalIds' => originalIds }
       )
     ) {
       Line l = byId.get(cr.Credit_For_Charge__c);

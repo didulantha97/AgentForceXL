@@ -240,18 +240,24 @@ private class PMS_PublicBookingControllerTest {
       [SELECT Status__c FROM PMS_Booking__c WHERE Id = :r.bookingId].Status__c
     );
     Assert.areEqual(
-      'Void',
-      [SELECT Status__c FROM PMS_Invoice__c WHERE Booking__c = :r.bookingId]
-      .Status__c
-    );
-    Assert.areEqual(
-      0,
+      'Paid',
       [
-        SELECT COUNT()
-        FROM PMS_Charge__c
-        WHERE Booking__c = :r.bookingId AND Status__c != 'Void'
+        SELECT Status__c
+        FROM PMS_Invoice__c
+        WHERE Booking__c = :r.bookingId AND Credit_Note_For__c = NULL
       ]
+      .Status__c,
+      'an issued invoice is settled by a credit note, never voided'
     );
+    Decimal netCharges = 0; // the invoiced lines stay; the credit note's negative lines offset them
+    for (PMS_Charge__c c : [
+      SELECT Quantity__c, Unit_Price__c
+      FROM PMS_Charge__c
+      WHERE Booking__c = :r.bookingId AND Status__c != 'Void'
+    ]) {
+      netCharges += c.Quantity__c * c.Unit_Price__c;
+    }
+    Assert.areEqual(0, netCharges, 'charges net to zero after the credit');
     Assert.areEqual(
       0,
       [

@@ -498,21 +498,301 @@ private class PMS_RefundTest {
     Assert.areEqual('Refunded', done.Refund_Status__c);
   }
 
+  /** GET /v1/refunds?charge=... answers with the listed refunds; records every request. */
+  private class ListMock implements HttpCalloutMock {
+    public String body;
+    public List<HttpRequest> calls = new List<HttpRequest>();
+    public ListMock(String body) {
+      this.body = body;
+    }
+    public HttpResponse respond(HttpRequest req) {
+      calls.add(req);
+      HttpResponse res = new HttpResponse();
+      res.setStatusCode(200);
+      res.setHeader('Content-Type', 'application/json');
+      res.setBody(body);
+      return res;
+    }
+  }
+
+  private static Map<String, Object> refundObjEvent(
+    String type,
+    String reId,
+    String pi,
+    Decimal amount,
+    String status,
+    Id creditNote
+  ) {
+    Map<String, Object> r = re(reId, amount, creditNote);
+    r.put('status', status);
+    r.put('payment_intent', pi);
+    r.put('currency', 'sek');
+    return new Map<String, Object>{
+      'type' => type,
+      'created' => 1893456000,
+      'data' => new Map<String, Object>{ 'object' => r }
+    };
+  }
+
   @isTest
-  static void chargeEventWithoutARefundsListFallsBackToOneRowForTheTotal() {
+  static void chargeEventWithoutARefundsListListsTheRefundsFromStripe() {
     PMS_Booking__c b = booking();
     pay(b.Id, 1000, 'pi_l', Date.today(), null);
-    PMS_StripeWebhook.handle(refundEvent('ch_l', 'pi_l', null, 100));
-    PMS_StripeWebhook.handle(refundEvent('ch_l', 'pi_l', null, 250)); // the total grew
-    PMS_StripeWebhook.handle(refundEvent('ch_l', 'pi_l', null, 250)); // duplicate
+    ListMock m = new ListMock(
+      '{"data":[{"id":"re_l1","amount":10000,"status":"succeeded","currency":"sek"},{"id":"re_l2","amount":15000,"status":"succeeded","currency":"sek"}]}'
+    );
+    Test.setMock(HttpCalloutMock.class, m);
+    Test.startTest();
+    PMS_StripeWebhook.handle(refundEvent('ch_l', 'pi_l', null, 250));
+    Test.stopTest();
+    Assert.areEqual('GET', m.calls[0].getMethod());
+    Assert.isTrue(m.calls[0].getEndpoint().contains('/v1/refunds'));
+    Assert.isTrue(m.calls[0].getEndpoint().contains('charge=ch_l'));
+    Assert.areEqual(
+      PMS_StripeClient.API_VERSION,
+      m.calls[0].getHeader('Stripe-Version')
+    );
     List<PMS_Payment__c> rows = [
       SELECT Amount__c, Gateway_Reference__c
       FROM PMS_Payment__c
       WHERE Booking__c = :b.Id AND Payment_Type__c = 'Refund'
+      ORDER BY Gateway_Reference__c
     ];
-    Assert.areEqual(1, rows.size());
-    Assert.areEqual('refund:ch_l', rows[0].Gateway_Reference__c);
-    PMS_ExperienceTestFactory.num(250, rows[0].Amount__c, 'total');
+    Assert.areEqual(2, rows.size());
+    Assert.areEqual('refund:re_l1', rows[0].Gateway_Reference__c);
+    Assert.areEqual('refund:re_l2', rows[1].Gateway_Reference__c);
+    PMS_ExperienceTestFactory.num(
+      250,
+      rows[0].Amount__c + rows[1].Amount__c,
+      'total'
+    );
+  }
+
+  /** A second webhook call in one transaction hits "uncommitted work pending" after the list callout, so the
+   *  duplicate is tested apart: the rows of the first delivery are already recorded. */
+  @isTest
+  static void duplicateChargeEventWithoutARefundsListRecordsNothingMore() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_l', Date.today(), null);
+    Id acct = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :b.Id]
+    .Account__c;
+    List<PMS_Payment__c> recorded = new List<PMS_Payment__c>();
+    for (
+      List<Object> r : new List<List<Object>>{
+        new List<Object>{ 're_l1', 100 },
+        new List<Object>{ 're_l2', 150 }
+      }
+    ) {
+      recorded.add(
+        new PMS_Payment__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Amount__c = (Decimal) r[1],
+          Payment_Type__c = 'Refund',
+          Method__c = 'Card',
+          Status__c = 'Succeeded',
+          Received_Date__c = Date.today(),
+          Gateway_Reference__c = 'refund:' + (String) r[0],
+          Payment_Intent__c = 'pi_l'
+        )
+      );
+    }
+    insert recorded;
+    Test.setMock(
+      HttpCalloutMock.class,
+      new ListMock(
+        '{"data":[{"id":"re_l1","amount":10000,"status":"succeeded","currency":"sek"},{"id":"re_l2","amount":15000,"status":"succeeded","currency":"sek"}]}'
+      )
+    );
+    Test.startTest();
+    PMS_StripeWebhook.handle(refundEvent('ch_l', 'pi_l', null, 250)); // duplicate delivery
+    Test.stopTest();
+    Assert.areEqual(
+      2,
+      [
+        SELECT COUNT()
+        FROM PMS_Payment__c
+        WHERE Booking__c = :b.Id AND Payment_Type__c = 'Refund'
+      ],
+      'the duplicate records nothing'
+    );
+    PMS_ExperienceTestFactory.num(
+      250,
+      PMS_RefundService.plan(b.Id).recorded,
+      'recorded once'
+    );
+  }
+
+  @isTest
+  static void refundCreatedPendingIsRecordedPendingAndUpdatedSucceededSettlesIt() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_p', Date.today(), null);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Pending',
+      Refund_Requested__c = 400
+    );
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.created', 're_p1', 'pi_p', 400, 'pending', null)
+    );
+    PMS_Payment__c row = [
+      SELECT Status__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'refund:re_p1'
+    ];
+    Assert.areEqual('Pending', row.Status__c);
+    PMS_RefundService.Plan pl = PMS_RefundService.plan(b.Id);
+    PMS_ExperienceTestFactory.num(0, pl.recorded, 'not recorded money yet');
+    PMS_ExperienceTestFactory.num(400, pl.pending, 'in flight');
+    PMS_ExperienceTestFactory.num(
+      600,
+      pl.stripeAvailable,
+      'a pending refund still holds its money'
+    );
+    Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.updated', 're_p1', 'pi_p', 400, 'succeeded', null)
+    );
+    Assert.areEqual(
+      'Succeeded',
+      [
+        SELECT Status__c
+        FROM PMS_Payment__c
+        WHERE Gateway_Reference__c = 'refund:re_p1'
+      ]
+      .Status__c
+    );
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM PMS_Payment__c
+        WHERE Booking__c = :b.Id AND Payment_Type__c = 'Refund'
+      ]
+    );
+  }
+
+  @isTest
+  static void refundUpdatedFailedReversesTheRowAndHandsTheMoneyToStaff() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_f', Date.today(), null);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Pending',
+      Refund_Requested__c = 400
+    );
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.created', 're_f1', 'pi_f', 400, 'pending', null)
+    );
+    Map<String, Object> failed = refundObjEvent(
+      'refund.updated',
+      're_f1',
+      'pi_f',
+      400,
+      'failed',
+      null
+    );
+    PMS_StripeWebhook.handle(failed);
+    PMS_StripeWebhook.handle(failed); // redelivery: nothing more
+    Assert.areEqual(
+      'Failed',
+      [
+        SELECT Status__c
+        FROM PMS_Payment__c
+        WHERE Gateway_Reference__c = 'refund:re_f1'
+      ]
+      .Status__c
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(400, after.Refund_Due__c, 'added back once');
+    PMS_ExperienceTestFactory.num(
+      0,
+      after.Refund_Requested__c,
+      'no sweep retries it'
+    );
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void refundUpdatedFailedAfterSucceededAlsoReverses() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_g', Date.today(), null);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Pending',
+      Refund_Requested__c = 300
+    );
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.created', 're_g1', 'pi_g', 300, 'succeeded', null)
+    );
+    Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.updated', 're_g1', 'pi_g', 300, 'failed', null)
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(300, after.Refund_Due__c, 'due');
+    PMS_ExperienceTestFactory.num(
+      0,
+      PMS_RefundService.plan(b.Id).recorded,
+      'no longer recorded'
+    );
+  }
+
+  @isTest
+  static void refundMetadataCreditNoteBooksTheRefundOnTheCreditNote() {
+    PMS_Booking__c b = booking();
+    PMS_Invoice__c orig = invoice(b);
+    pay(b.Id, 500, 'pi_c', Date.today(), orig.Id);
+    PMS_Invoice__c cn = invoice(b);
+    update new PMS_Invoice__c(Id = cn.Id, Credit_Note_For__c = orig.Id);
+    PMS_StripeWebhook.handle(
+      refundObjEvent('refund.created', 're_c1', 'pi_c', 200, 'succeeded', cn.Id)
+    );
+    Assert.areEqual(
+      cn.Id,
+      [
+        SELECT Invoice__c
+        FROM PMS_Payment__c
+        WHERE Gateway_Reference__c = 'refund:re_c1'
+      ]
+      .Invoice__c
+    );
+  }
+
+  @isTest
+  static void manualRefundWithoutACreditNoteHasNoInvoice() {
+    PMS_Booking__c b = booking();
+    PMS_Invoice__c inv = invoice(b); // an invoice exists, but no credit note: it must not be picked
+    pay(b.Id, 1000, 'pi_m', Date.today(), inv.Id);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Manual',
+      Refund_Due__c = 300
+    );
+    PMS_RefundService.permissionOverride = true;
+    PMS_Payment__c pay = PMS_RefundService.recordManualRefund(
+      b.Id,
+      300,
+      'Cash',
+      'r1'
+    );
+    Assert.isNull(
+      [SELECT Invoice__c FROM PMS_Payment__c WHERE Id = :pay.Id].Invoice__c
+    );
+    PMS_Booking__c after = [
+      SELECT Refund_Status__c, Amount_Paid__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual('Refunded', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(
+      700,
+      after.Amount_Paid__c,
+      'the booking recalc counts it without an invoice'
+    );
   }
 
   // ---------------------------------------------------------------- webhook: checkout sessions (retry hooks)
@@ -623,5 +903,84 @@ private class PMS_RefundTest {
     Assert.areEqual('Succeeded', rows[0].Status__c);
     Assert.areEqual('pi_up1', rows[0].Gateway_Reference__c);
     Assert.areEqual('pi_up1', rows[0].Payment_Intent__c);
+  }
+
+  // ---------------------------------------------------------------- Manual stays with staff (#11)
+
+  private static PMS_Booking__c current(Id id) {
+    return [
+      SELECT Id, Name, Refund_Status__c, Refund_Due__c, Refund_Requested__c
+      FROM PMS_Booking__c
+      WHERE Id = :id
+    ];
+  }
+
+  @isTest
+  static void aCardRefundInFlightDoesNotMoveAManualBookingWithMoneyDueBackToPending() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_m1', Date.today(), null);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Manual',
+      Refund_Due__c = 50
+    );
+    PMS_Booking__c cur = current(b.Id);
+    PMS_Booking__c upd = new PMS_Booking__c(Id = b.Id);
+    PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+    o.sent = 200;
+    PMS_RefundService.applyTo(upd, cur, PMS_RefundService.plan(b.Id), o);
+    Assert.isNull(upd.Refund_Status__c, 'status left alone');
+    Assert.isNull(upd.Refund_Due__c, 'due left alone');
+    PMS_ExperienceTestFactory.num(
+      200,
+      upd.Refund_Requested__c,
+      'the card part is still requested'
+    );
+  }
+
+  @isTest
+  static void anOpenCreditNoteTaskAlsoKeepsManualAndBlocksRefunded() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_m2', Date.today(), null);
+    update new PMS_Booking__c(Id = b.Id, Refund_Status__c = 'Manual');
+    PMS_Booking__c cur = current(b.Id);
+    insert new Task(
+      Subject = PMS_RefundService.CREDIT_TASK_PREFIX + cur.Name,
+      WhatId = b.Id,
+      Status = 'Not Started'
+    );
+    PMS_Booking__c upd = new PMS_Booking__c(Id = b.Id);
+    PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+    o.sent = 100;
+    PMS_RefundService.applyTo(upd, cur, PMS_RefundService.plan(b.Id), o);
+    Assert.isNull(upd.Refund_Status__c, 'not set back to Pending');
+    // everything requested is recorded and nothing is due, but the Task is still open
+    update new PMS_Booking__c(Id = b.Id, Refund_Requested__c = 0);
+    PMS_RefundService.confirmRefund(b.Id);
+    Assert.areEqual(
+      'Manual',
+      current(b.Id).Refund_Status__c,
+      'the webhook does not settle it'
+    );
+    // staff close the Task: now it settles
+    update new Task(
+      Id = [SELECT Id FROM Task WHERE WhatId = :b.Id]
+      .Id,
+      Status = 'Completed'
+    );
+    PMS_RefundService.confirmRefund(b.Id);
+    Assert.areEqual('Refunded', current(b.Id).Refund_Status__c);
+  }
+
+  @isTest
+  static void aPendingBookingStillGoesPendingAsBefore() {
+    PMS_Booking__c b = booking();
+    pay(b.Id, 1000, 'pi_m3', Date.today(), null);
+    PMS_Booking__c cur = current(b.Id);
+    PMS_Booking__c upd = new PMS_Booking__c(Id = b.Id);
+    PMS_RefundService.Outcome o = new PMS_RefundService.Outcome();
+    o.sent = 100;
+    PMS_RefundService.applyTo(upd, cur, PMS_RefundService.plan(b.Id), o);
+    Assert.areEqual('Pending', upd.Refund_Status__c);
   }
 }

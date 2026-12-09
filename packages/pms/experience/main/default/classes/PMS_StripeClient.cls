@@ -8,6 +8,9 @@
  * tell "the bank wants the guest to authenticate" (authentication_required) from a hard failure.
  */
 public without sharing class PMS_StripeClient {
+  /** Every request pins this API version, so Stripe account upgrades never change the shapes we parse. */
+  public static final String API_VERSION = '2024-06-20';
+
   public class StripeException extends Exception {
     public String code;
     public String declineCode;
@@ -23,6 +26,7 @@ public without sharing class PMS_StripeClient {
     HttpRequest req = new HttpRequest();
     req.setEndpoint('callout:Stripe_API' + path);
     req.setMethod('POST');
+    req.setHeader('Stripe-Version', API_VERSION);
     req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
     if (String.isNotBlank(idempotencyKey)) {
       req.setHeader('Idempotency-Key', idempotencyKey);
@@ -45,6 +49,7 @@ public without sharing class PMS_StripeClient {
     HttpRequest req = new HttpRequest();
     req.setEndpoint(url);
     req.setMethod('GET');
+    req.setHeader('Stripe-Version', API_VERSION);
     req.setTimeout(20000);
     return send(req);
   }

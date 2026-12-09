@@ -119,13 +119,14 @@ private class PMS_PaymentRetryServiceTest {
   }
 
   private static void assertInvalid(String token, StripeMock m) {
+    Integer postsBefore = m.posts;
     try {
       PMS_PaymentRetryService.retry(token);
       Assert.fail('Expected the generic invalid-link error');
     } catch (PMS_Exception e) {
       Assert.areEqual(PMS_PaymentRetryService.INVALID_LINK, e.getMessage());
     }
-    Assert.areEqual(0, m.posts, 'no Stripe session for a bad link');
+    Assert.areEqual(postsBefore, m.posts, 'no Stripe session for a bad link');
   }
 
   // ---------------------------------------------------------------- issueRetry
@@ -355,13 +356,13 @@ private class PMS_PaymentRetryServiceTest {
       PMS_PublicBookingController.BookingResult r = hold(h);
       PMS_Payment__c p = failedPayment(r.bookingId);
       PMS_Payment__c ok = p.clone(false);
-      ok.Gateway_Reference__c = 'cs_ok_1';
+      ok.Gateway_Reference__c = 'cs_okay_1';
       ok.Status__c = 'Succeeded';
       PMS_Payment__c bad = p.clone(false);
       bad.Gateway_Reference__c = 'cs_bad_1';
       bad.Status__c = 'Failed';
       insert new List<PMS_Payment__c>{ ok, bad };
-      Assert.areEqual('success', PMS_PaymentRetryService.outcome('cs_ok_1'));
+      Assert.areEqual('success', PMS_PaymentRetryService.outcome('cs_okay_1'));
       Assert.areEqual('declined', PMS_PaymentRetryService.outcome('cs_bad_1'));
       // Status mapping, including Expired (a picklist value added with the webhook change).
       Assert.areEqual(
@@ -391,6 +392,23 @@ private class PMS_PaymentRetryServiceTest {
       PMS_Payment__c p = failedPayment(r.bookingId); // pi_failed_1, Failed
       StripeMock m = new StripeMock();
       Test.setMock(HttpCalloutMock.class, m);
+      // only sessions that one of our payment rows names are ever looked up
+      List<PMS_Payment__c> own = new List<PMS_Payment__c>();
+      for (
+        String cs : new List<String>{
+          'cs_via_pi_1',
+          'cs_via_pi_2',
+          'cs_exp_1',
+          'cs_open_1'
+        }
+      ) {
+        PMS_Payment__c row = p.clone(false);
+        row.Gateway_Reference__c = 'row_' + cs;
+        row.Checkout_Session_Id__c = cs;
+        row.Status__c = 'Pending';
+        own.add(row);
+      }
+      insert own;
       Test.startTest();
       m.getBody = '{"status":"complete","payment_status":"paid","payment_intent":"pi_failed_1"}';
       Assert.areEqual(
@@ -408,6 +426,66 @@ private class PMS_PaymentRetryServiceTest {
       m.getBody = '{"status":"open"}';
       Assert.areEqual('pending', PMS_PaymentRetryService.outcome('cs_open_1'));
       Test.stopTest();
+    }
+  }
+
+  @isTest
+  static void outcomeOfASessionThatIsNotOursNeverCallsStripe() {
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      StripeMock m = new StripeMock();
+      Test.setMock(HttpCalloutMock.class, m);
+      Test.startTest();
+      Assert.areEqual(
+        'pending',
+        PMS_PaymentRetryService.outcome('cs_somebody_elses')
+      );
+      Test.stopTest();
+      Assert.areEqual(
+        0,
+        m.gets,
+        'no Stripe lookup for a session no payment row names'
+      );
+    }
+  }
+
+  @isTest
+  static void outcomeFindsASessionByTheIdKeptAfterTheRowWasKeyedOnThePaymentIntent() {
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      PMS_ExperienceTestFactory.Hotel h = PMS_ExperienceTestFactory.hotel(2);
+      PMS_PublicBookingController.BookingResult r = hold(h);
+      PMS_Payment__c p = failedPayment(r.bookingId);
+      update new PMS_Payment__c(
+        Id = p.Id,
+        Status__c = 'Succeeded',
+        Checkout_Session_Id__c = 'cs_kept_1'
+      );
+      Assert.areEqual('success', PMS_PaymentRetryService.outcome('cs_kept_1'));
+    }
+  }
+
+  @isTest
+  static void retryIsRefusedWhenLessThanThirtyMinutesOfTheHoldRemain() {
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      PMS_ExperienceTestFactory.Hotel h = PMS_ExperienceTestFactory.hotel(2);
+      PMS_PublicBookingController.BookingResult r = hold(h);
+      PMS_Payment__c p = failedPayment(r.bookingId);
+      String token = PMS_PaymentRetryService.issueRetry(p.Id);
+      Test.setCreatedDate(
+        r.bookingId,
+        Datetime.now().addMinutes(-PMS_WebBookingHold.HOLD_MINUTES + 25) // 25 minutes left
+      );
+      StripeMock m = new StripeMock();
+      Test.setMock(HttpCalloutMock.class, m);
+      try {
+        PMS_PaymentRetryService.retry(token);
+        Assert.fail(
+          'a session cannot live 30 minutes inside a hold that ends sooner'
+        );
+      } catch (PMS_Exception e) {
+        Assert.areEqual(PMS_PaymentRetryService.HOLD_TOO_SHORT, e.getMessage());
+      }
+      Assert.areEqual(0, m.posts);
+      Assert.isNull(reload(p.Id).Retry_Used_At__c, 'the link stays unused');
     }
   }
 }

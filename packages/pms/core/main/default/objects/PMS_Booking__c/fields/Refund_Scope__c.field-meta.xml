@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Refund_Scope__c</fullName>
+    <label>Refund Scope</label>
+    <description
+  >Stripe idempotency scope of the card refund in flight: cn-&lt;creditNoteId&gt;, or rf-&lt;bookingId&gt;-&lt;epoch&gt;. Set once when Refund Status becomes Pending; the refund job and the sweep reuse it so Stripe never pays twice.</description>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>120</length>
+</CustomField>

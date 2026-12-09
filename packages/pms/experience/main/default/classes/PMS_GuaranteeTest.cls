@@ -743,7 +743,11 @@ private class PMS_GuaranteeTest {
     Test.startTest();
     update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
     Test.stopTest();
-    PMS_Booking__c after = reload(b.Id);
+    PMS_Booking__c after = [
+      SELECT Refund_Due__c, Refund_Status__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
     PMS_ExperienceTestFactory.num(
       230,
       after.Refund_Due__c,
@@ -1169,7 +1173,9 @@ private class PMS_GuaranteeTest {
     StripeMock mock = new StripeMock();
     Test.setMock(HttpCalloutMock.class, mock);
     Test.startTest();
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    PMS_CreditNoteService.bypass = false;
     Test.stopTest();
     Assert.isTrue(mock.sent('/v1/checkout/sessions/cs_a/expire'));
     Assert.isTrue(mock.sent('/v1/checkout/sessions/cs_b/expire'));
@@ -1183,7 +1189,9 @@ private class PMS_GuaranteeTest {
   private static PMS_Invoice__c voidInvoiceWithSessions() {
     PMS_Booking__c b = heldBooking();
     PMS_Invoice__c inv = openInvoice(b, 120);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    PMS_CreditNoteService.bypass = false;
     PMS_GuaranteeTriggerHandler.bypass = true;
     update new PMS_Invoice__c(
       Id = inv.Id,
@@ -1233,7 +1241,9 @@ private class PMS_GuaranteeTest {
   static void sessionRememberedForAlreadyVoidInvoiceQueuesExpiry() {
     PMS_Booking__c b = heldBooking();
     PMS_Invoice__c inv = openInvoice(b, 120);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    PMS_CreditNoteService.bypass = false;
     StripeMock mock = new StripeMock();
     Test.setMock(HttpCalloutMock.class, mock);
     Test.startTest();
@@ -1269,7 +1279,9 @@ private class PMS_GuaranteeTest {
   static void paymentOnVoidInvoiceIsUnappliedAndFlaggedForRefund() {
     PMS_Booking__c b = heldBooking();
     PMS_Invoice__c inv = openInvoice(b, 120);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+    PMS_CreditNoteService.bypass = false;
     String invName = [SELECT Name FROM PMS_Invoice__c WHERE Id = :inv.Id].Name;
     Test.startTest();
     RestResponse r = postEvent(
@@ -1841,7 +1853,9 @@ private class PMS_GuaranteeTest {
       booking(policy('Card on File'), Datetime.now().addHours(5), 'Confirmed')
     );
     PMS_Invoice__c inv = openInvoice(b, 120);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Credited');
+    PMS_CreditNoteService.bypass = false;
     String invName = [SELECT Name FROM PMS_Invoice__c WHERE Id = :inv.Id].Name;
     PMS_GuaranteeTriggerHandler.bypass = true;
     update new PMS_Booking__c(

@@ -16,6 +16,10 @@
  * Guest-facing errors are deliberately generic, so a probe cannot tell an unknown token from a used or expired one.
  */
 public without sharing class PMS_PaymentRetryService {
+  /** Stripe's minimum Checkout session lifetime. */
+  public static final Integer MIN_SESSION_MINUTES = 30;
+  @TestVisible
+  private static final String HOLD_TOO_SHORT = 'This booking is about to expire, so we cannot start a new payment. Please make a new booking.';
   public static final String INVALID_LINK = 'This payment link is no longer valid. Please contact us to complete your booking.';
   public static final String SLOT_TAKEN = 'Sorry, that booking could not be held any longer. Please book again.';
   // 32 random bytes, base64url without padding = 43 characters
@@ -110,7 +114,13 @@ public without sharing class PMS_PaymentRetryService {
     // Same protection as PMS_PublicBookingController.getPayLink: lock the held booking (not the room row, so no
     // shared inventory stays locked during the callout) and re-check its room with a plain read.
     List<PMS_Booking__c> bs = [
-      SELECT Id, Space__c, Start__c, End__c, Primary_Contact__r.Email
+      SELECT
+        Id,
+        Space__c,
+        Start__c,
+        End__c,
+        CreatedDate,
+        Primary_Contact__r.Email
       FROM PMS_Booking__c
       WHERE
         Id = :p.Booking__c
@@ -124,6 +134,18 @@ public without sharing class PMS_PaymentRetryService {
       throw new PMS_Exception(INVALID_LINK);
     }
     PMS_Booking__c b = bs[0];
+    // Stripe needs a session to live at least 30 minutes, and the hold must outlive the session: with less than
+    // that left, no new payment can be offered safely (it could be paid after the room was released).
+    Integer minutesLeft = ((holdEnd(b.CreatedDate).getTime() - now.getTime()) /
+      60000)
+      .intValue();
+    if (minutesLeft < MIN_SESSION_MINUTES) {
+      throw new PMS_Exception(HOLD_TOO_SHORT);
+    }
+    Integer expiryMinutes = Math.min(
+      PMS_WebBookingHold.CHECKOUT_EXPIRY_MINUTES,
+      minutesLeft
+    ); // never beyond the hold
     if (
       b.Space__c != null &&
       !PMS_AvailabilityService.isSpaceAvailable(
@@ -158,7 +180,7 @@ public without sharing class PMS_PaymentRetryService {
     try {
       r = PMS_StripeCheckout.createForVerifiedInvoice(
         invs[0].Id,
-        PMS_WebBookingHold.CHECKOUT_EXPIRY_MINUTES,
+        expiryMinutes,
         o
       );
     } catch (PMS_Exception e) {
@@ -173,6 +195,7 @@ public without sharing class PMS_PaymentRetryService {
     update new PMS_Payment__c(Id = p.Id, Retry_Used_At__c = now);
     upsert new PMS_Payment__c(
       Gateway_Reference__c = r.sessionId,
+      Checkout_Session_Id__c = r.sessionId,
       Amount__c = r.amount,
       Account__c = p.Account__c,
       Invoice__c = invs[0].Id,
@@ -190,7 +213,8 @@ public without sharing class PMS_PaymentRetryService {
   // ------------------------------------------------------------------ outcome
 
   /**
-   * success | declined | expired | pending for a Checkout session, from the payment recorded for it. If the session
+   * success | declined | expired | pending for a Checkout session, from the payment recorded for it. A session that
+   * matches none of our payment rows is "pending" without calling Stripe. If the session
    * has no final payment row yet, Stripe is asked for the session's payment intent and that payment is read, so the
    * answer still comes from our own record. Anything unknown is "pending".
    */
@@ -200,7 +224,30 @@ public without sharing class PMS_PaymentRetryService {
     ) {
       return 'pending';
     }
-    String found = toOutcome(paymentFor(sessionId));
+    // Only a session that is one of ours (a Payment row recorded it) is ever looked up: no Stripe call, and no
+    // answer, for any other cs_ id.
+    List<PMS_Payment__c> own = [
+      SELECT Id, Status__c
+      FROM PMS_Payment__c
+      WHERE
+        Checkout_Session_Id__c = :sessionId
+        OR Gateway_Reference__c = :sessionId
+      ORDER BY CreatedDate DESC
+      LIMIT 5
+    ];
+    if (own.isEmpty()) {
+      return 'pending';
+    }
+    String found = 'pending';
+    for (PMS_Payment__c p : own) {
+      String o = toOutcome(p);
+      if (o == 'success') {
+        return o;
+      }
+      if (found == 'pending') {
+        found = o;
+      }
+    }
     if (found != 'pending') {
       return found;
     }

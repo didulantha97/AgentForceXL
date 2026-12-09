@@ -249,6 +249,7 @@ public with sharing class PMS_StripeCheckout {
     HttpRequest req = new HttpRequest();
     req.setEndpoint('callout:Stripe_API/v1/checkout/sessions');
     req.setMethod('POST');
+    req.setHeader('Stripe-Version', PMS_StripeClient.API_VERSION);
     req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
     req.setHeader(
       'Idempotency-Key',

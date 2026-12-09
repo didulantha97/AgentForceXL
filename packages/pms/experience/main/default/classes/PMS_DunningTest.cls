@@ -425,11 +425,13 @@ private class PMS_DunningTest {
   @isTest
   static void payLinkForVoidOrCreditedInvoiceIsRefusedWithoutCallout() {
     PMS_Invoice__c inv = invoice('Consumer', 10, null);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(
       Id = inv.Id,
       Pay_Key__c = 'abcdefabcdefabcdefabcdef',
       Status__c = 'Void'
     );
+    PMS_CreditNoteService.bypass = false;
     StripeMock mock = new StripeMock();
     Test.setMock(HttpCalloutMock.class, mock);
     Test.startTest();

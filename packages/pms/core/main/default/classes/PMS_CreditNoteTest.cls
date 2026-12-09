@@ -15,10 +15,18 @@ private class PMS_CreditNoteTest {
   static void grantCoreAdmin() {
     Id ps = [SELECT Id FROM PermissionSet WHERE Name = 'PMS_Core_Admin' LIMIT 1]
     .Id;
-    insert new PermissionSetAssignment(
-      AssigneeId = UserInfo.getUserId(),
-      PermissionSetId = ps
-    );
+    if (
+      [
+        SELECT COUNT()
+        FROM PermissionSetAssignment
+        WHERE AssigneeId = :UserInfo.getUserId() AND PermissionSetId = :ps
+      ] == 0
+    ) {
+      insert new PermissionSetAssignment(
+        AssigneeId = UserInfo.getUserId(),
+        PermissionSetId = ps
+      );
+    }
   }
 
   /** An Issued invoice with three Invoiced lines at 25 / 12 / 6 percent VAT. */
@@ -116,14 +124,14 @@ private class PMS_CreditNoteTest {
       WHERE Invoice__c = :cnId
     ];
     Assert.areEqual(3, lines.size());
-    Set<Decimal> rates = new Set<Decimal>();
+    Set<Integer> rates = new Set<Integer>();
     for (PMS_Charge__c l : lines) {
       Assert.isTrue(l.Unit_Price__c < 0, 'credit lines carry a negative price');
       Assert.areEqual(1, l.Quantity__c);
       Assert.isNotNull(l.Credit_For_Charge__c);
-      rates.add(l.Tax_Rate__c);
+      rates.add(l.Tax_Rate__c.intValue());
     }
-    Assert.areEqual(new Set<Decimal>{ 25, 12, 6 }, rates);
+    Assert.areEqual(new Set<Integer>{ 25, 12, 6 }, rates);
 
     PMS_Invoice__c after = reload(orig.Id);
     PMS_TestDataFactory.num(origSub, after.Subtotal__c, 'original untouched');
@@ -264,6 +272,98 @@ private class PMS_CreditNoteTest {
     Assert.areEqual(orig.Id, reload(cnId).Credit_Note_For__c);
   }
 
+  /**
+   * A community (external, private OWD) user cannot see the invoice. System mode must still issue the credit
+   * note (the without-sharing runner); user mode must be blocked.
+   */
+  @isTest
+  static void systemModeCreditsInvoiceTheExternalUserCannotSee() {
+    UserRole role = new UserRole(
+      Name = 'CN Owner Role',
+      DeveloperName = 'CN_Owner_Role'
+    );
+    insert role;
+    String stamp = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+    User owner = new User(
+      ProfileId = [
+        SELECT Id
+        FROM Profile
+        WHERE Name = 'System Administrator'
+        LIMIT 1
+      ]
+      .Id,
+      UserRoleId = role.Id,
+      LastName = 'CnOwner',
+      Alias = 'cnown',
+      Email = 'cnowner@example.com',
+      Username = 'cnowner' + stamp + '@example.com.pms',
+      TimeZoneSidKey = 'Europe/Stockholm',
+      LocaleSidKey = 'en_US',
+      LanguageLocaleKey = 'en_US',
+      EmailEncodingKey = 'UTF-8'
+    );
+    insert owner;
+    PMS_Invoice__c orig;
+    User portal;
+    System.runAs(owner) {
+      Account a = PMS_TestDataFactory.account('Portal Credit Co');
+      Contact c = PMS_TestDataFactory.contact(a.Id, 'CnPortal');
+      orig = issuedInvoice(a);
+      portal = new User(
+        ProfileId = [
+          SELECT Id
+          FROM Profile
+          WHERE UserLicense.Name = 'Customer Community Plus'
+          ORDER BY Name DESC
+          LIMIT 1
+        ]
+        .Id,
+        ContactId = c.Id,
+        LastName = 'CnPortal',
+        Alias = 'cnport',
+        Email = 'cnportal@example.com',
+        Username = 'cnportal' + stamp + '@example.com.pms',
+        TimeZoneSidKey = 'Europe/Stockholm',
+        LocaleSidKey = 'en_US',
+        LanguageLocaleKey = 'en_US',
+        EmailEncodingKey = 'UTF-8'
+      );
+      insert portal;
+    }
+    Id cnId;
+    System.runAs(portal) {
+      Assert.areEqual(
+        0,
+        [SELECT COUNT() FROM PMS_Invoice__c WHERE Id = :orig.Id],
+        'precondition: the portal user has no sharing access to the invoice'
+      );
+      try {
+        PMS_CreditNoteService.issue(orig.Id, null, 'user mode');
+        Assert.fail('user mode must block a user without access');
+      } catch (Exception e) {
+        Assert.isFalse(
+          e.getMessage().contains('user mode must block'),
+          e.getMessage()
+        );
+      }
+      PMS_CreditNoteService.systemMode = true;
+      try {
+        cnId = PMS_CreditNoteService.issue(orig.Id, null, 'system mode');
+      } finally {
+        PMS_CreditNoteService.systemMode = false;
+      }
+    }
+    Assert.isNotNull(cnId, 'the credit note is issued in system mode');
+    PMS_Invoice__c cn = reload(cnId);
+    Assert.areEqual(orig.Id, cn.Credit_Note_For__c);
+    Assert.areEqual('Issued', cn.Status__c);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Credit_Note_For__c = :orig.Id],
+      'exactly one credit note, none from the blocked user-mode attempt'
+    );
+  }
+
   @isTest
   static void paidInvoiceGetsNoAllocation() {
     Account a = PMS_TestDataFactory.account('Paid Co');
@@ -307,7 +407,9 @@ private class PMS_CreditNoteTest {
   static void draftAndPendingAreNotCredited() {
     Account a = PMS_TestDataFactory.account('Draft Co');
     PMS_Invoice__c orig = issuedInvoice(a);
+    PMS_CreditNoteService.bypass = true;
     update new PMS_Invoice__c(Id = orig.Id, Status__c = 'Draft');
+    PMS_CreditNoteService.bypass = false;
     try {
       PMS_CreditNoteService.issue(orig.Id, null, 'x');
       Assert.fail('A Draft invoice is edited, not credited');
@@ -328,19 +430,35 @@ private class PMS_CreditNoteTest {
     } catch (DmlException e) {
       Assert.isTrue(e.getMessage().contains('locked'), e.getMessage());
     }
-    // An issued subtotal can't change: the edit is ignored (stale copies must still save other fields).
-    Decimal subtotalBefore = [
-      SELECT Subtotal__c
-      FROM PMS_Invoice__c
-      WHERE Id = :orig.Id
-    ]
-    .Subtotal__c;
-    update new PMS_Invoice__c(Id = orig.Id, Subtotal__c = 1);
-    Assert.areEqual(
-      subtotalBefore,
-      [SELECT Subtotal__c FROM PMS_Invoice__c WHERE Id = :orig.Id].Subtotal__c,
+    // An issued subtotal can't be edited to a made-up value: that is an error, not a silent no-op.
+    PMS_Invoice__c before = reload(orig.Id);
+    try {
+      update new PMS_Invoice__c(Id = orig.Id, Subtotal__c = 1);
+      Assert.fail('A made-up subtotal on an issued invoice must be blocked');
+    } catch (DmlException e) {
+      Assert.isTrue(e.getMessage().contains('locked'), e.getMessage());
+    }
+    // a stale copy that carries the old value, or the value derived from the charges, still saves
+    update new PMS_Invoice__c(
+      Id = orig.Id,
+      Subtotal__c = before.Subtotal__c,
+      Tax_Total__c = before.Tax_Total__c,
+      Due_Date__c = Date.today().addDays(40)
+    );
+    PMS_TestDataFactory.num(
+      before.Subtotal__c,
+      reload(orig.Id).Subtotal__c,
       'issued subtotal must not change'
     );
+    // an issued invoice cannot be voided, credited or reopened as a draft
+    for (String target : new List<String>{ 'Void', 'Credited', 'Draft' }) {
+      try {
+        update new PMS_Invoice__c(Id = orig.Id, Status__c = target);
+        Assert.fail('Issued -> ' + target + ' must be blocked');
+      } catch (DmlException e) {
+        Assert.isTrue(e.getMessage().contains('credit note'), e.getMessage());
+      }
+    }
     try {
       delete new PMS_Charge__c(Id = line.Id);
       Assert.fail('Deleting an invoiced charge must be blocked');
@@ -364,10 +482,29 @@ private class PMS_CreditNoteTest {
       Received_Date__c = Date.today()
     );
     PMS_TestDataFactory.num(10, reload(orig.Id).Amount_Paid__c, 'paid');
-    update new PMS_Charge__c(Id = line.Id, Status__c = 'Void');
+    try {
+      update new PMS_Charge__c(Id = line.Id, Status__c = 'Void');
+      Assert.fail(
+        'Voiding an Invoiced charge on an issued invoice must be blocked'
+      );
+    } catch (DmlException e) {
+      Assert.isTrue(e.getMessage().contains('locked'), e.getMessage());
+    }
+    // the demo-data reset (and only code that sets the bypass) may void, reopen and delete
+    PMS_CreditNoteService.bypass = true;
+    try {
+      update new PMS_Charge__c(Id = line.Id, Status__c = 'Void');
+    } finally {
+      PMS_CreditNoteService.bypass = false;
+    }
     // a Draft invoice and a Pending charge stay editable
     PMS_Invoice__c draft = issuedInvoice(a);
-    update new PMS_Invoice__c(Id = draft.Id, Status__c = 'Draft');
+    PMS_CreditNoteService.bypass = true;
+    try {
+      update new PMS_Invoice__c(Id = draft.Id, Status__c = 'Draft');
+    } finally {
+      PMS_CreditNoteService.bypass = false;
+    }
     PMS_Charge__c dl = originalLines(draft.Id)[0];
     update new PMS_Charge__c(Id = dl.Id, Unit_Price__c = 5);
     PMS_Charge__c pending = new PMS_Charge__c(
@@ -413,7 +550,9 @@ private class PMS_CreditNoteTest {
     for (PMS_Charge__c c : originalLines(orig.Id)) {
       voids.add(new PMS_Charge__c(Id = c.Id, Status__c = 'Void'));
     }
+    PMS_CreditNoteService.bypass = true;
     update voids; // every line gone: the trigger recalculates the invoice
+    PMS_CreditNoteService.bypass = false;
     PMS_BillingService.recalcInvoices(new Set<Id>{ orig.Id, cnId });
     PMS_Invoice__c after = reload(orig.Id);
     PMS_TestDataFactory.num(sub, after.Subtotal__c, 'issued subtotal kept');
@@ -447,5 +586,52 @@ private class PMS_CreditNoteTest {
       ],
       'a credit note has a negative balance and is never Overdue'
     );
+  }
+
+  @isTest
+  static void bypassAllowsDeletesAndStatusChangesOfIssuedMoney() {
+    Account a = PMS_TestDataFactory.account('Bypass Co');
+    PMS_Invoice__c orig = issuedInvoice(a);
+    PMS_CreditNoteService.bypass = true;
+    try {
+      delete [SELECT Id FROM PMS_Charge__c WHERE Invoice__c = :orig.Id];
+      delete new PMS_Invoice__c(Id = orig.Id);
+    } finally {
+      PMS_CreditNoteService.bypass = false;
+    }
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM PMS_Invoice__c WHERE Id = :orig.Id]
+    );
+  }
+
+  @isTest
+  static void creditAllocationOnAnUnpaidInvoiceIsMirroredOnTheCreditNote() {
+    Account a = PMS_TestDataFactory.account('Mirror Co');
+    PMS_Invoice__c orig = issuedInvoice(a);
+    Id cnId = PMS_CreditNoteService.issue(orig.Id, null, 'Mirror');
+    List<PMS_Payment__c> onCn = [
+      SELECT Amount__c
+      FROM PMS_Payment__c
+      WHERE Invoice__c = :cnId AND Payment_Type__c = 'Credit Allocation'
+    ];
+    Assert.areEqual(
+      1,
+      onCn.size(),
+      'the matching allocation on the credit note'
+    );
+    PMS_TestDataFactory.num(
+      orig.Subtotal__c + orig.Tax_Total__c,
+      onCn[0].Amount__c,
+      'same amount as on the invoice'
+    );
+    PMS_Invoice__c cn = reload(cnId);
+    PMS_TestDataFactory.num(0, cn.Balance__c, 'the credit note nets to zero');
+    PMS_TestDataFactory.num(
+      0,
+      reload(orig.Id).Balance__c,
+      'and so does the invoice'
+    );
+    Assert.areEqual('Issued', cn.Status__c, 'a credit note stays Issued');
   }
 }

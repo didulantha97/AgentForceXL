@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Checkout_Session_Id__c</fullName>
+    <label>Checkout Session Id</label>
+    <description
+  >Stripe Checkout Session (cs_...) this payment came from. Kept after the row is keyed on the PaymentIntent, so the payment-outcome lookup only asks Stripe about sessions that are ours.</description>
+    <externalId>true</externalId>
+    <length>255</length>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

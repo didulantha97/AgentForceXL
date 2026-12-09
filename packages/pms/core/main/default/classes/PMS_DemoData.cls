@@ -1205,9 +1205,17 @@ public with sharing class PMS_DemoData {
         batchRows = remaining;
         ids = remainingIds;
       }
-      List<Database.DeleteResult> results = ids.isEmpty()
-        ? new List<Database.DeleteResult>()
-        : Database.delete(ids, false, AccessLevel.USER_MODE);
+      // Demo charges on issued invoices are locked for real data; a reset of demo records is allowed through.
+      Boolean previousBypass = PMS_CreditNoteService.bypass;
+      PMS_CreditNoteService.bypass = true;
+      List<Database.DeleteResult> results;
+      try {
+        results = ids.isEmpty()
+          ? new List<Database.DeleteResult>()
+          : Database.delete(ids, false, AccessLevel.USER_MODE);
+      } finally {
+        PMS_CreditNoteService.bypass = previousBypass;
+      }
       for (Integer k = 0; k < results.size(); k++) {
         Boolean removed = results[k].isSuccess();
         if (!removed) {

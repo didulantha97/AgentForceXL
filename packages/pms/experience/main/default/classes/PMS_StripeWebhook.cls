@@ -16,9 +16,13 @@
  *   checkout.session.async_payment_failed    -> Payment Failed, then a retry link is sent to the guest
  *   checkout.session.expired                 -> the Pending payment row for the session becomes Expired and the guest
  *                                               is sent a retry link (PMS_PaymentRetryService.issueRetry)
- *   charge.refunded                          -> one Refund payment per Stripe refund id (refund:<re_id>), booked on the
+ *   refund.created, refund.updated           -> one Refund payment per Stripe refund id (refund:<re_id>), booked on the
  *                                               credit note named in the refund metadata credit_note_id, otherwise newest
- *                                               invoice first; duplicates and out-of-order events are no-ops
+ *                                               invoice first; Succeeded, or Pending while Stripe says pending; a failed or
+ *                                               cancelled refund is reversed and handed to staff (Manual); duplicates and
+ *                                               out-of-order events are no-ops
+ *   charge.refunded                          -> fallback: the same, for the charge's refunds (listed with
+ *                                               GET /v1/refunds?charge= when the event carries no refunds list)
  *   setup_intent.succeeded, payment_intent.* -> card guarantees, deposits, holds and policy fees
  *                                               (PMS_GuaranteeEvents; only intents PMS created)
  *
@@ -217,8 +221,22 @@ global without sharing class PMS_StripeWebhook {
           str(obj, 'id')
         );
       }
+      when 'refund.created', 'refund.updated' {
+        return recordRefund(
+          str(obj, 'payment_intent'),
+          str(obj, 'currency'),
+          new List<Map<String, Object>>{ obj },
+          received
+        );
+      }
       when 'charge.refunded' {
-        return recordRefund(obj, received);
+        // fallback to the refund.* events; any callout it needs happens here, before the first DML
+        return recordRefund(
+          str(obj, 'payment_intent'),
+          str(obj, 'currency'),
+          refundsOf(obj),
+          received
+        );
       }
       when 'setup_intent.succeeded' {
         return PMS_GuaranteeEvents.setupSucceeded(obj);
@@ -308,6 +326,7 @@ global without sharing class PMS_StripeWebhook {
           Account__c,
           Booking__c,
           Status__c,
+          Total__c,
           Booking__r.Status__c,
           Booking__r.Channel__c
         FROM PMS_Invoice__c
@@ -347,15 +366,34 @@ global without sharing class PMS_StripeWebhook {
     Boolean toRefund = false;
     // Same for a website hold that was released (booking Cancelled, nights back on sale) while its invoice
     // somehow stayed open: the room may already be re-sold, so never confirm it; flag the money for refund.
+    // Credit notes settle an invoice to Paid (never Credited), so a fully credited invoice is detected from its
+    // credit notes; a cancelled booking (any channel) is dead as well.
     Boolean releasedHold =
       inv != null &&
       inv.Booking__c != null &&
-      inv.Booking__r.Channel__c == PMS_WebBookingHold.CHANNEL &&
       inv.Booking__r.Status__c == 'Cancelled';
+    Boolean fullyCredited = false;
+    if (
+      inv != null &&
+      !releasedHold &&
+      inv.Total__c != null &&
+      inv.Total__c > 0
+    ) {
+      Decimal credited = 0;
+      for (AggregateResult ar : [
+        SELECT SUM(Total__c) t
+        FROM PMS_Invoice__c
+        WHERE Credit_Note_For__c = :inv.Id
+      ]) {
+        credited = ar.get('t') == null ? 0 : (Decimal) ar.get('t');
+      }
+      fullyCredited = inv.Total__c + credited <= 0.005; // credit note totals are negative
+    }
     if (
       inv != null &&
       (inv.Status__c == 'Void' ||
       inv.Status__c == 'Credited' ||
+      fullyCredited ||
       releasedHold)
     ) {
       toRefund = status == 'Succeeded';
@@ -406,6 +444,9 @@ global without sharing class PMS_StripeWebhook {
     if (ref.startsWith('pi_')) {
       pay.Payment_Intent__c = ref.substringBefore(':');
     }
+    if (String.isNotBlank(sessionId) && sessionId.startsWith('cs_')) {
+      pay.Checkout_Session_Id__c = sessionId; // survives the upgrade of a session-keyed row to the PaymentIntent
+    }
     // The checkout flow already wrote a Pending row keyed on the session id: upgrade it, never add a second one.
     List<PMS_Payment__c> sessionRows = String.isNotBlank(sessionId) &&
       sessionId != ref &&
@@ -446,25 +487,26 @@ global without sharing class PMS_StripeWebhook {
   }
 
   /**
-   * charge.refunded: one PMS_Payment__c per Stripe refund id, Gateway Reference refund:<re_id> (a refund that has
-   * to be split over several invoices adds refund:<re_id>:2, :3 ...). The charge's own refunds list is the
-   * source, so event order does not matter and a refund already recorded is skipped. A charge event without a
-   * refunds list falls back to one row for the total (refund:<ch_id>).
-   * The original payment is found by PaymentIntent (Gateway Reference LIKE 'pi_x%'). A refund goes to the
-   * credit note named in its metadata credit_note_id; without one the newest invoice is refunded first, capped at what
-   * each invoice has net paid.
+   * Records Stripe refunds, from refund.created / refund.updated (the refund object carries metadata, status and
+   * payment_intent: the primary source) or from charge.refunded (fallback: the refunds on the charge, listed with
+   * GET /v1/refunds?charge= when the event has no refunds list; that callout runs before any DML).
+   * One PMS_Payment__c per Stripe refund id, Gateway Reference refund:<re_id> (a refund that has to be split over
+   * several invoices adds refund:<re_id>:2, :3 ...), so event order and redelivery never double count.
+   *  - succeeded (or no status): a Succeeded Refund row; a row recorded as Pending earlier becomes Succeeded
+   *  - pending / requires_action: a Pending row only. It reserves the card amount but is not "recorded" money, so
+   *    the booking stays Pending until refund.updated says succeeded
+   *  - failed / canceled: the row is reversed (Status Failed), the amount goes back to Refund Due and the booking
+   *    to Manual with one Task (flagManual); Refund Requested drops by the same amount so no sweep retries it
+   * The original payment is found by PaymentIntent. A refund goes to the credit note named in its metadata
+   * credit_note_id; without one the newest invoice is refunded first, capped at what each invoice has net paid.
    */
   private static PMS_Payment__c recordRefund(
-    Map<String, Object> charge,
+    String paymentIntent,
+    String cur,
+    List<Map<String, Object>> refunds,
     Date received
   ) {
-    String paymentIntent = str(charge, 'payment_intent');
-    String cur = str(charge, 'currency');
-    if (String.isBlank(paymentIntent)) {
-      return null;
-    }
-    List<Map<String, Object>> refunds = refundsOf(charge, cur);
-    if (refunds.isEmpty()) {
+    if (String.isBlank(paymentIntent) || refunds == null || refunds.isEmpty()) {
       return null;
     }
     String piLike = paymentIntent + '%';
@@ -486,27 +528,33 @@ global without sharing class PMS_StripeWebhook {
     PMS_Booking__c locked;
     if (bookingId != null) {
       locked = [
-        SELECT Id, Refund_Status__c, Refund_Requested__c, Refund_Due__c
+        SELECT
+          Id,
+          Name,
+          Site__r.Currency_Code__c,
+          Refund_Status__c,
+          Refund_Requested__c,
+          Refund_Due__c
         FROM PMS_Booking__c
         WHERE Id = :bookingId
         FOR UPDATE
       ];
     }
-    // what is already recorded (by refund id) and what each invoice holds net
-    List<String> baseRefs = new List<String>();
-    for (Map<String, Object> r : refunds) {
-      baseRefs.add('refund:' + str(r, 'id'));
-    }
-    Map<String, Decimal> recordedRefs = new Map<String, Decimal>();
+    // rows already recorded for this intent's refunds, grouped by refund (refund:<re_id>, split rows share the base)
+    Map<String, List<PMS_Payment__c>> existing = new Map<String, List<PMS_Payment__c>>();
     for (PMS_Payment__c p : [
-      SELECT Gateway_Reference__c, Amount__c
+      SELECT Id, Gateway_Reference__c, Amount__c, Status__c
       FROM PMS_Payment__c
-      WHERE Gateway_Reference__c IN :baseRefs
+      WHERE
+        Payment_Intent__c = :paymentIntent
+        AND Payment_Type__c = 'Refund'
+        AND Gateway_Reference__c LIKE 'refund:%'
     ]) {
-      recordedRefs.put(
-        p.Gateway_Reference__c,
-        p.Amount__c == null ? 0 : p.Amount__c
-      );
+      String base = baseRef(p.Gateway_Reference__c);
+      if (!existing.containsKey(base)) {
+        existing.put(base, new List<PMS_Payment__c>());
+      }
+      existing.get(base).add(p);
     }
     Map<Id, Decimal> net = new Map<Id, Decimal>(); // null key = payments without an invoice
     Set<Id> invoiceIds = new Set<Id>();
@@ -548,42 +596,82 @@ global without sharing class PMS_StripeWebhook {
     }
     order.add(null);
 
-    Decimal recordedBefore = bookingId == null
-      ? 0
-      : PMS_RefundService.plan(bookingId).recorded;
+    PMS_RefundService.Plan planBefore = bookingId == null
+      ? null
+      : PMS_RefundService.plan(bookingId);
+    Decimal recordedBefore = planBefore == null ? 0 : planBefore.recorded;
+    Decimal inFlightBefore = planBefore == null ? 0 : planBefore.pending;
     List<PMS_Payment__c> rows = new List<PMS_Payment__c>();
-    PMS_Payment__c legacyRow;
-    Decimal newTotal = 0;
+    List<PMS_Payment__c> changed = new List<PMS_Payment__c>();
+    Decimal newTotal = 0; // money that became Succeeded in this event
+    Decimal reversed = 0; // money Stripe will not pay after all
     for (Map<String, Object> r : refunds) {
       String reId = str(r, 'id');
-      Decimal amount = toMajor(r.get('amount'), cur);
+      Decimal amount = toMajor(
+        r.get('amount'),
+        String.isNotBlank(str(r, 'currency')) ? str(r, 'currency') : cur
+      );
       if (String.isBlank(reId) || amount == null || amount <= 0) {
         continue;
       }
       String ref = 'refund:' + reId;
-      if (r.get('legacy') == true) {
-        // no refunds list on the charge: one row holding the total refunded so far, raised when it grows
-        Decimal had = recordedRefs.containsKey(ref) ? recordedRefs.get(ref) : 0;
-        if (amount > had + 0.005) {
-          PMS_Payment__c total = refundRow(
-            original,
-            original.Invoice__c,
-            amount,
-            reId,
-            1,
-            paymentIntent,
-            received
+      String st = str(r, 'status');
+      Boolean failed = st == 'failed' || st == 'canceled';
+      Boolean pending = st == 'pending' || st == 'requires_action';
+      List<PMS_Payment__c> have = existing.get(ref);
+      if (failed) {
+        if (have != null) {
+          for (PMS_Payment__c p : have) {
+            if (p.Status__c != 'Failed') {
+              reversed += p.Amount__c == null ? 0 : p.Amount__c;
+              p.Status__c = 'Failed';
+              changed.add(p);
+            }
+          }
+        } else if (
+          locked != null &&
+          locked.Refund_Requested__c != null &&
+          locked.Refund_Requested__c -
+          recordedBefore -
+          inFlightBefore -
+          reversed + 0.005 >= amount
+        ) {
+          reversed += amount; // asked for, never recorded, and Stripe has given up on it
+        }
+        if (have == null) {
+          // refund.updated(failed) can arrive before refund.created: keep the failure, so the later created
+          // event (which still says pending) finds a row for this refund and does not record it as money paid
+          rows.add(
+            refundRow(
+              original,
+              original.Invoice__c,
+              amount,
+              reId,
+              1,
+              paymentIntent,
+              received,
+              'Failed'
+            )
           );
-          upsert total Gateway_Reference__c;
-          newTotal += amount - had;
-          legacyRow = total;
         }
         continue;
       }
-      if (recordedRefs.containsKey(ref)) {
+      if (have != null) {
+        if (!pending) {
+          for (PMS_Payment__c p : have) {
+            if (p.Status__c == 'Pending') {
+              p.Status__c = 'Succeeded';
+              changed.add(p);
+              newTotal += p.Amount__c == null ? 0 : p.Amount__c;
+            }
+          }
+        }
         continue; // already recorded (a Stripe retry, or an earlier event listed it too)
       }
-      newTotal += amount;
+      String rowStatus = pending ? 'Pending' : 'Succeeded';
+      if (!pending) {
+        newTotal += amount;
+      }
       Id creditNote = creditNoteOf(r, bookingId);
       Decimal left = amount;
       Integer n = 0;
@@ -596,7 +684,8 @@ global without sharing class PMS_StripeWebhook {
             reId,
             ++n,
             paymentIntent,
-            received
+            received,
+            rowStatus
           )
         );
         left = 0;
@@ -611,7 +700,16 @@ global without sharing class PMS_StripeWebhook {
         }
         Decimal take = Math.min(left, room);
         rows.add(
-          refundRow(original, invId, take, reId, ++n, paymentIntent, received)
+          refundRow(
+            original,
+            invId,
+            take,
+            reId,
+            ++n,
+            paymentIntent,
+            received,
+            rowStatus
+          )
         );
         net.put(invId, room - take);
         left -= take;
@@ -626,22 +724,62 @@ global without sharing class PMS_StripeWebhook {
             reId,
             ++n,
             paymentIntent,
-            received
+            received,
+            rowStatus
           )
         );
       }
     }
-    if (rows.isEmpty() && legacyRow == null) {
+    if (rows.isEmpty() && changed.isEmpty() && reversed <= 0) {
       return null; // every refund in the event was already recorded
+    }
+    if (!changed.isEmpty()) {
+      update changed;
     }
     if (!rows.isEmpty()) {
       insert rows;
     }
     if (locked != null) {
-      reduceDue(locked, recordedBefore, newTotal);
-      PMS_RefundService.confirmRefund(bookingId); // Pending / Manual -> Refunded once the money is recorded
+      if (reversed > 0) {
+        reverseRefund(locked, reversed);
+      } else if (newTotal > 0) {
+        reduceDue(locked, recordedBefore, newTotal);
+        PMS_RefundService.confirmRefund(bookingId); // Pending / Manual -> Refunded once the money is recorded
+      }
     }
-    return rows.isEmpty() ? legacyRow : rows[0];
+    if (!rows.isEmpty()) {
+      return rows[0];
+    }
+    return changed.isEmpty() ? null : changed[0];
+  }
+
+  /** refund:<re_id>:2 -> refund:<re_id> */
+  private static String baseRef(String ref) {
+    List<String> parts = ref.split(':');
+    return parts.size() > 2 ? parts[0] + ':' + parts[1] : ref;
+  }
+
+  /** Stripe will not pay this card refund: the money goes back to Refund Due and staff are told (Manual + Task). */
+  private static void reverseRefund(PMS_Booking__c locked, Decimal amount) {
+    Boolean prev = PMS_TriggerBypass.policyFees;
+    PMS_TriggerBypass.policyFees = true;
+    try {
+      PMS_Booking__c upd = PMS_RefundService.flagManual(
+        locked,
+        amount,
+        'Stripe reported the card refund as failed or cancelled. Refund the guest manually.'
+      );
+      Decimal requested = locked.Refund_Requested__c == null
+        ? 0
+        : locked.Refund_Requested__c;
+      upd.Refund_Requested__c = Math.max(0, requested - amount);
+      update upd;
+      locked.Refund_Due__c = upd.Refund_Due__c;
+      locked.Refund_Status__c = 'Manual';
+      locked.Refund_Requested__c = upd.Refund_Requested__c;
+    } finally {
+      PMS_TriggerBypass.policyFees = prev;
+    }
   }
 
   private static PMS_Payment__c refundRow(
@@ -651,7 +789,8 @@ global without sharing class PMS_StripeWebhook {
     String reId,
     Integer n,
     String paymentIntent,
-    Date received
+    Date received,
+    String status
   ) {
     return new PMS_Payment__c(
       Gateway_Reference__c = 'refund:' + reId + (n > 1 ? ':' + n : ''),
@@ -663,7 +802,7 @@ global without sharing class PMS_StripeWebhook {
       Payment_Type__c = 'Refund',
       Method__c = 'Card',
       Received_Date__c = received,
-      Status__c = 'Succeeded'
+      Status__c = status
     );
   }
 
@@ -702,35 +841,49 @@ global without sharing class PMS_StripeWebhook {
     }
   }
 
-  /** The charge's refunds that count (not failed or cancelled), or one total row (refund:<ch_id>) when the list is missing. */
+  /**
+   * The refunds of a charge.refunded event: its own refunds list when it has one, otherwise listed from Stripe
+   * (GET /v1/refunds?charge=). The callout runs first in the request, before any DML. A failed lookup throws, so
+   * Stripe redelivers the event later (refund.created / refund.updated normally record it first).
+   */
   private static List<Map<String, Object>> refundsOf(
-    Map<String, Object> charge,
-    String cur
+    Map<String, Object> charge
   ) {
-    List<Map<String, Object>> out = new List<Map<String, Object>>();
     Object list0 = charge.get('refunds');
+    List<Object> data;
     if (list0 instanceof Map<String, Object>) {
-      Object data = ((Map<String, Object>) list0).get('data');
-      if (data instanceof List<Object>) {
-        for (Object o : (List<Object>) data) {
-          if (o instanceof Map<String, Object>) {
-            Map<String, Object> r = (Map<String, Object>) o;
-            String st = str(r, 'status');
-            if (st != 'failed' && st != 'canceled') {
-              out.add(r);
-            }
-          }
-        }
+      Object d = ((Map<String, Object>) list0).get('data');
+      if (d instanceof List<Object>) {
+        data = (List<Object>) d;
       }
     }
-    if (out.isEmpty() && charge.get('amount_refunded') != null) {
-      out.add(
-        new Map<String, Object>{
-          'id' => str(charge, 'id'), // the charge id: refund:<ch_id>, as before
-          'amount' => charge.get('amount_refunded'),
-          'metadata' => metadata(charge)
+    if (data == null) {
+      Decimal refunded = toMajor(
+        charge.get('amount_refunded'),
+        str(charge, 'currency')
+      );
+      if (
+        String.isBlank(str(charge, 'id')) ||
+        refunded == null ||
+        refunded <= 0
+      ) {
+        return new List<Map<String, Object>>();
+      }
+      Map<String, Object> res = PMS_StripeClient.get(
+        '/v1/refunds',
+        new Map<String, String>{
+          'charge' => str(charge, 'id'),
+          'limit' => '100'
         }
       );
+      Object d = res.get('data');
+      data = d instanceof List<Object> ? (List<Object>) d : new List<Object>();
+    }
+    List<Map<String, Object>> out = new List<Map<String, Object>>();
+    for (Object o : data) {
+      if (o instanceof Map<String, Object>) {
+        out.add((Map<String, Object>) o);
+      }
     }
     return out;
   }

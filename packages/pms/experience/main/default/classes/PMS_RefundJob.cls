@@ -4,9 +4,11 @@
  * Refund Status = Pending and Refund Requested on the booking.
  *
  * Reuses PMS_RefundService.refund (same Stripe call, same Idempotency-Key refund:<booking>:<scope>:<pi>:<minor>),
- * so a re-run of the same job never pays twice. Success leaves Pending: the charge.refunded webhook moves it to
- * Refunded (PMS_RefundService.confirmRefund). A transient Stripe failure (5xx, 429, network) also leaves Pending:
- * PMS_RefundSweepJob retries it and goes Manual after 3 attempts. A permanent failure (4xx) or a payment that
+ * so a re-run of the same job never pays twice. The scope is read ONLY from PMS_Booking__c.Refund_Scope__c, written
+ * once by whoever set the booking Pending; the job never rewrites it or Refund_Pending_Since__c, so the sweep
+ * retries with the very same key. Success leaves Pending: the refund.* webhook moves it to Refunded
+ * (PMS_RefundService.confirmRefund). A transient Stripe failure (5xx, 429, network) also leaves Pending:
+ * PMS_RefundSweepJob (via PMS_RefundSweepWorker) retries it and goes Manual after 3 attempts. A permanent failure (4xx) or a payment that
  * was not taken through Stripe becomes Manual with Refund Due and one Task for staff (flagManual).
  *
  * Runs WITHOUT sharing on purpose: a Queueable runs as the user who queued it, and that is the site guest or a
@@ -23,31 +25,31 @@
 public without sharing class PMS_RefundJob implements Queueable, Database.AllowsCallouts {
   private Id bookingId;
   private Decimal amount;
-  private String scope;
-  private Id creditNoteId;
 
-  public PMS_RefundJob(Id bookingId, Decimal amount, String scope) {
-    this(bookingId, amount, scope, null);
+  public PMS_RefundJob(Id bookingId, Decimal amount) {
+    this.bookingId = bookingId;
+    this.amount = amount;
   }
 
-  /** creditNoteId travels to Stripe as metadata credit_note_id, so the webhook books the refund on the credit note. */
+  /** The scope and creditNoteId arguments are ignored: the job reads Refund_Scope__c (cn-<id> names the credit note). */
+  public PMS_RefundJob(Id bookingId, Decimal amount, String scope) {
+    this(bookingId, amount);
+  }
+
   public PMS_RefundJob(
     Id bookingId,
     Decimal amount,
     String scope,
     Id creditNoteId
   ) {
-    this.bookingId = bookingId;
-    this.amount = amount;
-    this.scope = scope;
-    this.creditNoteId = creditNoteId;
+    this(bookingId, amount);
   }
 
   private static PMS_Booking__c load(Id bookingId, Boolean lock) {
     List<PMS_Booking__c> bs = Database.query(
       'SELECT ' +
         PMS_PolicyService.bookingFields() +
-        ', Refund_Requested__c ' +
+        ', Refund_Requested__c, Refund_Scope__c, Refund_Status__c ' +
         'FROM PMS_Booking__c WHERE Id = :bookingId' +
         (lock ? ' FOR UPDATE' : '')
     );
@@ -57,7 +59,7 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
   public void execute(QueueableContext ctx) {
     if (ctx != null) {
       // null only when a test calls execute() directly
-      System.attachFinalizer(new FailureFinalizer(bookingId, amount, scope));
+      System.attachFinalizer(new FailureFinalizer(bookingId, amount));
     }
     PMS_Booking__c b = load(bookingId, false);
     if (b == null) {
@@ -67,16 +69,29 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     Decimal requested = b.Refund_Requested__c == null
       ? 0
       : b.Refund_Requested__c;
-    if (pl.recorded + 0.005 >= requested) {
-      return; // the webhook has recorded everything asked for (or nothing is outstanding): nothing to send
+    if (pl.committed() + 0.005 >= requested) {
+      return; // recorded or already accepted by Stripe (Pending): nothing to send
     }
     PMS_RefundService.Outcome o;
     try {
-      o = PMS_RefundService.refund(b, pl, amount, scope, creditNoteId); // callouts only, no DML
+      if (String.isBlank(b.Refund_Scope__c)) {
+        throw new PMS_Exception(
+          'The refund has no scope, so it cannot be sent safely.'
+        );
+      }
+      o = PMS_RefundService.refund(
+        b,
+        pl,
+        amount,
+        b.Refund_Scope__c,
+        PMS_RefundService.creditNoteOfScope(b.Refund_Scope__c)
+      ); // callouts only, no DML
     } catch (Exception e) {
       o = new PMS_RefundService.Outcome();
       o.stripeFailed = true;
-      o.transient = PMS_RefundService.isTransient(e);
+      o.transient = e instanceof PMS_Exception
+        ? false
+        : PMS_RefundService.isTransient(e);
       o.message = e.getMessage();
       o.manual = amount == null ? 0 : amount;
     }
@@ -109,18 +124,28 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     Boolean prev = PMS_TriggerBypass.policyFees;
     PMS_TriggerBypass.policyFees = true;
     try {
-      if (latest.recorded + 0.005 >= curRequested) {
-        // Everything asked for is recorded: never write Pending over that.
-        if (cur.Refund_Status__c == 'Pending') {
+      if (latest.committed() + 0.005 >= curRequested) {
+        // Everything asked for is recorded or accepted by Stripe: never write Pending over that.
+        if (
+          cur.Refund_Status__c == 'Pending' &&
+          latest.recorded + 0.005 >= curRequested
+        ) {
           update new PMS_Booking__c(Id = cur.Id, Refund_Status__c = 'Refunded');
         }
         return;
       }
       PMS_Booking__c upd = new PMS_Booking__c(Id = cur.Id);
-      if (o.sent <= 0) {
-        upd.Refund_Requested__c = latest.recorded; // nothing in flight
-      }
       PMS_RefundService.applyTo(upd, cur, latest, o); // sent: Pending + Requested; manual: Manual, Refund Due, Task
+      if (o.sent <= 0) {
+        upd.Refund_Requested__c = latest.committed(); // nothing new in flight
+      } else {
+        // Requested was set when the refund started; only what could not go to Stripe comes off it.
+        upd.Refund_Requested__c = Math.max(
+          latest.committed(),
+          curRequested - o.manual
+        );
+      }
+      // upd carries no Refund_Pending_Since__c, Refund_Scope__c or Refund_Attempts__c: the job never resets them
       update upd;
     } finally {
       PMS_TriggerBypass.policyFees = prev;
@@ -138,6 +163,10 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     String scope,
     String message
   ) {
+    failManual(bookingId, amount, message);
+  }
+
+  public static void failManual(Id bookingId, Decimal amount, String message) {
     PMS_Booking__c cur = load(bookingId, true);
     if (cur == null || amount == null || amount <= 0) {
       return;
@@ -146,7 +175,7 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
     Decimal requested = cur.Refund_Requested__c == null
       ? 0
       : cur.Refund_Requested__c;
-    if (pl.recorded + 0.005 >= requested) {
+    if (pl.committed() + 0.005 >= requested) {
       return; // nothing outstanding
     }
     Boolean prev = PMS_TriggerBypass.policyFees;
@@ -159,7 +188,7 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
           message +
           ' Check Stripe first (the refund may already have gone through), then refund the guest if it has not.'
       );
-      upd.Refund_Requested__c = pl.recorded;
+      upd.Refund_Requested__c = pl.committed();
       update upd;
     } finally {
       PMS_TriggerBypass.policyFees = prev;
@@ -169,12 +198,10 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
   public without sharing class FailureFinalizer implements Finalizer {
     private Id bookingId;
     private Decimal amount;
-    private String scope;
 
-    public FailureFinalizer(Id bookingId, Decimal amount, String scope) {
+    public FailureFinalizer(Id bookingId, Decimal amount) {
       this.bookingId = bookingId;
       this.amount = amount;
-      this.scope = scope;
     }
 
     public void execute(FinalizerContext fc) {
@@ -185,7 +212,6 @@ public without sharing class PMS_RefundJob implements Queueable, Database.Allows
       failManual(
         bookingId,
         amount,
-        scope,
         ex == null ? 'unknown error.' : ex.getMessage()
       );
     }

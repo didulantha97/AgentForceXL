@@ -141,7 +141,9 @@ private class PMS_StripePayLinkProviderTest {
   static void draftInvoiceIsRejected() {
     System.runAs(new User(Id = UserInfo.getUserId())) {
       PMS_Invoice__c inv = invoice();
+      PMS_CreditNoteService.bypass = true;
       update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Draft');
+      PMS_CreditNoteService.bypass = false;
       Test.startTest();
       assertProviderError(inv.Id, 'can\'t be paid while its status is Draft');
       Test.stopTest();
@@ -152,7 +154,9 @@ private class PMS_StripePayLinkProviderTest {
   static void voidInvoiceIsRejected() {
     System.runAs(new User(Id = UserInfo.getUserId())) {
       PMS_Invoice__c inv = invoice();
+      PMS_CreditNoteService.bypass = true;
       update new PMS_Invoice__c(Id = inv.Id, Status__c = 'Void');
+      PMS_CreditNoteService.bypass = false;
       Test.startTest();
       assertProviderError(inv.Id, 'can\'t be paid while its status is Void');
       Test.stopTest();

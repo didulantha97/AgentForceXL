@@ -70,23 +70,34 @@ private class PMS_StripeTest {
     );
   }
 
-  private static String refundEvent(String pi, Integer refundedMinor) {
+  /** refund.created: the refund object carries its own id, amount, status and payment_intent. */
+  private static String refundEvent(
+    String reId,
+    String pi,
+    Integer minor,
+    String status
+  ) {
     return JSON.serialize(
       new Map<String, Object>{
-        'id' => 'evt_refund',
-        'type' => 'charge.refunded',
+        'id' => 'evt_' + reId,
+        'type' => 'refund.created',
         'created' => Datetime.now().getTime() / 1000,
         'data' => new Map<String, Object>{
           'object' => new Map<String, Object>{
-            'id' => 'ch_test_1',
-            'object' => 'charge',
+            'id' => reId,
+            'object' => 'refund',
             'payment_intent' => pi,
-            'amount_refunded' => refundedMinor,
-            'currency' => 'sek'
+            'amount' => minor,
+            'currency' => 'sek',
+            'status' => status
           }
         }
       }
     );
+  }
+
+  private static String refundEvent(String reId, String pi, Integer minor) {
+    return refundEvent(reId, pi, minor, 'succeeded');
   }
 
   private static String signatureFor(String body) {
@@ -262,17 +273,23 @@ private class PMS_StripeTest {
         inv.Name
       )
     );
-    postSigned(refundEvent('pi_6', 30000));
-    postSigned(refundEvent('pi_6', 40000)); // second partial refund: Stripe sends the running total
+    postSigned(refundEvent('re_6a', 'pi_6', 30000));
+    postSigned(refundEvent('re_6b', 'pi_6', 10000)); // a second partial refund is its own refund
+    postSigned(refundEvent('re_6b', 'pi_6', 10000)); // redelivery: recorded once
     Test.stopTest();
-    PMS_Payment__c r = [
+    List<PMS_Payment__c> rs = [
       SELECT Amount__c, Payment_Type__c, Invoice__c
       FROM PMS_Payment__c
-      WHERE Gateway_Reference__c = 'refund:ch_test_1'
+      WHERE Payment_Type__c = 'Refund'
     ];
-    PMS_ExperienceTestFactory.num(400, r.Amount__c, 'refund amount');
-    Assert.areEqual('Refund', r.Payment_Type__c);
-    Assert.areEqual(inv.Id, r.Invoice__c);
+    Assert.areEqual(2, rs.size());
+    PMS_ExperienceTestFactory.num(
+      400,
+      rs[0].Amount__c + rs[1].Amount__c,
+      'refund amount'
+    );
+    Assert.areEqual('Refund', rs[0].Payment_Type__c);
+    Assert.areEqual(inv.Id, rs[0].Invoice__c);
     PMS_ExperienceTestFactory.num(
       600,
       invoice().Amount_Paid__c,
@@ -283,7 +300,7 @@ private class PMS_StripeTest {
   @isTest
   static void refundForUnknownPaymentIsRejected() {
     Test.startTest();
-    RestResponse res = postSigned(refundEvent('pi_unknown', 1000));
+    RestResponse res = postSigned(refundEvent('re_x', 'pi_unknown', 1000));
     Test.stopTest();
     Assert.areEqual(400, res.statusCode);
   }
@@ -386,18 +403,208 @@ private class PMS_StripeTest {
     Assert.areEqual(500L, PMS_StripeCheckout.toMinor(500, 'jpy'));
   }
 
+  // ---------------------------------------------------------------- refund event order
+
+  private static void creditNoteFor(Id invoiceId) {
+    Boolean was = PMS_CreditNoteService.systemMode;
+    PMS_CreditNoteService.systemMode = true;
+    try {
+      PMS_CreditNoteService.issue(invoiceId, null, 'test credit');
+    } finally {
+      PMS_CreditNoteService.systemMode = was;
+    }
+  }
+
+  private static void payInvoice(PMS_Invoice__c inv, String pi) {
+    postSigned(
+      checkoutEvent('checkout.session.completed', pi, 100000, 'paid', inv.Name)
+    );
+  }
+
+  @isTest
+  static void failedRefundArrivingBeforeCreatedIsNeverRecordedAsMoneyPaid() {
+    PMS_Invoice__c inv = invoice();
+    payInvoice(inv, 'pi_o1');
+    Test.startTest();
+    postSigned(refundEvent('re_o1', 'pi_o1', 30000, 'failed')); // refund.updated(failed) first
+    postSigned(refundEvent('re_o1', 'pi_o1', 30000, 'pending')); // then the stale refund.created
+    postSigned(refundEvent('re_o1', 'pi_o1', 30000, 'succeeded')); // and even a stray succeeded one
+    Test.stopTest();
+    List<PMS_Payment__c> rs = [
+      SELECT Status__c, Gateway_Reference__c
+      FROM PMS_Payment__c
+      WHERE Payment_Type__c = 'Refund'
+    ];
+    Assert.areEqual(1, rs.size(), 'one row for the refund');
+    Assert.areEqual('Failed', rs[0].Status__c);
+    Assert.areEqual('refund:re_o1', rs[0].Gateway_Reference__c);
+    PMS_ExperienceTestFactory.num(
+      0,
+      [
+        SELECT COUNT()
+        FROM PMS_Payment__c
+        WHERE Payment_Type__c = 'Refund' AND Status__c != 'Failed'
+      ],
+      'no live refund'
+    );
+    PMS_ExperienceTestFactory.num(
+      1000,
+      invoice().Amount_Paid__c,
+      'amount paid is untouched'
+    );
+  }
+
+  @isTest
+  static void failedRefundArrivingAfterCreatedReversesIt() {
+    PMS_Invoice__c inv = invoice();
+    payInvoice(inv, 'pi_o2');
+    Test.startTest();
+    postSigned(refundEvent('re_o2', 'pi_o2', 30000, 'pending'));
+    postSigned(refundEvent('re_o2', 'pi_o2', 30000, 'failed'));
+    Test.stopTest();
+    List<PMS_Payment__c> rs = [
+      SELECT Status__c
+      FROM PMS_Payment__c
+      WHERE Payment_Type__c = 'Refund'
+    ];
+    Assert.areEqual(1, rs.size());
+    Assert.areEqual('Failed', rs[0].Status__c);
+    PMS_ExperienceTestFactory.num(
+      1000,
+      invoice().Amount_Paid__c,
+      'amount paid is untouched'
+    );
+  }
+
+  // ---------------------------------------------------------------- dead invoices
+
+  @isTest
+  static void paymentOnAFullyCreditedInvoiceIsRefundDueNotAppliedToIt() {
+    PMS_Invoice__c inv = invoice();
+    creditNoteFor(inv.Id); // settles the invoice to Paid, never Credited
+    Test.startTest();
+    payInvoice(inv, 'pi_dead1');
+    Test.stopTest();
+    PMS_Payment__c p = [
+      SELECT Payment_Type__c, Invoice__c, Status__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'pi_dead1'
+    ];
+    Assert.areEqual('Refund Due', p.Payment_Type__c);
+    Assert.isNull(p.Invoice__c, 'not applied to the credited invoice');
+    Assert.areEqual('Succeeded', p.Status__c);
+  }
+
+  @isTest
+  static void paymentOnAPartlyCreditedInvoiceIsStillAPayment() {
+    PMS_Invoice__c inv = invoice();
+    PMS_Invoice__c full = [
+      SELECT Total__c
+      FROM PMS_Invoice__c
+      WHERE Id = :inv.Id
+    ];
+    Boolean was = PMS_CreditNoteService.systemMode;
+    PMS_CreditNoteService.systemMode = true;
+    try {
+      PMS_CreditNoteService.issueAmount(inv.Id, full.Total__c / 4, 'partial');
+    } finally {
+      PMS_CreditNoteService.systemMode = was;
+    }
+    Test.startTest();
+    payInvoice(inv, 'pi_part1');
+    Test.stopTest();
+    Assert.areNotEqual(
+      'Refund Due',
+      [
+        SELECT Payment_Type__c
+        FROM PMS_Payment__c
+        WHERE Gateway_Reference__c = 'pi_part1'
+      ]
+      .Payment_Type__c
+    );
+  }
+
+  @isTest
+  static void paymentOnAnInvoiceOfACancelledBookingOfAnyChannelIsRefundDue() {
+    PMS_ExperienceTestFactory.Hotel h = PMS_ExperienceTestFactory.hotel(1);
+    Date arrive = PMS_ExperienceTestFactory.futureMonday();
+    PMS_Booking__c b = new PMS_Booking__c(
+      RecordTypeId = PMS_ModuleConfig.bookingRecordTypeId('Hotel'),
+      Site__c = h.site.Id,
+      Space__c = h.rooms[0].Id,
+      Account__c = h.guestAccount.Id,
+      Primary_Contact__c = h.guest.Id,
+      Start__c = PMS_DateUtil.toDatetime(
+        arrive,
+        Time.newInstance(15, 0, 0, 0),
+        'Europe/Stockholm'
+      ),
+      End__c = PMS_DateUtil.toDatetime(
+        arrive.addDays(1),
+        Time.newInstance(11, 0, 0, 0),
+        'Europe/Stockholm'
+      ),
+      Status__c = 'Confirmed'
+    );
+    insert b;
+    PMS_Invoice__c inv = invoice();
+    update new PMS_Invoice__c(Id = inv.Id, Booking__c = b.Id);
+    update new PMS_Booking__c(Id = b.Id, Status__c = 'Cancelled');
+    Test.startTest();
+    payInvoice(inv, 'pi_dead2');
+    Test.stopTest();
+    PMS_Payment__c p = [
+      SELECT Payment_Type__c, Invoice__c
+      FROM PMS_Payment__c
+      WHERE Gateway_Reference__c = 'pi_dead2'
+    ];
+    Assert.areEqual('Refund Due', p.Payment_Type__c);
+    Assert.isNull(p.Invoice__c);
+    PMS_Booking__c after = [
+      SELECT Status__c, Refund_Status__c, Refund_Due__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual('Cancelled', after.Status__c);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(1000, after.Refund_Due__c, 'refund due');
+  }
+
+  @isTest
+  static void creditNoteExpiresTheOpenCheckoutSessionsOfItsInvoice() {
+    PMS_Invoice__c inv = invoice();
+    update new PMS_Invoice__c(
+      Id = inv.Id,
+      Checkout_Session_Ids__c = 'cs_x1,cs_x2'
+    );
+    StripeMock mock = new StripeMock(200, '{"id":"cs_x1","status":"expired"}');
+    Test.setMock(HttpCalloutMock.class, mock);
+    Test.startTest();
+    creditNoteFor(inv.Id);
+    Test.stopTest();
+    String all = String.join(mock.endpoints, ' ');
+    Assert.isTrue(all.contains('/v1/checkout/sessions/cs_x1/expire'), all);
+    Assert.isTrue(all.contains('/v1/checkout/sessions/cs_x2/expire'), all);
+    Assert.isNull(
+      [SELECT Checkout_Session_Ids__c FROM PMS_Invoice__c WHERE Id = :inv.Id]
+      .Checkout_Session_Ids__c
+    );
+  }
+
   // ---------------------------------------------------------------- checkout links
 
   private class StripeMock implements HttpCalloutMock {
     Integer status;
     String body;
     HttpRequest last;
+    List<String> endpoints = new List<String>();
     StripeMock(Integer status, String body) {
       this.status = status;
       this.body = body;
     }
     public HttpResponse respond(HttpRequest req) {
       last = req;
+      endpoints.add(req.getEndpoint());
       HttpResponse res = new HttpResponse();
       res.setStatusCode(status);
       res.setBody(body);
@@ -590,14 +797,14 @@ private class PMS_StripeTest {
     Assert.areEqual('Succeeded', p.Status__c);
     Assert.areEqual(inv.Id, p.Invoice__c);
     Assert.areEqual('Paid', invoice().Status__c, 'invoice is settled');
-    postSigned(refundEvent('pi_s1', 30000));
+    postSigned(refundEvent('re_s1', 'pi_s1', 30000));
     Test.stopTest();
     Assert.areEqual(
       1,
       [
         SELECT COUNT()
         FROM PMS_Payment__c
-        WHERE Gateway_Reference__c = 'refund:ch_test_1'
+        WHERE Gateway_Reference__c = 'refund:re_s1'
       ],
       'refund recorded'
     );

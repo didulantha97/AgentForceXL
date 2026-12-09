@@ -15,6 +15,8 @@
 public without sharing class PMS_WebBookingHold {
   public static final String CHANNEL = 'Website';
   public static final Integer HOLD_MINUTES = 60;
+  /** Credit notes one releaseExpired run may issue (each costs several queries and DML). */
+  public static final Integer MAX_CREDITS = 3;
   public static final Integer CHECKOUT_EXPIRY_MINUTES = 35;
 
   // ------------------------------------------------------------------ invoicing
@@ -177,7 +179,14 @@ public without sharing class PMS_WebBookingHold {
   // ------------------------------------------------------------------ confirm and release
 
   /** Tentative website bookings whose invoice is now paid become Confirmed. */
+  /** Set while releaseExpired credits unpaid hold invoices, so the invoice trigger does not confirm them. */
+  @TestVisible
+  private static Boolean releasing = false;
+
   public static void confirmPaid(Set<Id> bookingIds) {
+    if (releasing) {
+      return;
+    }
     bookingIds.remove(null);
     if (bookingIds.isEmpty()) {
       return;
@@ -239,10 +248,109 @@ public without sharing class PMS_WebBookingHold {
       return 0;
     }
     Set<Id> ids = expired.keySet();
+    // An issued invoice is never voided (the finance guard forbids it): it is credited with a credit note, which
+    // settles it. Credit notes cost several queries and DML each, so a run does at most MAX_CREDITS; a hold whose
+    // invoice is not credited yet stays Tentative and is picked up by the next run.
+    Set<Id> blocked = new Set<Id>();
+    Integer credited = 0;
+    List<PMS_Invoice__c> issued = [
+      SELECT Id, Booking__c, Total__c
+      FROM PMS_Invoice__c
+      WHERE
+        Booking__c IN :ids
+        AND Credit_Note_For__c = NULL
+        AND Status__c IN :PMS_FinanceTriggerHandler.LOCKED_INVOICE
+        AND Id IN (
+          SELECT Invoice__c
+          FROM PMS_Charge__c
+          WHERE Status__c = 'Invoiced'
+        )
+      ORDER BY CreatedDate
+    ];
+    // An invoice credited in full by an earlier run (MAX_CREDITS split a hold with several invoices) has nothing
+    // left to credit: skip it, so the hold is not blocked forever by an invoice that is already done.
+    Map<Id, Decimal> remaining = new Map<Id, Decimal>();
+    for (PMS_Invoice__c inv : issued) {
+      remaining.put(inv.Id, inv.Total__c == null ? 0 : inv.Total__c);
+    }
+    for (AggregateResult ar : [
+      SELECT Credit_Note_For__c parent, SUM(Total__c) t
+      FROM PMS_Invoice__c
+      WHERE Credit_Note_For__c IN :remaining.keySet()
+      GROUP BY Credit_Note_For__c
+    ]) {
+      Id parent = (Id) ar.get('parent');
+      Decimal cn = ar.get('t') == null ? 0 : (Decimal) ar.get('t'); // negative
+      remaining.put(parent, remaining.get(parent) + cn);
+    }
+    Boolean wasSystem = PMS_CreditNoteService.systemMode;
+    PMS_CreditNoteService.systemMode = true; // a scheduled system job, no guest or portal user
+    // Crediting settles the unpaid hold invoice (status Paid); confirmPaid must not confirm the hold it releases.
+    releasing = true;
+    try {
+      for (PMS_Invoice__c inv : issued) {
+        if (remaining.get(inv.Id) <= 0.005) {
+          continue; // already credited in full
+        }
+        if (credited >= MAX_CREDITS) {
+          blocked.add(inv.Booking__c);
+          continue;
+        }
+        // One bad invoice must not stop every release run: roll back just this credit and hold the booking.
+        Savepoint sp = Database.setSavepoint();
+        try {
+          PMS_CreditNoteService.issue(
+            inv.Id,
+            null,
+            'Web booking not paid within ' + HOLD_MINUTES + ' minutes'
+          );
+          credited++;
+        } catch (PMS_CreditNoteService.CreditException e) {
+          Database.rollback(sp);
+          if (
+            e.getMessage() == null ||
+            !e.getMessage().containsIgnoreCase('nothing to credit')
+          ) {
+            blocked.add(inv.Booking__c);
+          } // else: nothing left to credit means done
+          System.debug(
+            LoggingLevel.WARN,
+            'Hold invoice not credited: ' +
+              e.getTypeName() +
+              ' ' +
+              e.getMessage()
+          );
+        } catch (Exception e) {
+          Database.rollback(sp);
+          blocked.add(inv.Booking__c);
+          System.debug(
+            LoggingLevel.WARN,
+            'Hold invoice not credited: ' +
+              e.getTypeName() +
+              ' ' +
+              e.getMessage()
+          );
+        }
+      }
+    } finally {
+      PMS_CreditNoteService.systemMode = wasSystem;
+      releasing = false;
+    }
+    for (Id id : blocked) {
+      expired.remove(id);
+    }
+    ids = expired.keySet();
+    if (ids.isEmpty()) {
+      return 0;
+    }
     List<PMS_Charge__c> charges = [
       SELECT Id
       FROM PMS_Charge__c
-      WHERE Booking__c IN :ids AND Status__c != 'Void'
+      WHERE
+        Booking__c IN :ids
+        AND Status__c != 'Void'
+        AND (Invoice__c = NULL
+        OR Invoice__r.Status__c NOT IN :PMS_FinanceTriggerHandler.LOCKED_INVOICE)
     ];
     for (PMS_Charge__c c : charges) {
       c.Status__c = 'Void';
@@ -251,7 +359,10 @@ public without sharing class PMS_WebBookingHold {
     List<PMS_Invoice__c> invoices = [
       SELECT Id
       FROM PMS_Invoice__c
-      WHERE Booking__c IN :ids AND Status__c != 'Void'
+      WHERE
+        Booking__c IN :ids
+        AND Status__c != 'Void'
+        AND Status__c NOT IN :PMS_FinanceTriggerHandler.LOCKED_INVOICE
     ];
     for (PMS_Invoice__c inv : invoices) {
       inv.Status__c = 'Void';

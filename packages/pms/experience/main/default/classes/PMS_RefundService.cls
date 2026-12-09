@@ -9,11 +9,13 @@
  *  - One refund per PaymentIntent, newest payment first, limited to what each intent still holds: captured
  *    minus the card refunds recorded for it (PMS_Payment__c.Payment_Intent__c). A Stripe amount_too_large on
  *    one intent moves on to the next. Idempotency-Key = refund:<bookingId>:<scope>:<paymentIntent>:<minor>.
- *    When a credit note caused the refund the scope is cn-<creditNoteId>, shared by the job and the sweep.
+ *    The scope is PMS_Booking__c.Refund_Scope__c, written once when the booking goes Pending (newScope:
+ *    cn-<creditNoteId>, else rf-<bookingId>-<epoch>). PMS_RefundJob and PMS_RefundSweepJob read ONLY that field
+ *    and never rewrite it or Refund_Pending_Since__c, so every retry sends the same key.
  *  - Only Stripe PaymentIntents (pi_...) can be refunded here. Anything else, or a permanent Stripe failure,
  *    leaves the amount for staff: Refund Due, Refund Status Manual and ONE open Task (flagManual).
  *    A transient failure (5xx, 429, network) stays Pending: PMS_RefundSweepJob retries it.
- *  - Refund Status becomes Refunded only when the charge.refunded webhook has recorded the money
+ *  - Refund Status becomes Refunded only when the refund.* / charge.refunded webhook has recorded the money
  *    (confirmRefund) or when staff record the manual refund (recordManualRefund).
  */
 public inherited sharing class PMS_RefundService {
@@ -32,15 +34,20 @@ public inherited sharing class PMS_RefundService {
   };
   public static final String PERMISSION = 'PMS_Record_Manual_Refund';
   public static final String TASK_PREFIX = 'Refund guest manually - booking ';
+  public static final String CREDIT_TASK_PREFIX = 'Issue credit notes manually - booking ';
   @TestVisible
   private static Boolean permissionOverride; // tests only: FeatureManagement needs a real assignment otherwise
 
   public class Plan {
     public Decimal netPaid = 0; // every payment taken, less every refund recorded
     public Decimal stripeAvailable = 0; // card payments less card refunds recorded
-    public Decimal recorded = 0; // refunds recorded so far
+    public Decimal recorded = 0; // refunds recorded (Succeeded) so far
+    public Decimal pending = 0; // refunds Stripe accepted but has not paid yet (Pending rows): in flight, not recorded
     public List<PMS_Payment__c> stripePayments = new List<PMS_Payment__c>();
     public List<String> intents = new List<String>(); // newest capture first
+    public Decimal committed() {
+      return recorded + pending;
+    }
     public Map<String, Decimal> heldBy = new Map<String, Decimal>(); // captured less refunds recorded, per intent
   }
 
@@ -51,6 +58,7 @@ public inherited sharing class PMS_RefundService {
     public Boolean transient = false; // the failure may pass: keep Pending and let the sweep retry
     public Boolean alreadyRefunded = false; // Stripe says the charge is already (fully) refunded
     public String message;
+    public String note; // extra sentence for staff in the Task
     public String failureCode; // Stripe error code of the failure, if any
   }
 
@@ -106,11 +114,13 @@ public inherited sharing class PMS_RefundService {
     Map<Id, Plan> plans = new Map<Id, Plan>();
     Map<Id, Decimal> stripePaid = new Map<Id, Decimal>();
     Map<Id, Decimal> cardRefunded = new Map<Id, Decimal>();
+    Map<Id, Decimal> cardPending = new Map<Id, Decimal>();
     Map<Id, Map<String, Decimal>> refundedByIntent = new Map<Id, Map<String, Decimal>>();
     for (Id id : bookingIds) {
       plans.put(id, new Plan());
       stripePaid.put(id, 0);
       cardRefunded.put(id, 0);
+      cardPending.put(id, 0);
       refundedByIntent.put(id, new Map<String, Decimal>());
     }
     for (PMS_Payment__c p : [
@@ -121,13 +131,35 @@ public inherited sharing class PMS_RefundService {
         Payment_Type__c,
         Method__c,
         Gateway_Reference__c,
-        Payment_Intent__c
+        Payment_Intent__c,
+        Status__c
       FROM PMS_Payment__c
-      WHERE Booking__c IN :bookingIds AND Status__c = 'Succeeded'
+      WHERE
+        Booking__c IN :bookingIds
+        AND (Status__c = 'Succeeded'
+        OR (Status__c = 'Pending'
+        AND Payment_Type__c IN :RETURN_TYPES))
       ORDER BY Received_Date__c DESC NULLS LAST, CreatedDate DESC
     ]) {
       Plan pl = plans.get(p.Booking__c);
       Decimal amt = p.Amount__c == null ? 0 : p.Amount__c;
+      if (p.Status__c == 'Pending') {
+        // a refund Stripe has accepted but not paid: it holds the money (no second refund of it) but is not recorded
+        pl.pending += amt;
+        if (p.Method__c == 'Card') {
+          cardPending.put(p.Booking__c, cardPending.get(p.Booking__c) + amt);
+          if (String.isNotBlank(p.Payment_Intent__c)) {
+            Map<String, Decimal> m = refundedByIntent.get(p.Booking__c);
+            m.put(
+              p.Payment_Intent__c,
+              (m.containsKey(p.Payment_Intent__c)
+                ? m.get(p.Payment_Intent__c)
+                : 0) + amt
+            );
+          }
+        }
+        continue;
+      }
       if (PAID_TYPES.contains(p.Payment_Type__c)) {
         pl.netPaid += amt;
         if (isStripe(p)) {
@@ -180,7 +212,10 @@ public inherited sharing class PMS_RefundService {
       for (Decimal d : named.values()) {
         namedTotal += d;
       }
-      Decimal toTake = Math.max(0, cardRefunded.get(id) - namedTotal);
+      Decimal toTake = Math.max(
+        0,
+        cardRefunded.get(id) + cardPending.get(id) - namedTotal
+      );
       for (String pi : pl.intents) {
         if (toTake <= 0) {
           break;
@@ -192,7 +227,7 @@ public inherited sharing class PMS_RefundService {
       }
       pl.stripeAvailable = Math.max(
         0,
-        stripePaid.get(id) - cardRefunded.get(id)
+        stripePaid.get(id) - cardRefunded.get(id) - cardPending.get(id)
       );
       pl.netPaid = Math.max(0, pl.netPaid);
     }
@@ -216,16 +251,35 @@ public inherited sharing class PMS_RefundService {
   }
 
   /**
-   * Stripe idempotency scope shared by the first PMS_RefundJob and every PMS_RefundSweepJob retry:
-   * the credit note when one caused the refund, otherwise the moment the booking became Pending.
+   * The Stripe idempotency scope of a new refund: cn-<creditNoteId> when a credit note caused it, otherwise
+   * rf-<bookingId>-<epoch ms now>. Computed ONCE, when the booking goes Pending, and stored in Refund_Scope__c.
    */
-  public static String scopeFor(Id creditNoteId, Datetime pendingSince) {
+  public static String newScope(Id creditNoteId, Id bookingId) {
     return creditNoteId != null
       ? 'cn-' + creditNoteId
-      : 'rf-' +
-        String.valueOf(
-          pendingSince == null ? 0 : pendingSince.getTime() / 1000
-        );
+      : 'rf-' + bookingId + '-' + String.valueOf(Datetime.now().getTime());
+  }
+
+  /** The credit note id inside a cn-<id> scope, else null. */
+  public static Id creditNoteOfScope(String scope) {
+    if (String.isBlank(scope) || !scope.startsWith('cn-')) {
+      return null;
+    }
+    try {
+      return Id.valueOf(scope.substring(3));
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  /**
+   * The moment the booking goes Pending with a card refund in flight: stores the scope and starts the sweep clock.
+   * Called only by the code that starts the refund (cancel, date change, guarantee), never by the job or the sweep.
+   */
+  public static void markPending(PMS_Booking__c upd, String scope) {
+    upd.Refund_Scope__c = scope;
+    upd.Refund_Pending_Since__c = nowSecond();
+    upd.Refund_Attempts__c = 0;
   }
 
   /** The newest credit note on a booking (the one a refund pays out), or null. */
@@ -415,6 +469,9 @@ public inherited sharing class PMS_RefundService {
   }
 
   public static String noteFor(Outcome o) {
+    if (o.note != null && !o.stripeFailed) {
+      return o.note;
+    }
     if (!o.stripeFailed) {
       return 'The payment was not taken through Stripe.';
     }
@@ -441,7 +498,7 @@ public inherited sharing class PMS_RefundService {
 
   /**
    * Writes the outcome onto the booking update (caller saves it). A Task for staff is added to sink; the
-   * caller saves the sink with saveTasks. Refund Requested is cumulative so the webhook can tell when
+   * caller saves the sink with saveTasks. Refund Requested is cumulative (recorded + in flight + newly sent) so the webhook can tell when
    * everything has arrived.
    */
   public static void applyTo(
@@ -454,19 +511,49 @@ public inherited sharing class PMS_RefundService {
     if (o.sent <= 0 && o.manual <= 0) {
       return;
     }
+    // Never touches Refund_Pending_Since__c, Refund_Scope__c or Refund_Attempts__c: markPending does that, once.
     if (o.sent > 0) {
-      upd.Refund_Requested__c = pl.recorded + o.sent;
-      upd.Refund_Attempts__c = 0;
-      upd.Refund_Pending_Since__c = nowSecond();
+      upd.Refund_Requested__c = pl.committed() + o.sent;
     }
     if (o.manual > 0) {
       markManual(upd, b, o.manual);
       sink.add(manualTask(b, o.manual, noteFor(o)));
-    } else if (b.Refund_Due__c == null || b.Refund_Due__c <= 0) {
+    } else if (
+      !staffHolds(b) && (b.Refund_Due__c == null || b.Refund_Due__c <= 0)
+    ) {
       upd.Refund_Due__c = null;
       upd.Refund_Status__c = 'Pending';
-      upd.Refund_Pending_Since__c = nowSecond();
     } // else keep the manual amount and status staff still have to settle
+  }
+
+  /**
+   * True while a Manual booking is still with staff: money is due by hand (Refund Due) or an open staff Task
+   * exists. A card refund in flight must not move such a booking back to Pending or Refunded.
+   */
+  public static Boolean staffHolds(PMS_Booking__c b) {
+    String status = b.isSet('Refund_Status__c')
+      ? b.Refund_Status__c
+      : [SELECT Refund_Status__c FROM PMS_Booking__c WHERE Id = :b.Id]
+        .Refund_Status__c;
+    if (status != 'Manual') {
+      return false;
+    }
+    if (b.Refund_Due__c != null && b.Refund_Due__c > 0.005) {
+      return true;
+    }
+    String refundTask = TASK_PREFIX + '%';
+    String creditTask = CREDIT_TASK_PREFIX + '%';
+    return ![
+        SELECT Id
+        FROM Task
+        WHERE
+          WhatId = :b.Id
+          AND Status != 'Completed'
+          AND (Subject LIKE :refundTask
+          OR Subject LIKE :creditTask)
+        LIMIT 1
+      ]
+      .isEmpty();
   }
 
   // ---------------------------------------------------------------- confirm
@@ -489,6 +576,9 @@ public inherited sharing class PMS_RefundService {
       return;
     }
     PMS_Booking__c b = bs[0];
+    if (b.Refund_Status__c == 'Manual' && staffHolds(b)) {
+      return; // staff still owe money or have an open Task: they close it, not a card refund arriving
+    }
     Decimal recorded = plan(bookingId).recorded;
     Decimal target = b.Refund_Requested__c == null ? 0 : b.Refund_Requested__c;
     Decimal due = b.Refund_Due__c == null ? 0 : b.Refund_Due__c;
@@ -516,7 +606,7 @@ public inherited sharing class PMS_RefundService {
 
   /**
    * Staff paid the guest by cash or bank transfer. Needs the PMS_Record_Manual_Refund custom permission.
-   * Inserts a Refund payment against the newest credit note (else the newest invoice), lowers Refund Due and,
+   * Inserts a Refund payment against the newest credit note (else no invoice: a booking-level refund), lowers Refund Due and,
    * at zero, sets Refunded (or Pending while a card refund is still in flight). The booking is locked, so a
    * double click cannot record the same money twice: the second call exceeds what is still due.
    */
@@ -559,20 +649,9 @@ public inherited sharing class PMS_RefundService {
           ').'
       );
     }
+    // Booked on the newest credit note. Without one this is a booking-level refund: Invoice stays empty rather
+    // than guessing an invoice (nothing was credited, so no invoice owes the money back).
     Id invoiceId = latestCreditNote(bookingId);
-    if (invoiceId == null) {
-      List<PMS_Invoice__c> inv = [
-        SELECT Id
-        FROM PMS_Invoice__c
-        WHERE
-          Booking__c = :bookingId
-          AND Status__c != 'Void'
-          AND Credit_Note_For__c = NULL
-        ORDER BY CreatedDate DESC, Id DESC
-        LIMIT 1
-      ];
-      invoiceId = inv.isEmpty() ? null : inv[0].Id;
-    }
     Decimal recordedBefore = plan(bookingId).recorded;
     PMS_Payment__c pay = new PMS_Payment__c(
       Booking__c = bookingId,

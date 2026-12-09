@@ -8,13 +8,20 @@ private class PMS_BookingManageTest {
 
   private class StripeMock implements HttpCalloutMock {
     public Boolean fail = false;
+    public Integer transientFailures = 0; // the next N calls answer 503 (Stripe down), then it recovers
     public String failCode = 'refund_failed'; // a hard failure; charge_already_refunded is a no-op for the job
     public List<HttpRequest> calls = new List<HttpRequest>();
     public HttpResponse respond(HttpRequest req) {
       calls.add(req);
       HttpResponse res = new HttpResponse();
       res.setHeader('Content-Type', 'application/json');
-      if (fail) {
+      if (transientFailures > 0) {
+        transientFailures--;
+        res.setStatusCode(503);
+        res.setBody(
+          '{"error":{"message":"Service unavailable","code":"api_error"}}'
+        );
+      } else if (fail) {
         res.setStatusCode(402);
         res.setBody(
           '{"error":{"message":"Refund could not be created","code":"' +
@@ -183,7 +190,17 @@ private class PMS_BookingManageTest {
       [SELECT Refund_Pending_Since__c FROM PMS_Booking__c WHERE Id = :b.Id]
       .Refund_Pending_Since__c
     );
+    Assert.isTrue(
+      [SELECT Refund_Scope__c FROM PMS_Booking__c WHERE Id = :b.Id]
+        .Refund_Scope__c.startsWith('rf-' + b.Id + '-'),
+      'no credit note: rf-<booking>-<epoch>'
+    );
     Assert.isTrue(m.calls[0].getBody().contains('payment_intent=pi_test1'));
+    Assert.areEqual(
+      PMS_StripeClient.API_VERSION,
+      m.calls[0].getHeader('Stripe-Version'),
+      'every Stripe request pins the API version'
+    );
     Assert.areEqual(
       0,
       [
@@ -404,18 +421,7 @@ private class PMS_BookingManageTest {
     PMS_BookingManageService.cancel(b.Id, KEY, null);
     Test.stopTest();
     Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
-    Map<String, Object> event = new Map<String, Object>{
-      'type' => 'charge.refunded',
-      'created' => 1893456000,
-      'data' => new Map<String, Object>{
-        'object' => new Map<String, Object>{
-          'id' => 'ch_1',
-          'payment_intent' => 'pi_test1',
-          'amount_refunded' => 100000,
-          'currency' => 'sek'
-        }
-      }
-    };
+    Map<String, Object> event = refundCreated('re_1', 'pi_test1', 1000);
     PMS_StripeWebhook.handle(event);
     PMS_StripeWebhook.handle(event); // Stripe retry
     Assert.areEqual(
@@ -593,6 +599,27 @@ private class PMS_BookingManageTest {
     Assert.isTrue(key.startsWith(prefix), 'key prefix: ' + key);
     Assert.isTrue(key.endsWith(suffix), 'key suffix: ' + key);
     return key;
+  }
+
+  /** A refund.created event (the refund object itself carries status, payment_intent and metadata). */
+  private static Map<String, Object> refundCreated(
+    String reId,
+    String pi,
+    Decimal amount
+  ) {
+    return new Map<String, Object>{
+      'type' => 'refund.created',
+      'created' => 1893456000,
+      'data' => new Map<String, Object>{
+        'object' => new Map<String, Object>{
+          'id' => reId,
+          'payment_intent' => pi,
+          'amount' => (amount * 100).longValue(),
+          'currency' => 'sek',
+          'status' => 'succeeded'
+        }
+      }
+    };
   }
 
   private static Integer refundJobs() {
@@ -836,7 +863,8 @@ private class PMS_BookingManageTest {
     update new PMS_Booking__c(
       Id = b.Id,
       Refund_Status__c = 'Pending',
-      Refund_Requested__c = amount
+      Refund_Requested__c = amount,
+      Refund_Scope__c = 'chg-x'
     );
     return b;
   }
@@ -923,20 +951,7 @@ private class PMS_BookingManageTest {
       'Stripe de-duplicates on the key'
     );
     // the charge.refunded webhook records the money
-    PMS_StripeWebhook.handle(
-      new Map<String, Object>{
-        'type' => 'charge.refunded',
-        'created' => 1893456000,
-        'data' => new Map<String, Object>{
-          'object' => new Map<String, Object>{
-            'id' => 'ch_job',
-            'payment_intent' => 'pi_test1',
-            'amount_refunded' => 10000,
-            'currency' => 'sek'
-          }
-        }
-      }
-    );
+    PMS_StripeWebhook.handle(refundCreated('re_job', 'pi_test1', 100));
     Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
     // a test may start testing only once: run the third job directly (it must return before any callout)
     new PMS_RefundJob(b.Id, 100, 'chg-x').execute(null);
@@ -1031,20 +1046,7 @@ private class PMS_BookingManageTest {
     PMS_Booking__c b = pendingRefund(100);
     StripeMock m = mock();
     // the webhook records the money and confirms before the job gets to write its result
-    PMS_StripeWebhook.handle(
-      new Map<String, Object>{
-        'type' => 'charge.refunded',
-        'created' => 1893456000,
-        'data' => new Map<String, Object>{
-          'object' => new Map<String, Object>{
-            'id' => 'ch_job2',
-            'payment_intent' => 'pi_test1',
-            'amount_refunded' => 10000,
-            'currency' => 'sek'
-          }
-        }
-      }
-    );
+    PMS_StripeWebhook.handle(refundCreated('re_job2', 'pi_test1', 100));
     Assert.areEqual('Refunded', reload(b.Id).Refund_Status__c);
     Test.startTest();
     System.enqueueJob(new PMS_RefundJob(b.Id, 100, 'chg-x'));
@@ -1398,7 +1400,8 @@ private class PMS_BookingManageTest {
     update new PMS_Booking__c(
       Id = b.Id,
       Refund_Pending_Since__c = Datetime.now().addMinutes(-45),
-      Refund_Attempts__c = 1
+      Refund_Attempts__c = 1,
+      Refund_Scope__c = 'rf-' + b.Id + '-1893456000000'
     );
     Datetime since = [
       SELECT Refund_Pending_Since__c
@@ -1408,14 +1411,16 @@ private class PMS_BookingManageTest {
     .Refund_Pending_Since__c;
     StripeMock m = mock();
     Test.startTest();
-    System.enqueueJob(new PMS_RefundSweepJob());
+    System.enqueueJob(new PMS_RefundSweepWorker());
     Test.stopTest();
     Assert.areEqual(1, m.calls.size());
     Assert.areEqual(
       'refund:' +
         b.Id +
         ':' +
-        PMS_RefundService.scopeFor(null, since) +
+        'rf-' +
+        b.Id +
+        '-1893456000000' +
         ':pi_test1:10000',
       m.calls[0].getHeader('Idempotency-Key')
     );
@@ -1430,6 +1435,32 @@ private class PMS_BookingManageTest {
       swept.Refund_Attempts__c,
       'the attempt is counted, the request is not reset'
     );
+    PMS_Booking__c kept = [
+      SELECT Refund_Pending_Since__c, Refund_Scope__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual(
+      since,
+      kept.Refund_Pending_Since__c,
+      'sweep never resets it'
+    );
+    Assert.areEqual('rf-' + b.Id + '-1893456000000', kept.Refund_Scope__c);
+  }
+
+  @isTest
+  static void scheduledSweepJobEnqueuesTheQueueableWorker() {
+    PMS_Booking__c b = pendingRefund(100, 'pi_sched');
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45),
+      Refund_Scope__c = 'rf-' + b.Id + '-1893456000000'
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    new PMS_RefundSweepJob().execute(null); // what the scheduler calls: it must enqueue, not throw
+    Test.stopTest();
+    Assert.areEqual(1, m.calls.size(), 'the worker ran and called Stripe');
   }
 
   @isTest
@@ -1447,7 +1478,7 @@ private class PMS_BookingManageTest {
     );
     StripeMock m = mock();
     Test.startTest();
-    System.enqueueJob(new PMS_RefundSweepJob());
+    System.enqueueJob(new PMS_RefundSweepWorker());
     Test.stopTest();
     Assert.areEqual(
       0,
@@ -1518,5 +1549,631 @@ private class PMS_BookingManageTest {
       (done.Total_Amount__c - done.Amount_Paid__c).abs() <= 0.05,
       'balance ' + done.Total_Amount__c + ' vs paid ' + done.Amount_Paid__c
     );
+  }
+
+  // ---------------------------------------------------------------- review fixes
+
+  @isTest
+  static void jobThenSweepSendTheSameIdempotencyKeyAndNeitherResetsTheScope() {
+    PMS_Booking__c b = pendingRefund(100);
+    String scope = 'rf-' + b.Id + '-1893456000000';
+    Datetime since = Datetime.now().addMinutes(-45);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Scope__c = scope,
+      Refund_Pending_Since__c = since
+    );
+    StripeMock m = mock();
+    m.transientFailures = 1; // the job's first call fails with 503, so it records nothing and the booking stays Pending
+    Test.startTest();
+    new PMS_RefundJob(b.Id, 100).execute(null);
+    PMS_Booking__c afterJob = [
+      SELECT Refund_Scope__c, Refund_Pending_Since__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual(
+      scope,
+      afterJob.Refund_Scope__c,
+      'the job never rewrites the scope'
+    );
+    PMS_RefundSweepWorker.run(); // the sweep retries; Stripe is back
+    Test.stopTest();
+    Assert.areEqual(2, m.calls.size());
+    Assert.areEqual(
+      m.calls[0].getHeader('Idempotency-Key'),
+      m.calls[1].getHeader('Idempotency-Key'),
+      'Stripe sees one key, so one refund'
+    );
+    Assert.areEqual(
+      'refund:' + b.Id + ':' + scope + ':pi_test1:10000',
+      m.calls[1].getHeader('Idempotency-Key')
+    );
+    PMS_Booking__c after = [
+      SELECT Refund_Scope__c, Refund_Pending_Since__c
+      FROM PMS_Booking__c
+      WHERE Id = :b.Id
+    ];
+    Assert.areEqual(scope, after.Refund_Scope__c);
+    Assert.areEqual(
+      since,
+      after.Refund_Pending_Since__c,
+      'the sweep never resets the clock'
+    );
+  }
+
+  @isTest
+  static void sweepWithoutAStoredScopeGoesToStaffInsteadOfGuessingAKey() {
+    PMS_Booking__c b = pendingRefund(100);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Scope__c = null,
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45)
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual('Manual', reload(b.Id).Refund_Status__c);
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void sweepRetriesAManualBookingWhoseCardPartIsNotRecorded() {
+    PMS_Booking__c b = pendingRefund(100);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Manual',
+      Refund_Due__c = 50,
+      Refund_Scope__c = 'rf-' + b.Id + '-1893456000000',
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45)
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(
+      1,
+      m.calls.size(),
+      'the mixed card + manual refund is retried'
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual(
+      'Manual',
+      after.Refund_Status__c,
+      'still Manual: 50 is owed'
+    );
+    PMS_ExperienceTestFactory.num(50, after.Refund_Due__c, 'due untouched');
+  }
+
+  @isTest
+  static void pendingRefundRowCountsAsInFlightSoTheSweepDoesNotRetry() {
+    PMS_Booking__c b = pendingRefund(100);
+    PMS_StripeWebhook.handle(
+      refundCreatedWithStatus('re_pend', 'pi_test1', 100, 'pending')
+    );
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45)
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
+  }
+
+  private static Map<String, Object> refundCreatedWithStatus(
+    String reId,
+    String pi,
+    Decimal amount,
+    String status
+  ) {
+    Map<String, Object> ev = refundCreated(reId, pi, amount);
+    ((Map<String, Object>) ((Map<String, Object>) ev.get('data')).get('object'))
+      .put('status', status);
+    return ev;
+  }
+
+  @isTest
+  static void aSecondCardRefundIsNotStartedWhileOneIsInFlight() {
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Manual',
+      Refund_Due__c = 10,
+      Refund_Requested__c = 200,
+      Refund_Scope__c = 'rf-' + b.Id + '-1'
+    );
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Test.stopTest();
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual(0, refundJobs(), 'no second job');
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual(
+      'rf-' + b.Id + '-1',
+      [SELECT Refund_Scope__c FROM PMS_Booking__c WHERE Id = :b.Id]
+      .Refund_Scope__c,
+      'the running refund keeps its scope'
+    );
+  }
+
+  @isTest
+  static void dateChangeCardRefundIsCappedAtWhatWasCreditedAndTheRestGoesToStaff() {
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    PMS_Invoice__c inv = stayInvoice(b.Id);
+    PMS_CreditNoteService.issueAmount(
+      inv.Id,
+      inv.Total__c - 10,
+      'earlier credit'
+    ); // only 10 left to credit
+    StripeMock m = mock();
+    Date s = Date.today().addDays(10);
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.changeDates(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Test.stopTest();
+    Assert.isTrue(r.refund > 10);
+    Assert.areEqual('Manual', r.refundStatus);
+    PMS_Booking__c after = reload(b.Id);
+    PMS_ExperienceTestFactory.num(
+      10,
+      after.Refund_Requested__c,
+      'card part = credited'
+    );
+    PMS_ExperienceTestFactory.num(
+      r.refund - 10,
+      after.Refund_Due__c,
+      'remainder to staff'
+    );
+    Assert.areEqual(1, m.calls.size());
+    Assert.isTrue(m.calls[0].getBody().contains('amount=1000'));
+    List<Task> tasks = [SELECT Description FROM Task WHERE WhatId = :b.Id];
+    Assert.areEqual(1, tasks.size());
+    Assert.isTrue(
+      tasks[0].Description.contains('not credited'),
+      tasks[0].Description
+    );
+  }
+
+  @isTest
+  static void cancelCreditsAtMostFiveInvoicesAndSendsTheRestToStaff() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24, false, 24).Id);
+    Id acct = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :b.Id]
+    .Account__c;
+    List<PMS_Invoice__c> invs = new List<PMS_Invoice__c>();
+    for (Integer i = 0; i < 7; i++) {
+      invs.add(
+        new PMS_Invoice__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Issue_Date__c = Date.today(),
+          Due_Date__c = Date.today().addDays(14),
+          Currency_Code__c = 'SEK',
+          Status__c = 'Issued',
+          Subtotal__c = 0,
+          Tax_Total__c = 0,
+          Amount_Paid__c = 0
+        )
+      );
+    }
+    insert invs;
+    List<PMS_Charge__c> charges = new List<PMS_Charge__c>();
+    for (PMS_Invoice__c inv : invs) {
+      charges.add(
+        new PMS_Charge__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Invoice__c = inv.Id,
+          Charge_Type__c = 'Extra',
+          Description__c = 'Extra',
+          Quantity__c = 1,
+          Unit_Price__c = 100,
+          Tax_Rate__c = 0,
+          Service_Date__c = Date.today(),
+          Status__c = 'Invoiced'
+        )
+      );
+    }
+    insert charges;
+    mock();
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.cancel(
+      b.Id,
+      KEY,
+      null
+    );
+    Test.stopTest();
+    Assert.areEqual(
+      5,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Booking__c = :b.Id AND Credit_Note_For__c != NULL
+      ]
+    );
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual('Manual', reload(b.Id).Refund_Status__c);
+    List<Task> tasks = [
+      SELECT Subject, Description
+      FROM Task
+      WHERE WhatId = :b.Id
+    ];
+    Assert.areEqual(1, tasks.size());
+    Assert.isTrue(
+      tasks[0].Description.startsWith('2 issued invoice'),
+      tasks[0].Description
+    );
+  }
+
+  @isTest
+  static void cancelWithMoreThanFiveInvoicesPutsTheUncreditedGrossInRefundDueAndStaysManual() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24, false, 24).Id);
+    Id acct = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :b.Id]
+    .Account__c;
+    List<PMS_Invoice__c> invs = new List<PMS_Invoice__c>();
+    for (Integer i = 0; i < 7; i++) {
+      invs.add(
+        new PMS_Invoice__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Issue_Date__c = Date.today(),
+          Due_Date__c = Date.today().addDays(14),
+          Currency_Code__c = 'SEK',
+          Status__c = 'Issued',
+          Subtotal__c = 0,
+          Tax_Total__c = 0,
+          Amount_Paid__c = 0
+        )
+      );
+    }
+    insert invs;
+    List<PMS_Charge__c> charges = new List<PMS_Charge__c>();
+    for (PMS_Invoice__c inv : invs) {
+      charges.add(
+        new PMS_Charge__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Invoice__c = inv.Id,
+          Charge_Type__c = 'Extra',
+          Description__c = 'Extra',
+          Quantity__c = 1,
+          Unit_Price__c = 100,
+          Tax_Rate__c = 0,
+          Service_Date__c = Date.today(),
+          Status__c = 'Invoiced'
+        )
+      );
+    }
+    insert charges;
+    pay(b.Id, 700, 'pi_test1'); // everything the 7 invoices stand for was paid by card
+    mock();
+    Test.startTest();
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.cancel(
+      b.Id,
+      KEY,
+      null
+    );
+    Test.stopTest();
+    Assert.areEqual(
+      5,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Booking__c = :b.Id AND Credit_Note_For__c != NULL
+      ]
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual(
+      'Manual',
+      after.Refund_Status__c,
+      'staff finish the 2 skipped invoices'
+    );
+    Assert.isNotNull(
+      after.Refund_Due__c,
+      'the uncredited gross is owed by hand'
+    );
+    PMS_ExperienceTestFactory.num(
+      200,
+      after.Refund_Due__c,
+      'gross of the 2 uncredited invoices'
+    );
+  }
+
+  @isTest
+  static void cancelWithSkippedInvoicesLargerThanTheCardPartSplitsCardAndManualWithinTheRefund() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24, false, 24).Id);
+    Id acct = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :b.Id]
+    .Account__c;
+    List<PMS_Invoice__c> invs = new List<PMS_Invoice__c>();
+    for (Integer i = 0; i < 7; i++) {
+      invs.add(
+        new PMS_Invoice__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Issue_Date__c = Date.today(),
+          Due_Date__c = Date.today().addDays(14),
+          Currency_Code__c = 'SEK',
+          Status__c = 'Issued',
+          Subtotal__c = 0,
+          Tax_Total__c = 0,
+          Amount_Paid__c = 0
+        )
+      );
+    }
+    insert invs;
+    List<PMS_Charge__c> charges = new List<PMS_Charge__c>();
+    for (PMS_Invoice__c inv : invs) {
+      charges.add(
+        new PMS_Charge__c(
+          Booking__c = b.Id,
+          Account__c = acct,
+          Invoice__c = inv.Id,
+          Charge_Type__c = 'Extra',
+          Description__c = 'Extra',
+          Quantity__c = 1,
+          Unit_Price__c = 100,
+          Tax_Rate__c = 0,
+          Service_Date__c = Date.today(),
+          Status__c = 'Invoiced'
+        )
+      );
+    }
+    insert charges;
+    // only 150 was paid by card: the 2 skipped invoices (200 gross) are more than the card-refundable part
+    pay(b.Id, 150, 'pi_cap150');
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_BookingManageService.CancelQuote q = PMS_BookingManageService.quoteCancel(
+      b.Id,
+      KEY
+    );
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.cancel(
+      b.Id,
+      KEY,
+      null
+    );
+    Test.stopTest();
+    PMS_ExperienceTestFactory.num(
+      150,
+      q.refund,
+      'refundable() is what was paid'
+    );
+    PMS_ExperienceTestFactory.num(150, r.refund, 'total refund');
+    Assert.areEqual(
+      5,
+      [
+        SELECT COUNT()
+        FROM PMS_Invoice__c
+        WHERE Booking__c = :b.Id AND Credit_Note_For__c != NULL
+      ],
+      'only 5 invoices are credited'
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Decimal card = after.Refund_Requested__c == null
+      ? 0
+      : after.Refund_Requested__c;
+    Decimal manual = after.Refund_Due__c == null ? 0 : after.Refund_Due__c;
+    Assert.isTrue(
+      card <= q.refund,
+      'card part never exceeds refundable(): ' + card
+    );
+    PMS_ExperienceTestFactory.num(
+      r.refund,
+      card + manual,
+      'card + manual equals the total refund'
+    );
+    PMS_ExperienceTestFactory.num(
+      r.refund - card,
+      manual,
+      'Refund Due holds the remainder'
+    );
+    Assert.isTrue(manual > 0, 'the remainder is owed by hand');
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    Assert.areEqual('Manual', r.refundStatus);
+    Assert.areEqual(
+      card > 0 ? 1 : 0,
+      m.calls.size(),
+      'Stripe is called only for the card part'
+    );
+  }
+
+  @isTest
+  static void creditAllocationOnAFeeInvoiceIsMirroredOnTheCreditNote() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24 * 30, false, 24).Id); // late: fixed fee 500
+    PMS_WebBookingHold.invoiceHotelStay(b.Id);
+    mock();
+    Test.startTest();
+    PMS_BookingManageService.cancel(b.Id, KEY, null);
+    Test.stopTest();
+    Id cnId = PMS_RefundService.latestCreditNote(b.Id);
+    PMS_Invoice__c cn = [
+      SELECT Balance__c, Total__c
+      FROM PMS_Invoice__c
+      WHERE Id = :cnId
+    ];
+    Decimal onCn = 0;
+    for (PMS_Payment__c p : [
+      SELECT Amount__c
+      FROM PMS_Payment__c
+      WHERE Invoice__c = :cnId AND Payment_Type__c = 'Credit Allocation'
+    ]) {
+      onCn += p.Amount__c;
+    }
+    Decimal onInvoices = 0;
+    for (PMS_Payment__c p : [
+      SELECT Amount__c
+      FROM PMS_Payment__c
+      WHERE
+        Booking__c = :b.Id
+        AND Invoice__c != :cnId
+        AND Payment_Type__c = 'Credit Allocation'
+    ]) {
+      onInvoices += p.Amount__c;
+    }
+    Assert.isTrue(onCn > 0);
+    PMS_ExperienceTestFactory.num(
+      onInvoices,
+      onCn,
+      'the credit note carries the same allocations'
+    );
+    PMS_ExperienceTestFactory.num(
+      -cn.Total__c - onCn,
+      -cn.Balance__c,
+      'the credit note balance is what is left to refund'
+    );
+  }
+
+  // ---------------------------------------------------------------- over-refund guard and sweep key expiry
+
+  @isTest
+  static void cancelRefundsOnlyWhatIsNotAlreadyOnItsWayBack() {
+    PMS_Booking__c b = booking(10, 2);
+    sitePolicy(policy(24, false, 24).Id);
+    pay(b.Id, 1000, 'pi_t600');
+    // 300 already accepted by Stripe (Pending row) and 100 owed by hand: only 600 is left to pay back
+    insert new PMS_Payment__c(
+      Booking__c = b.Id,
+      Account__c = [SELECT Account__c FROM PMS_Booking__c WHERE Id = :b.Id]
+      .Account__c,
+      Amount__c = 300,
+      Payment_Type__c = 'Refund',
+      Method__c = 'Card',
+      Status__c = 'Pending',
+      Received_Date__c = Date.today(),
+      Gateway_Reference__c = 'refund:re_t600',
+      Payment_Intent__c = 'pi_t600'
+    );
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Status__c = 'Manual',
+      Refund_Due__c = 100,
+      Refund_Requested__c = 300
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_BookingManageService.CancelQuote q = PMS_BookingManageService.quoteCancel(
+      b.Id,
+      KEY
+    );
+    PMS_ExperienceTestFactory.num(0, q.fee, 'free cancellation');
+    PMS_ExperienceTestFactory.num(
+      600,
+      q.refund,
+      'quote: 1000 - 300 in flight - 100 due'
+    );
+    PMS_BookingManageService.ActionResult r = PMS_BookingManageService.cancel(
+      b.Id,
+      KEY,
+      null
+    );
+    Test.stopTest();
+    PMS_ExperienceTestFactory.num(600, r.refund, 'result');
+    Assert.areEqual(1, m.calls.size());
+    Assert.isTrue(
+      EncodingUtil.urlDecode(m.calls[0].getBody(), 'UTF-8')
+        .contains('amount=60000'),
+      m.calls[0].getBody()
+    );
+    PMS_Booking__c after = reload(b.Id);
+    PMS_ExperienceTestFactory.num(
+      100,
+      after.Refund_Due__c,
+      'the manual part is not added to'
+    );
+    PMS_ExperienceTestFactory.num(
+      900,
+      after.Refund_Requested__c,
+      '300 in flight + 600 new'
+    );
+    Assert.areEqual('Manual', after.Refund_Status__c, 'staff still owe 100');
+    // card 300 + 600 and manual 100 never exceed the 1000 paid
+    Assert.isTrue(
+      after.Refund_Requested__c + after.Refund_Due__c <= 1000,
+      'card + manual never exceed what was paid'
+    );
+  }
+
+  @isTest
+  static void changeQuoteRefundIsAlsoReducedByWhatIsInFlight() {
+    PMS_Booking__c b = prepaidStay('pi_test1', 3000);
+    Date s = Date.today().addDays(10);
+    PMS_BookingManageService.ChangeQuote before = PMS_BookingManageService.quoteChange(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    Assert.isTrue(before.refund > 0);
+    update new PMS_Booking__c(Id = b.Id, Refund_Due__c = 2900);
+    PMS_BookingManageService.ChangeQuote after = PMS_BookingManageService.quoteChange(
+      b.Id,
+      KEY,
+      s,
+      s.addDays(2)
+    );
+    PMS_ExperienceTestFactory.num(
+      Math.min(before.refund, 100),
+      after.refund,
+      'only 3000 - 2900 can still be refunded'
+    );
+  }
+
+  @isTest
+  static void sweepSendsARefundOlderThan23HoursToStaffInsteadOfRetrying() {
+    PMS_Booking__c b = pendingRefund(100);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Scope__c = 'rf-' + b.Id + '-1893456000000',
+      Refund_Pending_Since__c = Datetime.now().addHours(-24)
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(
+      0,
+      m.calls.size(),
+      'Stripe may have forgotten the key: no retry'
+    );
+    PMS_Booking__c after = reload(b.Id);
+    Assert.areEqual('Manual', after.Refund_Status__c);
+    PMS_ExperienceTestFactory.num(100, after.Refund_Due__c, 'due');
+    Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :b.Id]);
+  }
+
+  @isTest
+  static void sweepIgnoresAPendingBookingWithNothingRequested() {
+    PMS_Booking__c b = pendingRefund(100);
+    update new PMS_Booking__c(
+      Id = b.Id,
+      Refund_Requested__c = 0,
+      Refund_Pending_Since__c = Datetime.now().addMinutes(-45)
+    );
+    StripeMock m = mock();
+    Test.startTest();
+    PMS_RefundSweepWorker.run();
+    Test.stopTest();
+    Assert.areEqual(0, m.calls.size());
+    Assert.areEqual('Pending', reload(b.Id).Refund_Status__c);
   }
 }

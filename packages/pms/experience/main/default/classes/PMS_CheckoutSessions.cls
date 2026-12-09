@@ -100,6 +100,63 @@ public without sharing class PMS_CheckoutSessions {
     }
   }
 
+  // Per transaction: invoices already looked at (value = has open sessions) and already queued for expiry. A
+  // cancel issues one credit note per invoice, so the invoices of a booking are read in one query, not per note.
+  private static Map<Id, Boolean> sessionsOf = new Map<Id, Boolean>();
+  private static Set<Id> queuedForExpiry = new Set<Id>();
+
+  /**
+   * A credit note settles its invoice to Paid (never Credited), so the invoice's open Checkout sessions would stay
+   * payable. Called by the invoice trigger on insert: expires the sessions of every invoice that was credited.
+   */
+  public static void expireForCreditNotes(List<PMS_Invoice__c> created) {
+    Set<Id> parents = new Set<Id>();
+    Set<Id> bookings = new Set<Id>();
+    for (PMS_Invoice__c cn : created) {
+      if (cn.Credit_Note_For__c != null) {
+        parents.add(cn.Credit_Note_For__c);
+        if (
+          cn.Booking__c != null &&
+          !sessionsOf.containsKey(cn.Credit_Note_For__c)
+        ) {
+          bookings.add(cn.Booking__c);
+        }
+      }
+    }
+    if (parents.isEmpty()) {
+      return;
+    }
+    Set<Id> unknown = new Set<Id>();
+    for (Id p : parents) {
+      if (!sessionsOf.containsKey(p)) {
+        unknown.add(p);
+      }
+    }
+    if (!unknown.isEmpty()) {
+      // long text can't be filtered in SOQL: read the credited invoices and their siblings, skip blanks here
+      for (PMS_Invoice__c inv : [
+        SELECT Id, Checkout_Session_Ids__c
+        FROM PMS_Invoice__c
+        WHERE
+          Id IN :unknown
+          OR (Booking__c IN :bookings
+          AND Credit_Note_For__c = NULL)
+      ]) {
+        sessionsOf.put(inv.Id, String.isNotBlank(inv.Checkout_Session_Ids__c));
+      }
+    }
+    Set<Id> toExpire = new Set<Id>();
+    for (Id p : parents) {
+      if (sessionsOf.get(p) == true && !queuedForExpiry.contains(p)) {
+        toExpire.add(p);
+      }
+    }
+    if (!toExpire.isEmpty()) {
+      queuedForExpiry.addAll(toExpire);
+      expireAsync(toExpire);
+    }
+  }
+
   /** Queues the expiry of every open session of the given invoices (called by the invoice trigger). */
   public static void expireAsync(Set<Id> invoiceIds) {
     if (invoiceIds == null || invoiceIds.isEmpty()) {
