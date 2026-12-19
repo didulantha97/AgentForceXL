@@ -68,7 +68,7 @@ export default class PmsMyBookingManage extends PmsPortalBase {
       const now = Date.now();
       this.choices = rows.filter(
         (b) =>
-          b.kind === "Stay" &&
+          (b.kind === "Hotel stay" || b.kind === "Stay") && // appointments are not manageable here
           (b.status === "Confirmed" || b.status === "Tentative") &&
           b.startAt &&
           new Date(b.startAt).getTime() > now

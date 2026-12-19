@@ -1,0 +1,48 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="p">
+            <li key={p.id} class="pms-item">
+              <div class="pms-item-main">
+                <span class="pms-item-title">{p.title}</span>
+                <span class="pms-muted pms-small">{p.dateLabel}</span>
+                <template lwc:if={p.methodLabel}>
+                  <span class="pms-muted pms-small pms-extra"
+                    >{p.methodLabel}</span
+                  >
+                </template>
+                <template lwc:if={p.invoiceLabel}>
+                  <span class="pms-muted pms-small pms-extra"
+                    >{p.invoiceLabel}</span
+                  >
+                </template>
+              </div>
+              <div class="pms-item-side">
+                <span class="pms-amount">{p.amountLabel}</span>
+                <c-pms-status-badge
+                  status={p.badgeStatus}
+                  label={p.statusLabel}
+                ></c-pms-status-badge>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

@@ -1,0 +1,210 @@
+<template>
+  <div class={rootClass} style={rootStyle}>
+    <c-pms-card heading={headingForCard}>
+      <template lwc:if={notice}>
+        <div class="pms-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button type="button" class="pms-link" onclick={dismissNotice}>
+            {labels.dismiss}
+          </button>
+        </div>
+      </template>
+
+      <template lwc:if={loading}>
+        <c-pms-skeleton rows="3"></c-pms-skeleton>
+      </template>
+      <template lwc:elseif={error}>
+        <c-pms-error-panel
+          message={error}
+          retryable
+          onretry={load}
+        ></c-pms-error-panel>
+      </template>
+      <template lwc:elseif={isEmpty}>
+        <c-pms-empty-state message={emptyMessage}></c-pms-empty-state>
+      </template>
+      <template lwc:else>
+        <ul class="pms-items">
+          <template for:each={rows} for:item="p">
+            <li key={p.id} class="pms-item">
+              <div class="pms-item-main">
+                <span class="pms-item-title">{p.name}</span>
+                <template lwc:if={p.siteName}>
+                  <span class="pms-muted pms-small pms-extra"
+                    >{p.siteName}</span
+                  >
+                </template>
+                <template lwc:if={p.datesLabel}>
+                  <span class="pms-muted pms-small">{p.datesLabel}</span>
+                </template>
+                <template lwc:if={p.progressLabel}>
+                  <span class="pms-muted pms-small">{p.progressLabel}</span>
+                </template>
+              </div>
+              <div class="pms-item-side">
+                <c-pms-status-badge status={p.status}></c-pms-status-badge>
+              </div>
+              <template lwc:if={milestonesOn}>
+                <h3 class="pms-subtitle">{labels.projMilestones}</h3>
+                <template lwc:if={p.hasMilestones}>
+                  <ul class="pms-items">
+                    <template for:each={p.milestones} for:item="m">
+                      <li key={m.id} class="pms-item">
+                        <div class="pms-item-main">
+                          <span class="pms-item-title">{m.name}</span>
+                          <template lwc:if={m.dueLabel}>
+                            <span class="pms-muted pms-small"
+                              >{m.dueLabel}</span
+                            >
+                          </template>
+                          <template lwc:if={m.acceptedLabel}>
+                            <span class="pms-muted pms-small"
+                              >{m.acceptedLabel}</span
+                            >
+                          </template>
+                        </div>
+                        <div class="pms-item-side">
+                          <c-pms-status-badge
+                            status={m.status}
+                          ></c-pms-status-badge>
+                        </div>
+                        <template lwc:if={m.showActions}>
+                          <div class="pms-item-actions">
+                            <lightning-button
+                              variant="brand"
+                              label={labels.projAccept}
+                              data-id={m.id}
+                              data-mode="accept"
+                              onclick={openForm}
+                            ></lightning-button>
+                            <lightning-button
+                              label={labels.projQuery}
+                              data-id={m.id}
+                              data-mode="query"
+                              onclick={openForm}
+                            ></lightning-button>
+                          </div>
+                        </template>
+                        <template lwc:if={m.showForm}>
+                          <form class="pms-form" onsubmit={submit} novalidate>
+                            <template lwc:if={actionError}>
+                              <c-pms-error-panel
+                                message={actionError}
+                              ></c-pms-error-panel>
+                            </template>
+                            <lightning-textarea
+                              label={commentLabel}
+                              value={comment}
+                              required={needsReason}
+                              maxlength="4000"
+                              onchange={handleComment}
+                            ></lightning-textarea>
+                            <div class="pms-item-actions">
+                              <lightning-button
+                                type="submit"
+                                variant={confirmVariant}
+                                label={confirmLabel}
+                                disabled={submitDisabled}
+                              ></lightning-button>
+                              <lightning-button
+                                label={labels.cancel}
+                                onclick={closeForm}
+                                disabled={busy}
+                              ></lightning-button>
+                            </div>
+                          </form>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+                <template lwc:else>
+                  <p class="pms-muted pms-small">{labels.projNoMilestones}</p>
+                </template>
+              </template>
+            </li>
+          </template>
+        </ul>
+
+        <template lwc:if={approvalsOn}>
+          <h3 class="pms-subtitle">{labels.projApprovalsTitle}</h3>
+          <template lwc:if={hasApprovals}>
+            <ul class="pms-items approvals">
+              <template for:each={approvalRows} for:item="a">
+                <li key={a.id} class="pms-item">
+                  <div class="pms-item-main">
+                    <span class="pms-item-title">{a.title}</span>
+                    <span class="pms-muted pms-small">{a.projectName}</span>
+                    <template lwc:if={a.details}>
+                      <span class="pms-muted pms-small pms-extra"
+                        >{a.details}</span
+                      >
+                    </template>
+                    <template lwc:if={a.dueLabel}>
+                      <span class="pms-muted pms-small">{a.dueLabel}</span>
+                    </template>
+                    <template lwc:if={a.decidedLabel}>
+                      <span class="pms-muted pms-small">{a.decidedLabel}</span>
+                    </template>
+                  </div>
+                  <div class="pms-item-side">
+                    <c-pms-status-badge status={a.status}></c-pms-status-badge>
+                  </div>
+                  <template lwc:if={a.showActions}>
+                    <div class="pms-item-actions">
+                      <lightning-button
+                        variant="brand"
+                        label={labels.projApprove}
+                        data-id={a.id}
+                        data-mode="approve"
+                        onclick={openForm}
+                      ></lightning-button>
+                      <lightning-button
+                        label={labels.projReject}
+                        data-id={a.id}
+                        data-mode="reject"
+                        onclick={openForm}
+                      ></lightning-button>
+                    </div>
+                  </template>
+                  <template lwc:if={a.showForm}>
+                    <form class="pms-form" onsubmit={submit} novalidate>
+                      <template lwc:if={actionError}>
+                        <c-pms-error-panel
+                          message={actionError}
+                        ></c-pms-error-panel>
+                      </template>
+                      <lightning-textarea
+                        label={commentLabel}
+                        value={comment}
+                        required={needsReason}
+                        maxlength="4000"
+                        onchange={handleComment}
+                      ></lightning-textarea>
+                      <div class="pms-item-actions">
+                        <lightning-button
+                          type="submit"
+                          variant={confirmVariant}
+                          label={confirmLabel}
+                          disabled={submitDisabled}
+                        ></lightning-button>
+                        <lightning-button
+                          label={labels.cancel}
+                          onclick={closeForm}
+                          disabled={busy}
+                        ></lightning-button>
+                      </div>
+                    </form>
+                  </template>
+                </li>
+              </template>
+            </ul>
+          </template>
+          <template lwc:else>
+            <p class="pms-muted pms-small">{labels.projApprovalsEmpty}</p>
+          </template>
+        </template>
+      </template>
+    </c-pms-card>
+  </div>
+</template>

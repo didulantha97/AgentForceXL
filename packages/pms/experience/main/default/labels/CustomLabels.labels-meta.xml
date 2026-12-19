@@ -2233,4 +2233,292 @@
         <value
     >We could not restart your payment. Please contact us to complete your booking.</value>
     </labels>
+    <labels>
+        <fullName>PMS_Proj_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Title</shortDescription>
+        <value>My projects</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Empty</shortDescription>
+        <value>You have no projects yet.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Milestones</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Milestones</shortDescription>
+        <value>Milestones</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_No_Milestones</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj No Milestones</shortDescription>
+        <value>No milestones yet.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Due</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Due</shortDescription>
+        <value>Due {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Accepted_On</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Accepted On</shortDescription>
+        <value>Accepted {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Progress</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Progress</shortDescription>
+        <value>{0}% complete</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Accept</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Accept</shortDescription>
+        <value>Accept</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Query</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Query</shortDescription>
+        <value>Query</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Confirm_Accept</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Confirm Accept</shortDescription>
+        <value>Confirm acceptance</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Send_Query</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Send Query</shortDescription>
+        <value>Send query</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Comment</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Comment</shortDescription>
+        <value>Comment (optional)</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Query_Reason</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Query Reason</shortDescription>
+        <value>What isn't finished or needs another look?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Milestone_Accepted</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Milestone Accepted</shortDescription>
+        <value>Milestone accepted. Thank you!</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Milestone_Queried</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Milestone Queried</shortDescription>
+        <value>Thanks, the project team will get back to you.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Approvals_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Approvals Title</shortDescription>
+        <value>Approval requests</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Approvals_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Approvals Empty</shortDescription>
+        <value>Nothing is waiting for your approval.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Approve</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Approve</shortDescription>
+        <value>Approve</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Reject</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Reject</shortDescription>
+        <value>Reject</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Reject_Reason</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Reject Reason</shortDescription>
+        <value>Why are you rejecting it?</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Send_Reject</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Send Reject</shortDescription>
+        <value>Send rejection</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Approved</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Approved</shortDescription>
+        <value>Approved. Thank you!</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Rejected</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Rejected</shortDescription>
+        <value>Rejected. The team has been told.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Proj_Decided_On</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Proj Decided On</shortDescription>
+        <value>Decided {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payments_Title</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payments Title</shortDescription>
+        <value>My payments</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payments_Empty</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payments Empty</shortDescription>
+        <value>You have no payments to show.</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_Invoice</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment Invoice</shortDescription>
+        <value>Invoice {0}</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_State_Paid</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment State Paid</shortDescription>
+        <value>Paid</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_State_Pending</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment State Pending</shortDescription>
+        <value>Pending</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_State_Refunded</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment State Refunded</shortDescription>
+        <value>Refunded</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_State_Refund_Due</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment State Refund Due</shortDescription>
+        <value>Refund due</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_State_Credit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment State Credit</shortDescription>
+        <value>Credit</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_Kind_Deposit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment Kind Deposit</shortDescription>
+        <value>Deposit</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_Kind_Refund</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment Kind Refund</shortDescription>
+        <value>Refund</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_Kind_Credit</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment Kind Credit</shortDescription>
+        <value>Credit applied</value>
+    </labels>
+    <labels>
+        <fullName>PMS_Payment_Kind_Payment</fullName>
+        <categories>PMS Experience</categories>
+        <language>en_US</language>
+        <protected>true</protected>
+        <shortDescription>PMS Payment Kind Payment</shortDescription>
+        <value>Payment</value>
+    </labels>
 </CustomLabels>

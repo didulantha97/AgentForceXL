@@ -132,4 +132,24 @@ describe("c-pms-my-bookings", () => {
     const el = await mount({ showHeading: false });
     expect(q(el, "c-pms-card").heading).toBe("");
   });
+  it("shows an appointment as service, practitioner and time range", async () => {
+    getBookings.mockResolvedValue([
+      {
+        id: "9",
+        kind: "Appointment",
+        serviceName: "Physio",
+        practitionerName: "Dr Lee",
+        siteName: "Clinic",
+        timeZone: "Pacific/Auckland",
+        startAt: "2030-01-05T20:00:00.000Z",
+        endAt: "2030-01-05T21:00:00.000Z",
+        status: "Confirmed",
+        balance: 0
+      }
+    ]);
+    const el = await mount();
+    expect(q(el, ".pms-item-title").textContent).toBe("Physio · Dr Lee");
+    // labels are stubbed by name in Jest, so only check the dates line is rendered
+    expect(q(el, ".pms-small:not(.pms-extra)")).not.toBeNull();
+  });
 });

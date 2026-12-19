@@ -70,6 +70,13 @@ public without sharing class PMS_PortalController {
     public String siteName;
     @AuraEnabled
     public String spaceName;
+    /** Appointments: the service and practitioner, and the site's IANA time zone for showing the times. */
+    @AuraEnabled
+    public String serviceName;
+    @AuraEnabled
+    public String practitionerName;
+    @AuraEnabled
+    public String timeZone;
     @AuraEnabled
     public Datetime startAt;
     @AuraEnabled
@@ -216,6 +223,9 @@ public without sharing class PMS_PortalController {
           Site__r.Name,
           Site__r.Currency_Code__c,
           Space__r.Name,
+          Service__r.Name,
+          Practitioner__r.Name,
+          Site__r.Time_Zone__c,
           Start__c,
           End__c,
           Status__c,
@@ -234,6 +244,9 @@ public without sharing class PMS_PortalController {
           : 'Booking';
         r.siteName = b.Site__r.Name;
         r.spaceName = b.Space__r.Name;
+        r.serviceName = b.Service__r.Name;
+        r.practitionerName = b.Practitioner__r.Name;
+        r.timeZone = b.Site__r.Time_Zone__c;
         r.startAt = b.Start__c;
         r.endAt = b.End__c;
         r.status = b.Status__c;

@@ -88,6 +88,8 @@
         <members>PMS_PortalController</members>
         <members>PMS_PortalControllerTest</members>
         <members>PMS_PortalMoneyController</members>
+        <members>PMS_PortalPaymentsController</members>
+        <members>PMS_PortalPaymentsControllerTest</members>
         <members>PMS_PortalUserSetup</members>
         <members>PMS_PortalUserSetupTest</members>
         <members>PMS_PortalV2Controller</members>
@@ -1257,6 +1259,8 @@
         <members>pmsLandingPage</members>
         <members>pmsLoginForm</members>
         <members>pmsPartnerPortal</members>
+        <members>pmsMyPayments</members>
+        <members>pmsMyProjects</members>
         <members>pmsPortalMoney</members>
         <members>pmsPractitionerCalendar</members>
         <members>pmsPricingCalendar</members>

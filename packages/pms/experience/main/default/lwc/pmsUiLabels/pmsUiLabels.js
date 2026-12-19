@@ -275,6 +275,43 @@ import payTryAgain from "@salesforce/label/c.PMS_Pay_Try_Again";
 import payRetrying from "@salesforce/label/c.PMS_Pay_Retrying";
 import payRetryFailed from "@salesforce/label/c.PMS_Pay_Retry_Failed";
 import stepConfirmed from "@salesforce/label/c.PMS_Step_Confirmed";
+import projTitle from "@salesforce/label/c.PMS_Proj_Title";
+import projEmpty from "@salesforce/label/c.PMS_Proj_Empty";
+import projMilestones from "@salesforce/label/c.PMS_Proj_Milestones";
+import projNoMilestones from "@salesforce/label/c.PMS_Proj_No_Milestones";
+import projDue from "@salesforce/label/c.PMS_Proj_Due";
+import projAcceptedOn from "@salesforce/label/c.PMS_Proj_Accepted_On";
+import projProgress from "@salesforce/label/c.PMS_Proj_Progress";
+import projAccept from "@salesforce/label/c.PMS_Proj_Accept";
+import projQuery from "@salesforce/label/c.PMS_Proj_Query";
+import projConfirmAccept from "@salesforce/label/c.PMS_Proj_Confirm_Accept";
+import projSendQuery from "@salesforce/label/c.PMS_Proj_Send_Query";
+import projComment from "@salesforce/label/c.PMS_Proj_Comment";
+import projQueryReason from "@salesforce/label/c.PMS_Proj_Query_Reason";
+import projMilestoneAccepted from "@salesforce/label/c.PMS_Proj_Milestone_Accepted";
+import projMilestoneQueried from "@salesforce/label/c.PMS_Proj_Milestone_Queried";
+import projApprovalsTitle from "@salesforce/label/c.PMS_Proj_Approvals_Title";
+import projApprovalsEmpty from "@salesforce/label/c.PMS_Proj_Approvals_Empty";
+import projApprove from "@salesforce/label/c.PMS_Proj_Approve";
+import projReject from "@salesforce/label/c.PMS_Proj_Reject";
+import projRejectReason from "@salesforce/label/c.PMS_Proj_Reject_Reason";
+import projSendReject from "@salesforce/label/c.PMS_Proj_Send_Reject";
+import projApproved from "@salesforce/label/c.PMS_Proj_Approved";
+import projRejected from "@salesforce/label/c.PMS_Proj_Rejected";
+import projDecidedOn from "@salesforce/label/c.PMS_Proj_Decided_On";
+
+import paymentsTitle from "@salesforce/label/c.PMS_Payments_Title";
+import paymentsEmpty from "@salesforce/label/c.PMS_Payments_Empty";
+import paymentInvoice from "@salesforce/label/c.PMS_Payment_Invoice";
+import paymentStatePaid from "@salesforce/label/c.PMS_Payment_State_Paid";
+import paymentStatePending from "@salesforce/label/c.PMS_Payment_State_Pending";
+import paymentStateRefunded from "@salesforce/label/c.PMS_Payment_State_Refunded";
+import paymentStateRefundDue from "@salesforce/label/c.PMS_Payment_State_Refund_Due";
+import paymentStateCredit from "@salesforce/label/c.PMS_Payment_State_Credit";
+import paymentKindDeposit from "@salesforce/label/c.PMS_Payment_Kind_Deposit";
+import paymentKindRefund from "@salesforce/label/c.PMS_Payment_Kind_Refund";
+import paymentKindCredit from "@salesforce/label/c.PMS_Payment_Kind_Credit";
+import paymentKindPayment from "@salesforce/label/c.PMS_Payment_Kind_Payment";
 export const LABELS = {
   loading,
   retry,
@@ -551,5 +588,41 @@ export const LABELS = {
   payPending,
   payTryAgain,
   payRetrying,
-  payRetryFailed
+  payRetryFailed,
+  projTitle,
+  projEmpty,
+  projMilestones,
+  projNoMilestones,
+  projDue,
+  projAcceptedOn,
+  projProgress,
+  projAccept,
+  projQuery,
+  projConfirmAccept,
+  projSendQuery,
+  projComment,
+  projQueryReason,
+  projMilestoneAccepted,
+  projMilestoneQueried,
+  projApprovalsTitle,
+  projApprovalsEmpty,
+  projApprove,
+  projReject,
+  projRejectReason,
+  projSendReject,
+  projApproved,
+  projRejected,
+  projDecidedOn,
+  paymentsTitle,
+  paymentsEmpty,
+  paymentInvoice,
+  paymentStatePaid,
+  paymentStatePending,
+  paymentStateRefunded,
+  paymentStateRefundDue,
+  paymentStateCredit,
+  paymentKindDeposit,
+  paymentKindRefund,
+  paymentKindCredit,
+  paymentKindPayment
 };

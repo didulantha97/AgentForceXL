@@ -476,6 +476,7 @@ private class PMS_PortalV2Test {
 
     asCustomer(PMS_ExperienceTestFactory.account('Stranger 2').Id, null);
     Assert.areEqual(0, PMS_PortalV2Controller.getDocuments().size());
+    Assert.areEqual(0, PMS_PortalV2Controller.getProjects().size());
   }
 
   @isTest
@@ -553,6 +554,10 @@ private class PMS_PortalV2Test {
     Assert.isTrue(home.projects[0].milestones[0].canAccept);
     Assert.isTrue(home.projects[0].approvals[0].canDecide);
     Assert.areEqual(2, home.actionCount);
+    List<PMS_PortalV2Controller.ProjectRow> only = PMS_PortalV2Controller.getProjects();
+    Assert.areEqual(1, only.size());
+    Assert.areEqual(1, only[0].approvals.size());
+    Assert.isTrue(only[0].milestones[0].canAccept);
 
     PMS_PortalV2Controller.queryMilestone(
       m.Id,
